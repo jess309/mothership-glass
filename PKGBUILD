@@ -1,7 +1,7 @@
 # Local source build. Run makepkg from a complete checkout of this repository.
 # Maintainer: Mothership Glass contributors
 pkgname=mothership-glass
-pkgver=1.1.0
+pkgver=1.2.0
 pkgrel=1
 pkgdesc='Plasma 6 glass theme, column file manager, trackpad gestures and Spacebar previews'
 arch=('x86_64')
@@ -12,6 +12,10 @@ depends=('plasma-workspace>=6' 'kwin' 'aurorae' 'kvantum' 'kconfig' 'qt6-tools'
          'python' 'qt6-base' 'qt6-svg' 'qt6-webengine' 'qt6-multimedia' 'libarchive' 'gcc-libs' 'glibc')
 makedepends=('pkgconf' 'gcc')
 optdepends=('kwin-effects-glass-git: enable refraction instead of KDE Blur'
+            'plasma-pa: required by Control Center for audio'
+            'plasma-nm: required by Control Center for networking'
+            'powerdevil: required by Control Center for brightness'
+            'bluez-qt: required by Control Center for Bluetooth'
             'dolphin: file manager shortcuts'
             'plasma-desktop: desktop Folder View'
             'plasma5support: desktop preview launcher'

@@ -21,13 +21,27 @@
         widgets.forEach(id => {
             const item = p.addWidget(id);
             if (!item || item.type !== id) throw new Error("Missing widget " + id);
+            if (id === "org.kde.plasma.panelspacer") {
+                item.currentConfigGroup = ["General"];
+                item.writeConfig("expanding", true);
+                item.reloadConfig();
+            } else if (id === "org.kde.plasma.digitalclock") {
+                item.currentConfigGroup = ["Appearance"];
+                item.writeConfig("showDate", true);
+                item.writeConfig("dateDisplayFormat", 1);
+                item.writeConfig("dateFormat", "custom");
+                item.writeConfig("customDateFormat", "ddd MMM d");
+                item.reloadConfig();
+            }
         });
         print("Added a " + edge + " panel. ");
     }
     try {
         create("top", 32, ["org.kde.plasma.kickoff", "org.kde.plasma.appmenu",
             "org.kde.plasma.panelspacer", "org.kde.plasma.digitalclock",
-            "org.kde.plasma.systemtray", "local.mothership.clearbar"]);
+            // Control Center uses Plasma's tray host for live icons and menus.
+            "org.kde.plasma.panelspacer", "org.kde.plasma.systemtray",
+            "local.mothership.controlcenter", "local.mothership.clearbar"]);
         create("bottom", 66, ["org.kde.plasma.icontasks", "org.kde.plasma.kickerdash"]);
     } catch (e) {
         for (const panel of created) panel.remove();

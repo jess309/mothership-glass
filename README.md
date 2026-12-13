@@ -6,11 +6,11 @@ A dark theme for KDE Plasma 6. The top menu bar lets the wallpaper show through.
 
 *Preview rendered from the theme's Plasma frames. The live refraction depends on your compositor.*
 
-The package includes [Mothership Files](#mothership-files) and [optional gestures, window placement, a panel layout and Spacebar file previews](#optional-desktop-features). The appearance and desktop integrations can be used independently.
+The source build includes [Control Center](#control-center), [Mothership Files](#mothership-files) and [optional gestures, window placement, a panel layout and Spacebar file previews](#optional-desktop-features). The appearance and desktop integrations can be used independently.
 
 ## Arch Linux · x86_64
 
-Use the package and checksum file from the same build. The [GitHub releases](https://github.com/jess309/mothership-glass/releases) list the features in each published build. Mothership Files requires version 1.1.0 or later.
+Use the package and checksum file from the same build. The [GitHub releases](https://github.com/jess309/mothership-glass/releases) list the features in each published build. Mothership Files requires version 1.1.0 or later. For Control Center, build from this checkout or use a package version 1.2.0 or later.
 
 ```sh
 sha256sum --check SHA256SUMS
@@ -19,7 +19,7 @@ sudo pacman -U ./mothership-glass-1.1.0-1-x86_64.pkg.tar.zst
 
 To build from a complete source archive or checkout with base-devel installed, review [PKGBUILD](PKGBUILD) and run `makepkg -si` in the project directory as a regular user.
 
-Installation adds Mothership Files, theme assets, disabled KWin scripts, a Quick Look service menu in Dolphin and the commands below. It leaves your default file manager, gestures, device permissions and panels unchanged.
+Installation adds Mothership Files, Plasma widgets, theme assets, disabled KWin scripts, a Quick Look service menu in Dolphin and the commands below. It leaves your default file manager, gestures, device permissions and panels unchanged.
 
 ## Mothership Files
 
@@ -52,6 +52,16 @@ Reopen running apps to pick up the Qt style. For a **clear menu bar**, enter pan
 
 For the glass look, choose Translucent in panel settings. For the dock, also enable Floating. Use **System Settings → Window Decorations** to arrange window controls.
 
+## Control Center
+
+**Mothership Control Center** puts display brightness, sound, microphone, Wi-Fi, Bluetooth, one-hour Focus and media controls in a single popup. The tray section follows running apps. Right-click an app for its menu. The popup uses the Plasma theme and KWin compositor for transparency and blur.
+
+Tested on Plasma 6.8.4 with Wayland. The widget uses private Plasma APIs that can change between versions. On Arch, install `plasma-pa`, `plasma-nm`, `powerdevil` and `bluez-qt` before adding it or creating the optional panel layout.
+
+On an existing top panel, enter **Edit Mode** and add **Mothership Control Center** once, immediately to the right of **System Tray**. Keep the tray widget installed. It supplies the live icons and native menus. Its separate row of icons disappears when you leave Edit Mode and returns if you remove Control Center.
+
+For a centered time and date, enable **Show date** in Digital Clock settings and put an expanding panel spacer on each side of the clock. Keep the tray and Control Center to the right of the second spacer.
+
 ## Optional desktop features
 
 Enable only the pieces you want as your desktop user. Each feature except the panel layout has a matching disable command, such as `mothership-ux swipe-off`.
@@ -65,7 +75,7 @@ Enable only the pieces you want as your desktop user. Each feature except the pa
 | `mothership-ux dolphin` | Bind Space to Quick Look and Shift+Space to selection mode in Dolphin's default shortcut scheme. Close Dolphin windows first. |
 | `mothership-ux desktop` | Bind Space to Quick Look for selected local files in Plasma Desktop Folder View. Log out and back in after changing this option. |
 
-The optional panel layout uses the Plasma application launcher, Global Menu, a spacer, a clock, the system tray and the clear-bar widget. The dock uses Icons-only Task Manager and Application Dashboard. On a desktop with an existing bottom panel, configure that panel manually or add an **Application Dashboard** widget to it. You can remove new panels in Plasma Edit Mode. No personal launchers, account settings, wallpapers or shortcuts are imported.
+The optional top panel puts the application launcher and Global Menu on the left, the time and date in the center and Control Center on the right. It includes the tray host and clear-bar widget. The dock uses Icons-only Task Manager and Application Dashboard. On a desktop with an existing bottom panel, configure that panel manually or add an **Application Dashboard** widget to it. You can remove new panels in Plasma Edit Mode. No personal launchers, account settings, wallpapers or shortcuts are imported.
 
 ### File previews
 
@@ -105,6 +115,6 @@ kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
 
 The files in [share](share) follow the standard data directories for Plasma, Aurorae and Kvantum. For a manual install, copy the theme folders into the corresponding user data directories and select each component via System Settings and Kvantum Manager. The command-line controller requires Python 3, Qt 6 D-Bus tools, KConfig and the Plasma apply tools.
 
-Before uninstalling, disable any integrations you enabled with the corresponding `-off` commands. Remove the optional trackpad rule if you installed it. Then run `mothership-glass restore` and remove the clear menu bar widget if you added it. On Arch, run `sudo pacman -R mothership-glass`.
+Before uninstalling, disable any integrations you enabled with the corresponding `-off` commands. Remove the optional trackpad rule if you installed it. Then run `mothership-glass restore` and remove Control Center and the clear menu bar widget if you added them. On Arch, run `sudo pacman -R mothership-glass`.
 
 See [contributing](CONTRIBUTING.md) for the tests and [credits](CREDITS.md) for the artwork and license. Licensed under [GPL-3.0-only](LICENSE).

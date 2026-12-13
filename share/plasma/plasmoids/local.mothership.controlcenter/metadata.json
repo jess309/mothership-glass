@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "local.mothership.controlcenter",
+        "Name": "Mothership Control Center",
+        "Description": "Quick controls for your display, sound, wireless devices, notifications, media and system tray apps.",
+        "Icon": "preferences-system",
+        "Category": "Utilities",
+        "Authors": [{"Name": "Mothership"}],
+        "Version": "1.2.0",
+        "License": "GPL-3.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-FormFactors": ["horizontal", "vertical"]
+}
