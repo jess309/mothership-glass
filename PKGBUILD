@@ -1,9 +1,9 @@
 # Local source build. Run makepkg from a complete checkout of this repository.
 # Maintainer: Mothership Glass contributors
 pkgname=mothership-glass
-pkgver=1.3.1
+pkgver=1.4.0
 pkgrel=1
-pkgdesc='Plasma 6 glass theme, column file manager, trackpad gestures and Spacebar previews'
+pkgdesc='Plasma 6 glass desktop, file manager, gestures, previews and optional Mac clipboard sync'
 arch=('x86_64')
 url='https://github.com/jess309/mothership-glass'
 license=('GPL-3.0-only')
@@ -23,6 +23,10 @@ optdepends=('kwin-effects-glass-git: enable refraction instead of KDE Blur'
             'spectacle: optional screenshot shortcuts'
             'systemd: busctl for live screenshot shortcut settings'
             'libxkbcommon: resolve shifted screenshot keys on the active layout'
+            'wl-clipboard: optional Mac clipboard sync on Wayland'
+            'python-dbus: session-lock checks for optional clipboard sync'
+            'python-gobject: lock and sleep notifications for optional clipboard sync'
+            'openssl: generate per-user credentials for optional clipboard sync'
             'acl: limit input access to the Magic Trackpad'
             'dbus: activate the Application Dashboard'
             'qt6-multimedia-ffmpeg: audio and video playback')
@@ -46,9 +50,10 @@ check() {
 
 package() {
     cd "$startdir"
-    install -Dm755 -t "$pkgdir/usr/bin" bin/mothership-glass bin/mothership-ux bin/mothership-settings "$srcdir/mothership-quicklook" "$srcdir/mothership-files"
-    install -Dm644 -t "$pkgdir/usr/lib/systemd/user" systemd/mothership-pinch.service
+    install -Dm755 -t "$pkgdir/usr/bin" bin/mothership-glass bin/mothership-ux bin/mothership-settings bin/mothership-clipboard "$srcdir/mothership-quicklook" "$srcdir/mothership-files"
+    install -Dm644 -t "$pkgdir/usr/lib/systemd/user" systemd/mothership-pinch.service systemd/mothership-clipboard.service
     install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" README.md CREDITS.md
+    install -Dm644 docs/clipboard.md "$pkgdir/usr/share/doc/$pkgname/clipboard.md"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
     while IFS= read -r -d '' asset; do
         install -Dm644 "$asset" "$pkgdir/usr/$asset"

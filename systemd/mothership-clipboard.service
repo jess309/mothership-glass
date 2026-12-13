@@ -1,0 +1,21 @@
+[Unit]
+Description=Mothership optional paired text clipboard
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+ConditionPathExists=%E/mothership-clipboard/peer.json
+
+[Service]
+Type=simple
+NotifyAccess=main
+ExecStart=/usr/bin/python -B /usr/share/mothership-glass/clipboard/client.py
+Restart=on-failure
+RestartSec=5
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=true
+RestrictAddressFamilies=AF_INET AF_UNIX
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=graphical-session.target

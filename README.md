@@ -2,6 +2,8 @@
 
 A glass desktop for KDE Plasma 6. Let your wallpaper show through the menu bar, keep tray apps in Control Center and choose a rounded dock or a reflective glass shelf. Use KDE Blur or add the [Glass KWin effect](https://github.com/4v3ngR/kwin-effects-glass) for refraction.
 
+**New in 1.4: copy across Linux and Mac.** The [optional clipboard bridge](docs/clipboard.md) shares text between paired computers on your LAN. If your Mac already uses Universal Clipboard with an iPhone or iPad, it can bridge that text too. It is disabled by default, uses your own locally generated credentials, and needs an awake, unlocked Mac.
+
 <picture>
   <source media="(prefers-reduced-motion: no-preference)" srcset="docs/effects.webp">
   <img src="docs/preview.png" alt="Mothership Glass in dark mode with a clear menu bar, centered clock, translucent Control Center and Snow Leopard Glass dock with reflections and blue running lights">
@@ -19,12 +21,14 @@ Use the package and checksum file from the same build. Substitute the filename y
 
 ```sh
 sha256sum --check SHA256SUMS
-sudo pacman -U ./mothership-glass-1.3.1-1-x86_64.pkg.tar.zst
+sudo pacman -U ./mothership-glass-1.4.0-1-x86_64.pkg.tar.zst
 ```
 
 To build from a complete source archive or checkout with base-devel installed, review [PKGBUILD](PKGBUILD) and run `makepkg -si` in the project directory as a regular user.
 
 Installation adds Mothership Files, Plasma widgets, theme assets, disabled KWin scripts, a Quick Look service menu in Dolphin and the commands below. It leaves your default file manager, gestures, device permissions and panels unchanged.
+
+Version 1.4.0 also installs `mothership-clipboard` and an inactive Linux user service. Clipboard sync stays off until you pair and explicitly start both computers. Follow the [setup, privacy and removal guide](docs/clipboard.md); no Mac is required for the rest of the product.
 
 ## Mothership Files
 
@@ -179,6 +183,6 @@ kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
 
 The files in [share](share) follow the standard data directories for Plasma, Aurorae and Kvantum. For a manual install, copy the theme folders into the corresponding user data directories and select each component via System Settings and Kvantum Manager. The command-line controller requires Python 3, Qt 6 D-Bus tools, KConfig and the Plasma apply tools.
 
-Before uninstalling, turn off [screenshot shortcut management](#screenshot-shortcuts) and apply the change. Disable any integrations you enabled with the corresponding `-off` commands. Remove the optional trackpad rule if you installed it. Then run `mothership-glass restore` and remove Control Center and the clear menu bar widget if you added them. On Arch, run `sudo pacman -R mothership-glass`.
+Before uninstalling, turn off [screenshot shortcut management](#screenshot-shortcuts) and apply the change. If you enabled clipboard sync, run `mothership-clipboard stop` and stop its Mac companion; see the [clipboard removal instructions](docs/clipboard.md). Disable any integrations you enabled with the corresponding `-off` commands. Remove the optional trackpad rule if you installed it. Then run `mothership-glass restore` and remove Control Center and the clear menu bar widget if you added them. On Arch, run `sudo pacman -R mothership-glass`.
 
 See [contributing](CONTRIBUTING.md) for the tests and [credits](CREDITS.md) for the artwork and license. Licensed under [GPL-3.0-only](LICENSE).

@@ -9,3 +9,5 @@ __pycache__/
 *.der
 *.p12
 *.pfx
+/release-artifacts/
+/macos/clipboard/pasteboard-bridge

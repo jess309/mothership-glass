@@ -18,6 +18,8 @@ Describe dependency and licensing changes. A maintainer may use an automated rev
 
 The optional companion source is in `macos/clipboard`; do not commit pairing files or compiled helpers. Its portable tests run with `python -B -m unittest discover -s tests -p 'test_macos_clipboard*.py'`. They use temporary test certificates and loopback TLS sockets with mock clipboards. OpenSSL 3 or newer must be available on `PATH` for these tests. Run the Swift helper's `--self-test` mode after compiling on macOS. Installer smoke tests should prepare only into an isolated temporary directory and must not activate a login agent. Use ping or session-status checks for validation unless a user explicitly agrees to a live clipboard test.
 
+The Linux client lives in `share/mothership-glass/clipboard`. Run all clipboard tests with `python -B -m unittest discover -s tests -p '*clipboard*.py'`. On Linux, `bash tools/test-clipboard-wayland.sh` creates its own temporary runtime and virtual compositor for synthetic selection tests. It must never be pointed at a person's existing Wayland session. The GitHub validation workflow builds an Arch package as an unprivileged user and audits its archives. Release staging uses only committed files from a clean checkout.
+
 ## Releasing
 
 Run `tools/preview.sh` on Arch with GCC, pkgconf, Python, Qt 6.9 or newer (including Qt Quick and Qt SVG), KSvg, libwebp and Noto Sans installed. It renders the README animation, still image and dock comparison offscreen using sample data. Check both color modes, the notification gesture and the reduced-motion fallback before committing the files in `docs/`.

@@ -1,0 +1,38 @@
+import argparse
+from pathlib import Path, PurePosixPath
+import subprocess
+
+
+def entries(archive):
+    return subprocess.check_output(['bsdtar', '-tf', str(archive)], text=True).splitlines()
+
+
+def audit(directory):
+    packages = list(directory.glob('*.pkg.tar.zst'))
+    sources = list(directory.glob('*-source.tar.gz'))
+    if len(packages) != 1 or len(sources) != 1:
+        raise ValueError('Expected one package and one source archive.')
+    for archive in packages + sources:
+        names = entries(archive)
+        for name in names:
+            path = PurePosixPath(name)
+            if path.is_absolute() or '..' in path.parts:
+                raise ValueError('Unsafe archive path.')
+            if path.suffix.lower() in ('.pem', '.key', '.der', '.p12', '.pfx', '.pyc') or path.name in ('peer.json', '.BUILDINFO'):
+                raise ValueError('Private configuration, credential, bytecode or builder inventory found in archive.')
+        if archive == packages[0]:
+            required = ('usr/bin/mothership-clipboard', 'usr/lib/systemd/user/mothership-clipboard.service', 'usr/share/mothership-glass/clipboard/client.py', 'usr/share/doc/mothership-glass/clipboard.md')
+            if any(name not in names for name in required):
+                raise ValueError('Clipboard package contents are incomplete.')
+            if any('graphical-session.target.wants/' in name for name in names):
+                raise ValueError('Package must not enable clipboard startup.')
+            metadata = subprocess.check_output(['bsdtar', '-xOf', str(archive), '.PKGINFO'], text=True)
+            if 'packager = Mothership Glass contributors <mothership-glass@users.noreply.github.com>' not in metadata:
+                raise ValueError('Unexpected public packager metadata.')
+    print('Package and source archive audit passed: no pairing credentials, private config, bytecode or builder inventory; clipboard service remains opt-in.')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('directory', type=Path)
+    audit(parser.parse_args().directory)

@@ -1,0 +1,49 @@
+name: Validate and build
+on:
+  push:
+    branches: [main, codex/clipboard-macos]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arch-package:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Install build and test dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          pacman -Syu --noconfirm
+          source PKGBUILD
+          pacman -S --needed --noconfirm "${depends[@]}" "${makedepends[@]}" git fakeroot python-dbus python-gobject wl-clipboard openssl mesa
+          useradd --create-home builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+      - name: Test and build sanitized package
+        shell: bash
+        run: |
+          set -euo pipefail
+          runuser -u builder -- env QT_QPA_PLATFORM=offscreen bash -c 'python -B -m unittest discover -s tests && python tools/frames.py && git diff --exit-code -- share && tools/release.sh "$PWD/release-artifacts"'
+      - name: Isolated Wayland clipboard smoke test
+        shell: bash
+        run: runuser -u builder -- bash tools/test-clipboard-wayland.sh
+      - name: Inspect package and source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          source PKGBUILD
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git archive --format=tar.gz --prefix="mothership-glass-$pkgver/" HEAD > "release-artifacts/mothership-glass-$pkgver-source.tar.gz"
+          python tools/audit-release.py release-artifacts
+          cd release-artifacts
+          sha256sum *.pkg.tar.zst *-source.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mothership-glass-release
+          path: release-artifacts/*
+          if-no-files-found: error

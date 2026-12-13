@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+from pathlib import Path
+import runpy
+import sys
+
+checkout = Path(__file__).resolve().parents[1] / 'share' / 'mothership-glass' / 'clipboard'
+module = checkout if checkout.is_dir() else Path('/usr/share/mothership-glass/clipboard')
+sys.path.insert(0, str(module))
+runpy.run_path(str(module / 'control.py'), run_name='__main__')
