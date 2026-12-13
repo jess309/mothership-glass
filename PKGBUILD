@@ -1,7 +1,7 @@
 # Local source build. Run makepkg from a complete checkout of this repository.
 # Maintainer: Mothership Glass contributors
 pkgname=mothership-glass
-pkgver=1.5.1
+pkgver=1.5.2
 pkgrel=1
 pkgdesc='Plasma 6 glass desktop with dock and desktop stacks, Control Center, Files and optional integrations'
 arch=('x86_64')
@@ -24,7 +24,8 @@ optdepends=('kwin-effects-glass-git: enable refraction instead of KDE Blur'
             'plasma5support: desktop preview launcher'
             'systemsettings: Mothership settings page'
             'spectacle: optional screenshot shortcuts'
-            'systemd: busctl for shortcuts and workspaces, user services for Steam, trackpad and clipboard'
+            'systemd: automatic appearance, shortcuts, workspaces, Steam, trackpad and clipboard'
+            'tzdata: reference cities for automatic sunrise and sunset appearance'
             'kglobalacceld: Plasma global shortcuts'
             'breeze: Breeze Light colors for light mode'
             'flatpak: sync Steam Flatpak game launchers or open Flatpak web apps'
@@ -78,7 +79,7 @@ package() {
     install -Dm755 "$srcdir/libmothershippreview.so" "$pkgdir/usr/lib/mothership-glass/portal/generic/libmothershippreview.so"
     install -Dm644 -t "$pkgdir/usr/lib/systemd/user" systemd/mothership-pinch.service systemd/mothership-clipboard.service
     install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" README.md CREDITS.md
-    install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" docs/clipboard.md docs/dependencies.md docs/release-1.5.1.md
+    install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" docs/clipboard.md docs/dependencies.md docs/release-1.5.2.md
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
     local reorder=share/kwin/scripts/mothership-overview-reorder
     if _supports_overview_reorder; then

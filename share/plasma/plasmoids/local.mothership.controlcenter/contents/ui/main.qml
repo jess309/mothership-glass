@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
+import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 
@@ -35,6 +37,9 @@ PlasmoidItem {
         contentItem: Item {
             Item {
                 id: symbol
+                // The clear bar can use a different palette from the popup.
+                readonly property color ink: glass.light ? Kirigami.Theme.textColor : glass.primary
+                readonly property color cutout: glass.light ? Kirigami.Theme.backgroundColor : "#273243"
                 anchors.centerIn: parent
                 width: Math.max(14, Math.min(20, parent.width - 4, (parent.height - 4) * 1.22))
                 height: width * 0.8
@@ -46,8 +51,8 @@ PlasmoidItem {
                         height: symbol.height * 0.43
                         y: index === 0 ? 0 : symbol.height - height
                         radius: height / 2
-                        color: index === 0 ? glass.primary : "#66131c2b"
-                        border.color: glass.primary
+                        color: index === 0 ? symbol.ink : "#66131c2b"
+                        border.color: symbol.ink
                         border.width: 1.2
                         Rectangle {
                             height: parent.height * 0.59
@@ -55,7 +60,7 @@ PlasmoidItem {
                             radius: height / 2
                             anchors.verticalCenter: parent.verticalCenter
                             x: parent.index === 0 ? parent.height * 0.22 : parent.width - width - parent.height * 0.22
-                            color: parent.index === 0 ? (glass.light ? "#ffffff" : "#273243") : glass.primary
+                            color: parent.index === 0 ? symbol.cutout : symbol.ink
                         }
                     }
                 }

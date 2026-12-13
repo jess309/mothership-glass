@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls as C
+import QtCore
 import org.kde.kirigami as K
 import "Files.js" as Files
 
@@ -9,9 +9,11 @@ Item {
     id: stacks
     property var view: null
     readonly property var files: view?.model ?? null
+    readonly property url desktopFolder: StandardPaths.writableLocation(StandardPaths.DesktopLocation)
     property var groups: []
     property string expanded: ""
-    readonly property var group: groups.find(g => g.title === expanded) ?? null
+    readonly property int selectedIndex: groups.findIndex(g => g.title === expanded)
+    readonly property var group: groups[selectedIndex] ?? null
     readonly property bool ready: !!view && !!view.parent && groups.length > 0
                                   && overlay.width > 260 && overlay.height > 180
     // Plasma FolderModel data roles. Each index is revalidated before activation.
@@ -25,6 +27,7 @@ Item {
             const name = files.data(idx, Qt.DisplayRole)
             const url = files.data(idx, urlRole)
             if (!name || !url || !url.toString()) {
+                expanded = ""
                 groups = []
                 return
             }
@@ -34,11 +37,18 @@ Item {
                 g = {title, entries: []}
                 next.push(g)
             }
-            g.entries.push({name, row: i, url: url.toString(), icon: files.data(idx,Qt.DecorationRole)})
+            const path = Files.localUrl(url, desktopFolder)
+            g.entries.push({name, row: i, url: url.toString(), path,
+                icon: files.data(idx,Qt.DecorationRole) || Files.icon(title),
+                image: path.toString().startsWith("file:") && Files.preview(name,title)})
         }
         const first = ["Screenshots","Images","Documents","PDFs","Folders"]
         function rank(g) { const i = first.indexOf(g.title); return i < 0 ? 9 : i }
         next.sort((a,b) => rank(a)-rank(b) || a.title.localeCompare(b.title))
+        // Spectacle puts its timestamp in the filename. Keep the newest
+        // captures next to the pile without reordering the Folder View model.
+        const captures = next.find(g => g.title === "Screenshots")
+        if (captures) captures.entries.sort((a,b) => b.name.localeCompare(a.name))
         groups = next
         if (!group) expanded = ""
     }
@@ -59,11 +69,7 @@ Item {
     }
     function toggle(title) {
         expanded = expanded === title ? "" : title
-        if (expanded) {
-            grid.currentIndex = 0
-            grid.positionViewAtBeginning()
-            grid.forceActiveFocus()
-        }
+        if (expanded) fan.reveal()
     }
     onFilesChanged: Qt.callLater(rebuild)
     Connections {
@@ -98,26 +104,32 @@ Item {
             enabled: !!stacks.group
             onClicked: stacks.expanded = ""
         }
-        Flow {
+        Item {
             id: column
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.margins: 14
-            flow: Flow.TopToBottom
-            layoutDirection: Qt.RightToLeft
-            width: implicitWidth
+            // Keep the selected pile and fan aligned through model resets
+            // and screen-size changes, including multi-column desktops.
+            readonly property int perColumn: Math.max(1, Math.floor(height / 102))
+            width: Math.ceil(stacks.groups.length / perColumn) * 110
             Repeater {
+                id: piles
                 model: stacks.groups
                 delegate: Item {
                     id: pile
                     required property var modelData
+                    required property int index
                     width: 110; height: 102
+                    x: column.width - width * (1 + Math.floor(index / column.perColumn))
+                    y: height * (index % column.perColumn)
                     activeFocusOnTab: true
                     readonly property bool selected: stacks.expanded === modelData.title
                     Accessible.role: Accessible.Button
                     Accessible.name: modelData.title + ", " + modelData.entries.length
                     Accessible.onPressAction: stacks.toggle(modelData.title)
+                    Keys.onEnterPressed: stacks.toggle(modelData.title)
                     Keys.onReturnPressed: stacks.toggle(modelData.title)
                     Keys.onSpacePressed: stacks.toggle(modelData.title)
                     Keys.onEscapePressed: stacks.expanded = ""
@@ -125,7 +137,7 @@ Item {
                         anchors.fill: parent
                         anchors.margins: 3
                         radius: 15
-                        color: pile.selected ? "#983268bd" : "#40202c43"
+                        color: pile.selected ? "#4d4675b4" : "#40202c43"
                         border.color: "#4dffffff"
                         visible: pile.selected || over.containsMouse || pile.activeFocus
                     }
@@ -169,78 +181,24 @@ Item {
                 }
             }
         }
-        Rectangle {
-            id: card
-            anchors.right: column.left
-            anchors.top: column.top
-            anchors.rightMargin: 10
-            readonly property int columns: Math.min(5,Math.max(1,Math.floor((column.x-46)/118)), Math.max(1,grid.count))
-            width: columns * 118 + 20
-            height: Math.min(column.height, 57+108*Math.ceil(grid.count/columns))
+        Fan {
+            id: fan
+            desktop: true
             visible: !!stacks.group
-            radius: 20; color: "#f21b2231"; border.color: "#5affffff"
-            opacity: visible ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 130 } }
-            Text {
-                anchors.left: parent.left; anchors.leftMargin: 15
-                y: 13; color: "white"
-                font.pixelSize: 14; font.weight: Font.DemiBold
-                text: stacks.expanded
-            }
-            C.ToolButton {
-                anchors.right: parent.right; anchors.rightMargin: 8
-                y: 6; width: 32; height: 32
-                icon.name: "window-close"; icon.color: "white"
-                Accessible.name: "Close stack"
-                onClicked: stacks.expanded = ""
-            }
-            GridView {
-                id: grid
-                x: 10; y: 45
-                width: parent.width-20; height: parent.height-55
-                cellWidth: 118; cellHeight: 108
-                clip: true
-                model: stacks.group?.entries ?? []
-                boundsBehavior: Flickable.StopAtBounds
-                C.ScrollBar.vertical: C.ScrollBar {}
-                Keys.onEscapePressed: stacks.expanded = ""
-                Keys.onReturnPressed: stacks.activate(model[currentIndex],null,0)
-                Keys.onEnterPressed: stacks.activate(model[currentIndex],null,0)
-                delegate: Rectangle {
-                    id: tile
-                    required property var modelData
-                    required property int index
-                    width: grid.cellWidth-4; height: grid.cellHeight-3
-                    radius: 12
-                    color: fileMouse.containsMouse ? "#624f95ec" : GridView.isCurrentItem && grid.activeFocus ? "#38ffffff" : "transparent"
-                    Accessible.role: Accessible.Button
-                    Accessible.name: modelData.name
-                    Accessible.onPressAction: stacks.activate(modelData,null,0)
-                    K.Icon {
-                        width: 52; height: 52; y: 7
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        source: tile.modelData.icon || Files.icon(stacks.expanded)
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: parent.width - 8; y: 64
-                        color: "white"; font.pixelSize: 13
-                        text: tile.modelData.name; textFormat: Text.PlainText
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WrapAnywhere; maximumLineCount: 2; elide: Text.ElideMiddle
-                    }
-                    MouseArea {
-                        id: fileMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: mouse => {
-                            grid.currentIndex = tile.index
-                            stacks.activate(tile.modelData, mouse.button === Qt.RightButton ? tile : null, mouse.modifiers)
-                        }
-                    }
-                }
+            rows: stacks.group?.entries ?? []
+            readonly property real originY: column.y + (Math.max(0, stacks.selectedIndex) % column.perColumn) * 102 + 42
+            availableHeight: down ? overlay.height - originY + 30 : originY + 30
+            down: originY < overlay.height/2
+            width: Math.max(140, Math.min(540, column.x - 24))
+            x: Math.max(8, column.x - width - 10)
+            y: Math.max(14, Math.min(overlay.height-height-14,
+                                    down ? originY-44 : originY-height+44))
+            onVisibleChanged: if (!visible) shown = false
+            onChosen: entry => stacks.activate(entry, null, 0)
+            onMenuRequested: (entry, target, modifiers) => stacks.activate(entry, target, modifiers)
+            onDismiss: {
+                if (activeFocus) piles.itemAt(stacks.selectedIndex)?.forceActiveFocus()
+                stacks.expanded = ""
             }
         }
     }

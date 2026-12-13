@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
-#include "style.h"
 
 struct Location {
     QUrl url;
@@ -15,7 +14,11 @@ public:
     QList<Location> tabs;
     int current=0,sideWidth=198,previewWidth=305;
     QStringList pins;
-    QWidget *root=new QWidget,*rail=new QWidget,*discard=new QWidget(this);
+    QWidget *root=new QWidget,*rail=new QWidget,*bar=new QWidget,*discard=new QWidget(this);
+    WindowEdge edge;
+    QFileSystemWatcher appearanceFiles;
+    QTimer appearanceTimer;
+    QAction *searchIcon=nullptr;
     QSplitter *frame=new QSplitter,*body=new QSplitter;
     QListWidget *places=new QListWidget;
     QTabBar *tabbar=new QTabBar;
@@ -43,7 +46,7 @@ public:
         resize(cfg.value("size",QSize(1210,738)).toSize().boundedTo(screen()->availableGeometry().size()));
         root->setObjectName("root");root->setAttribute(Qt::WA_StyledBackground);setCentralWidget(root);
         auto *base=new QVBoxLayout(root);margins(base);base->addWidget(frame);
-        frame->setHandleWidth(1);frame->setChildrenCollapsible(false);
+        frame->setObjectName("frame");frame->setHandleWidth(1);frame->setChildrenCollapsible(false);
         frame->addWidget(rail);rail->setObjectName("rail");
         rail->setMinimumWidth(144);rail->setMaximumWidth(345);
         setupPlaces();
@@ -65,11 +68,87 @@ public:
             if(mode()==Columns && body->count()==prefs.count)prefs.panes=body->sizes();
             if(mode()!=Columns && preview)previewWidth=preview->width();
         });
-        connect(frame,&QSplitter::splitterMoved,this,[this]{if(prefs.sidebar)sideWidth=rail->width();});
-        root->setStyleSheet(QString::fromLatin1(chrome));
+        connect(frame,&QSplitter::splitterMoved,this,[this]{if(prefs.sidebar)sideWidth=rail->width();update();});
+
         frame->setSizes({sideWidth,width()-sideWidth});rail->setVisible(prefs.sidebar);
-        menuBar()->setStyleSheet("QMenuBar {background:#212a39;color:#edf2fc;} QMenuBar::item:selected{background:#43679e;border-radius:4px;}");
+        refreshAppearance(true);
         makeMenus();rebuild();
+        // Coalesce the scheme and decoration writes, and reattach the watch
+        // after KConfig atomically replaces a file.
+        appearanceTimer.setSingleShot(true);
+        appearanceTimer.setInterval(100);
+        connect(&appearanceTimer,&QTimer::timeout,this,[this]{refreshAppearance();});
+        connect(&appearanceFiles,&QFileSystemWatcher::fileChanged,this,[this]{appearanceTimer.start();});
+    }
+    void refreshAppearance(bool initial=false){
+        const auto config=QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+        for(const auto &path:{config+"/kdeglobals",config+"/kwinrc"})
+            if(!appearanceFiles.files().contains(path)&&QFileInfo::exists(path))appearanceFiles.addPath(path);
+        edge=WindowEdge::current();
+        update();
+        if(!initial && prefs.colors.light==edge.colors.light)return;
+        prefs.colors=edge.colors;
+        const auto &ink=prefs.colors;
+        root->setStyleSheet(ink.sheet());
+        menuBar()->setStyleSheet(ink.menu());
+        for(auto *button:root->findChildren<QToolButton*>()){
+            auto key=button->property("fileGlyph").toString();
+            if(!key.isEmpty())button->setIcon(glyph(key,ink.tool()));
+        }
+        searchIcon->setIcon(glyph("search",ink.search()));
+        for(int i=0;i<places->count();i++){
+            auto *item=places->item(i);
+            const auto key=item->data(Qt::UserRole+1).toString();
+            if(!key.isEmpty())item->setIcon(glyph(key,ink.place()));
+        }
+        if(!initial){
+            for(auto *pane:std::as_const(panes)){
+                pane->updateHeadingIcon();
+                pane->view->viewport()->update();
+            }
+            refreshHeader();
+        }
+    }
+    void paintEvent(QPaintEvent *e) override {
+        QMainWindow::paintEvent(e);
+        // Share one fade across the menu, sidebar and toolbar in logical coordinates.
+        // Replace the style background so the glass tint is applied only once.
+        const int end=bar->mapTo(this,QPoint(0,bar->height())).y();
+        constexpr qreal join=0.04; // Leave room for fractional-scale rounding at the edge.
+        QPainter p(this);
+        p.setCompositionMode(QPainter::CompositionMode_Source);
+        QLinearGradient header(0,0,0,end);
+        header.setColorAt(join,isActiveWindow()?edge.active:edge.inactive);
+        header.setColorAt(1,prefs.colors.content());
+        p.fillRect(rect(),header);
+        if(!rail->isVisible())return;
+        p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+        const auto side=QRect(rail->mapTo(this,QPoint()),rail->size());
+        // The sidebar may start below an in-window menu.
+        const auto fade=qBound(0.0,double(end-side.top())/qMax(1,side.height()),1.0);
+        QLinearGradient tint(0,side.top(),0,side.top()+side.height());
+        auto transparent=prefs.colors.sidebar();transparent.setAlpha(0);
+        tint.setColorAt(join*fade,transparent);
+        tint.setColorAt(fade,prefs.colors.sidebar());
+        tint.setColorAt(1,prefs.colors.sidebarBottom());
+        p.fillRect(side,tint);
+        const auto *divider=frame->handle(1);
+        QLinearGradient rule(0,side.top(),0,end);
+        transparent=prefs.colors.divider();transparent.setAlpha(0);
+        rule.setColorAt(join,transparent);
+        rule.setColorAt(1,prefs.colors.divider());
+        // The grab area extends beyond the one-unit splitter on both sides.
+        const int x=divider->mapTo(this,divider->rect().center()).x();
+        p.fillRect(QRect(x,side.y(),frame->handleWidth(),side.height()),rule);
+    }
+    void changeEvent(QEvent *e) override {
+        QMainWindow::changeEvent(e);
+        if(e->type()==QEvent::ActivationChange){
+            if(isActiveWindow())refreshAppearance();
+            else update();
+        }else if(e->type()==QEvent::PaletteChange){
+            appearanceTimer.start();
+        }
     }
     void showEvent(QShowEvent *e) override {
         QMainWindow::showEvent(e);
@@ -156,7 +235,8 @@ public:
             i->setFlags(Qt::NoItemFlags);i->setSizeHint({100,34});
         };
         auto item=[this](QString icon,QString name,QUrl u){
-            auto *i=new QListWidgetItem(glyph(icon,"#62acff"),name,places);
+            auto *i=new QListWidgetItem(glyph(icon,prefs.colors.place()),name,places);
+            i->setData(Qt::UserRole+1,icon);
             i->setSizeHint({100,34});i->setToolTip(pathText(u));i->setData(Qt::UserRole,clean(u));
         };
         title("Favorites");
@@ -204,6 +284,15 @@ public:
         caption->hide();address->setText(pathText(dir()));address->show();address->setFocus();address->selectAll();
     }
     bool eventFilter(QObject *o,QEvent *e) override {
+        if(e->type()==QEvent::Resize){
+            if(o==caption)updateCaption();
+            if(o==filter){
+                const int available=filter->width()-46;
+                const auto fm=filter->fontMetrics();
+                filter->setPlaceholderText(available>=fm.horizontalAdvance("Filter folder")?"Filter folder":
+                    available>=fm.horizontalAdvance("Filter")?"Filter":"");
+            }
+        }
         if(o==caption && e->type()==QEvent::MouseButtonRelease){
             showLocation();return true;
         }
@@ -211,14 +300,14 @@ public:
     }
     QToolButton *showRail;
     QWidget *toolbar(){
-        auto *bar=new QWidget;bar->setObjectName("bar");bar->setFixedHeight(54);
+        bar->setObjectName("bar");bar->setFixedHeight(54);
         auto *l=new QHBoxLayout(bar);margins(l,8,2);
         l->addWidget(showRail=tool("side","Show sidebar (Ctrl+B)",[this]{toggleSidebar();}));
         showRail->setVisible(!prefs.sidebar);
         l->addWidget(back=tool("left","Back (Alt+Left)",[this]{history(false);}));
         l->addWidget(forward=tool("right","Forward (Alt+Right)",[this]{history(true);}));
         l->addWidget(up=tool("up","Enclosing folder (Alt+Up)",[this]{go(parentOf(dir()));}));
-        caption->setMinimumWidth(18);caption->installEventFilter(this);caption->setCursor(Qt::PointingHandCursor);
+        caption->setMinimumWidth(70);caption->installEventFilter(this);caption->setCursor(Qt::PointingHandCursor);
         caption->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred);
         l->addWidget(caption,1);
         address->setMinimumWidth(65);address->setPlaceholderText("Go to folder");address->hide();
@@ -251,7 +340,9 @@ public:
         connect(more,&QToolButton::clicked,this,[this,more]{context(active,below(more),true);});
         l->addSpacing(6);filter->setMinimumWidth(64);filter->setMaximumWidth(190);
         filter->setFixedHeight(31);filter->setClearButtonEnabled(true);
-        filter->setPlaceholderText("Filter folder");filter->addAction(glyph("search","#b7c8df"),QLineEdit::LeadingPosition);
+        filter->setPlaceholderText("Filter folder");filter->setAccessibleName("Filter folder");
+        filter->installEventFilter(this);
+        searchIcon=filter->addAction(QIcon(),QLineEdit::LeadingPosition);
         l->addWidget(filter);
         connect(filter,&QLineEdit::textChanged,this,[this](QString s){
             if(!panes.empty()){active=panes.last();active->filter(s);updateStatus();}

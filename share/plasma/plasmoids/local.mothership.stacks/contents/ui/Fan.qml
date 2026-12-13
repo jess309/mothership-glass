@@ -1,58 +1,119 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pragma ComponentBehavior: Bound
 import QtQuick
-import org.kde.kirigami as K
+import QtQuick.Controls as C
+import "Files.js" as Files
+
 FocusScope {
     id: fan
     property var rows: []
+    property bool desktop: false
+    property bool down: false
+    property real availableHeight: Screen.desktopAvailableHeight
     property int current: -1
+    property int page: 0
     property bool shown: false
-    signal chosen(url path)
+    readonly property int capacity: desktop ? Math.max(1, Math.min(12, Math.floor((availableHeight - 22) / 66))) : rows.length
+    readonly property bool paged: rows.length > capacity
+    readonly property int pageSize: paged ? Math.max(1, Math.min(12, Math.floor((availableHeight - 64) / 66))) : capacity
+    readonly property int lastPage: paged ? Math.ceil(rows.length / pageSize) - 1 : 0
+    readonly property int first: Math.min(page,lastPage) * pageSize
+    readonly property int count: Math.min(pageSize, rows.length-first)
+    readonly property real bend: Math.min(128, (count-1)*24, Math.max(0,width-161))
+    signal chosen(var entry)
+    signal menuRequested(var entry, Item target, int modifiers)
     signal dismiss()
     width: Math.min(550, Screen.desktopAvailableWidth - 18)
-    height: rows.length * 66 + 22
+    height: count * 66 + 22 + (paged ? 42 : 0)
+
     function reveal() {
+        page = 0
         current = -1
         forceActiveFocus()
         shown = true
     }
     function choose() {
-        if (current >= 0 && current < rows.length) chosen(rows[current].path)
+        if (current >= 0 && current < count) chosen(rows[first+current])
     }
+    function move(step) {
+        if (!count) return
+        const i = current < 0 ? (step > 0 ? first : first+count-1)
+                              : (first+current+step+rows.length) % rows.length
+        page = Math.floor(i / pageSize)
+        current = i % pageSize
+    }
+    function turn(step) {
+        page = Math.max(0, Math.min(lastPage, page+step))
+        current = -1
+    }
+    onLastPageChanged: if (page > lastPage) page = lastPage
+    onCountChanged: if (current >= count) current = -1
     Keys.onEscapePressed: dismiss()
     Keys.onReturnPressed: choose()
     Keys.onEnterPressed: choose()
     Keys.onSpacePressed: choose()
-    Keys.onUpPressed: current = (current + 1) % rows.length
-    Keys.onDownPressed: current = current <= 0 ? rows.length-1 : current-1
-    Keys.onTabPressed: current = (current + 1) % rows.length
-    // A native popup can receive clicks on other Plasma surfaces in its own
-    // coordinates, outside its visible bounds. Only the input area extends.
+    Keys.onUpPressed: move(down ? -1 : 1)
+    Keys.onDownPressed: move(down ? 1 : -1)
+    Keys.onTabPressed: move(1)
+    Keys.onBacktabPressed: move(-1)
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown) {
+            turn(event.key === Qt.Key_PageDown ? 1 : -1)
+            event.accepted = true
+        }
+    }
+
+    // Own the native drag here so a folder refresh can replace individual
+    // delegates without invalidating the drag source. The destination handles
+    // the file operation. A cancelled drag never activates the file.
+    Drag.dragType: Drag.Automatic
+    Drag.supportedActions: Qt.CopyAction | Qt.MoveAction | Qt.LinkAction
+    Drag.proposedAction: Qt.CopyAction
+    Drag.hotSpot: Qt.point(24, 24)
+    Drag.onDragFinished: action => {
+        if (action !== Qt.IgnoreAction) fan.dismiss()
+    }
+    // The dock's Wayland popup receives clicks outside its visible bounds.
+    // Desktop stacks have their own outside click area behind the piles.
     MouseArea {
+        enabled: !fan.desktop
         anchors.fill: parent
         anchors.margins: -Math.max(Screen.desktopAvailableWidth, Screen.desktopAvailableHeight,
                                   Screen.width, Screen.height)
         onPressed: fan.dismiss()
     }
+    WheelHandler {
+        enabled: fan.paged
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        property real delta: 0
+        onWheel: event => {
+            delta += event.pixelDelta.y || event.angleDelta.y
+            if (Math.abs(delta) >= 100) {
+                fan.turn(delta < 0 ? 1 : -1)
+                delta = 0
+            }
+        }
+    }
     Repeater {
-        model: fan.rows
-        delegate: Item {
+        model: fan.count
+        delegate: FanRow {
             id: row
             required property int index
-            required property var modelData
-            readonly property real t: index / Math.max(1,fan.rows.length-1)
-            readonly property bool highlight: fan.current === index
-            readonly property bool openFolder: index === fan.rows.length-1
-            readonly property real curve: Math.min(128, (fan.rows.length-1)*24) * t*t
+            readonly property real t: index / Math.max(1,fan.count-1)
+            readonly property real curve: fan.bend * t*t
             property real progress: 0
-            width: fan.width/2 + 30
-            height: 66
-            x: progress * curve
-            y: fan.height - 75 - index * height * progress
+            desktop: fan.desktop
+            entry: fan.rows[fan.first + index]
+            highlighted: fan.current === index
+            angle: t * (fan.desktop && !fan.down ? -17 : 17)
+            width: fan.desktop ? Math.min(410, fan.width-curve) : fan.width/2 + 30
+            x: fan.desktop ? fan.width-width + 92*(1-progress) - curve*progress : progress*curve
+            y: fan.down ? 11 + index * height * progress : fan.height - 77 - index * height * progress
             opacity: progress
             scale: 0.55 + 0.45 * progress
             transformOrigin: Item.Right
-            z: fan.rows.length - index
+            z: fan.count - index
+            enabled: progress > 0.8
             function animate() {
                 enter.stop()
                 progress = 0
@@ -65,68 +126,50 @@ FocusScope {
                 PauseAnimation { duration: row.index * 22 }
                 NumberAnimation { target: row; property: "progress"; to: 1; duration: 230; easing.type: Easing.OutCubic }
             }
-            Rectangle {
-                id: pill
-                anchors.right: parent.right
-                anchors.rightMargin: 69
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(row.width - 75, caption.implicitWidth + 24)
-                height: 33; radius: 11
-                color: row.highlight ? "#ed2174db" : "#e51b202e"
-                border.color: row.highlight ? "#9bcaff" : "#42ffffff"
-                Text {
-                    id: caption
-                    anchors.fill: parent
-                    anchors.margins: 1
-                    leftPadding: 11; rightPadding: 11
-                    text: row.modelData.name
-                    textFormat: Text.PlainText
-                    font.pixelSize: 14
-                    font.weight: row.openFolder ? Font.DemiBold : Font.Medium
-                    color: "white"
-                    verticalAlignment: Text.AlignVCenter
-                    elide: Text.ElideMiddle
-                }
+            onHovered: inside => {
+                if (inside) fan.current = index
+                else if (highlighted) fan.current = -1
             }
-            Item {
-                anchors.right: parent.right
-                anchors.rightMargin: 5
-                anchors.verticalCenter: parent.verticalCenter
-                width: 50; height: 50
-                rotation: row.t * 17
-                scale: row.highlight ? 1.15 : 1
-                Behavior on scale { NumberAnimation { duration: 100 } }
-                K.Icon {
-                    anchors.fill: parent
-                    source: row.modelData.icon
-                    visible: picture.status !== Image.Ready
-                }
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: picture.paintedWidth + 6; height: picture.paintedHeight + 6
-                    color: "#f7fafb"; radius: 3
-                    visible: picture.status === Image.Ready
-                }
-                Image {
-                    id: picture
-                    anchors.fill: parent
-                    asynchronous: true
-                    sourceSize: Qt.size(128,128)
-                    fillMode: Image.PreserveAspectFit
-                    source: row.modelData.image ? row.modelData.path : ""
-                }
+            onChosen: fan.chosen(entry)
+            onMenuRequested: modifiers => fan.menuRequested(entry, row, modifiers)
+            onDragRequested: (path, preview) => {
+                fan.Drag.mimeData = Files.dragData(path)
+                fan.Drag.imageSource = preview
+                fan.Drag.active = true
             }
-            MouseArea {
-                anchors.fill: parent
-                anchors.leftMargin: pill.x - 3
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onEntered: fan.current = row.index
-                onExited: if (row.highlight) fan.current = -1
-                onClicked: fan.chosen(row.modelData.path)
-                Accessible.role: Accessible.Button
-                Accessible.name: row.modelData.name
-                Accessible.onPressAction: fan.chosen(row.modelData.path)
+        }
+    }
+    Rectangle {
+        id: pager
+        visible: fan.paged
+        height: 34
+        width: range.implicitWidth + 80
+        x: Math.max(0,fan.width - fan.bend - width + 16)
+        y: fan.down ? fan.height - height - 5 : 5
+        radius: height/2
+        color: "#eb1b202e"
+        border.color: "#42ffffff"
+        Text {
+            id: range
+            anchors.centerIn: parent
+            text: (fan.first+1) + "–" + (fan.first+fan.count) + " of " + fan.rows.length
+            font.pixelSize: 13
+            color: "white"
+        }
+        Repeater {
+            model: 2
+            delegate: C.ToolButton {
+                required property int index
+                width: 32; height: 32
+                x: index ? pager.width-width-2 : 2
+                y: 1
+                focusPolicy: Qt.NoFocus
+                icon.name: index ? "go-next-symbolic" : "go-previous-symbolic"
+                icon.color: "white"
+                icon.width: 16; icon.height: 16
+                enabled: index ? fan.page < fan.lastPage : fan.page > 0
+                Accessible.name: index ? "Next files" : "Previous files"
+                onClicked: fan.turn(index ? 1 : -1)
             }
         }
     }

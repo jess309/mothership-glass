@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Browser navigation and column lifetime. Included inside Browser.
+void updateCaption(){
+    caption->setText(caption->fontMetrics().elidedText(titleOf(dir()),Qt::ElideMiddle,
+                                                       qMax(0,caption->contentsRect().width())));
+}
 void refreshHeader(){
     auto name=titleOf(dir());
     setWindowTitle(name+" — Mothership Files");
-    caption->setText(name);caption->setToolTip(pathText(dir()));
+    updateCaption();caption->setToolTip(pathText(dir()));
     tabbar->setTabText(current,name);tabbar->setTabToolTip(current,pathText(dir()));
     back->setEnabled(!tab().past.isEmpty());forward->setEnabled(!tab().future.isEmpty());
     up->setEnabled(parentOf(dir()).isValid());newFolderButton->setEnabled(dir().isLocalFile());
@@ -25,7 +29,7 @@ void refreshHeader(){
     }
     for(auto u:ancestors){
         if(u!=ancestors.first()){
-            auto *sep=label("");sep->setPixmap(glyph("right","#8294af").pixmap(12,12));trail->addWidget(sep);
+            auto *sep=label("");sep->setPixmap(glyph("right",prefs.colors.light?"#62748b":"#8294af").pixmap(12,12));trail->addWidget(sep);
         }
         auto *b=new QToolButton;b->setObjectName("crumb");
         b->setToolTip(pathText(u));b->setText(b->fontMetrics().elidedText(titleOf(u),Qt::ElideMiddle,125));
@@ -71,7 +75,7 @@ void truncateAfter(int i){
     while(panes.size()>i+1)retire(panes.takeLast());
 }
 void appendPreview(){
-    preview=new Preview(false,[this]{quickLook();});
+    preview=new Preview(false,prefs.colors,[this]{quickLook();});
     preview->setAttribute(Qt::WA_StyledBackground);body->addWidget(preview);
 }
 void fitPanes(){

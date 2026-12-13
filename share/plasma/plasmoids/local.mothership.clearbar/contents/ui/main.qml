@@ -32,6 +32,14 @@ PlasmoidItem {
         when: root.clearBar
         restoreMode: Binding.RestoreBindingOrValue
     }
+    ClearPanelText {
+        active: root.clearBar && KSvg.ImageSet.imageSetName.startsWith("MothershipGlassDay")
+        panel: {
+            let host = root.parent
+            while (host && !(host instanceof ContainmentItem)) host = host.parent
+            return host
+        }
+    }
 
     function reportStatus() {
         if (!root.bar) return

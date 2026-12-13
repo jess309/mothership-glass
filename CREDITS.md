@@ -13,3 +13,5 @@ Mothership Files and its launcher artwork ship under GPL-3.0-only. The browser u
 Mothership Overview Reorder is an optional KWin script and Qt Quick helper under GPL-2.0-or-later. It uses the system KWin libraries and the built-in Overview effect.
 
 Mothership Glass Settings uses PyQt6. Light mode generates local variants from the installed KvMojaveLight theme by Tsu Jan and the KDE Breeze Light palette. These light theme assets are supplied by the desktop distribution.
+
+The desktop tour features an original piano, bass and brush arrangement. [FluidSynth](https://www.fluidsynth.org/) renders the [score](tools/lounge.py) using S. Christian Collins’s [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) instruments. The [SoundFont license](https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt) covers music production. The repository includes the finished soundtrack in the video and leaves the instrument bank separate.

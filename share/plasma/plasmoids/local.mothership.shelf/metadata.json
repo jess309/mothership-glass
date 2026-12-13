@@ -3,11 +3,11 @@
     "KPlugin": {
         "Id": "local.mothership.shelf",
         "Name": "Mothership Dock Reflections",
-        "Description": "Reflect the Icons-Only Task Manager on the Snow Leopard glass shelf",
+        "Description": "Adjust icon contrast on both docks and add reflections, blue highlights and hover zoom to Snow Leopard Glass",
         "Category": "Utilities",
         "Icon": "preferences-desktop-theme",
         "Authors": [{"Name": "Mothership"}],
-        "Version": "1.0.0",
+        "Version": "1.5.2",
         "License": "GPL-3.0",
         "Website": "https://github.com/jess309/mothership-glass"
     },

@@ -1,34 +1,54 @@
 # Mothership Glass
 
-A glass desktop for KDE Plasma 6. Let your wallpaper show through the menu bar, keep tray apps in Control Center and choose a rounded dock or a reflective glass shelf. Use KDE Blur or add the [Glass KWin effect](https://github.com/4v3ngR/kwin-effects-glass) for refraction.
+**[▶ Watch the 38-second tour with sound](https://cdn.jsdelivr.net/gh/jess309/mothership-glass@01257067f42e12ea923ef17802cbf8cc74f49b9d/docs/mothership-glass.mp4)** · [Download MP4](https://raw.githubusercontent.com/jess309/mothership-glass/01257067f42e12ea923ef17802cbf8cc74f49b9d/docs/mothership-glass.mp4) · 1080p · Original piano jazz
 
-**[1.5.1 release notes](docs/release-1.5.1.md)** · [Download the latest release](https://github.com/jess309/mothership-glass/releases/latest)
+<a href="https://cdn.jsdelivr.net/gh/jess309/mothership-glass@01257067f42e12ea923ef17802cbf8cc74f49b9d/docs/mothership-glass.mp4">
+<picture>
+  <source media="(prefers-reduced-motion: no-preference)" srcset="docs/effects.webp">
+  <img src="docs/preview.png" alt="Play the Mothership Glass tour with sound. An open desktop stack sits above the reflective Snow Leopard Glass dock.">
+</picture>
+</a>
 
-**New in 1.5.1** · The Downloads fan opens over the desktop with clear space between the icons and filename labels. Click outside the fan or press Escape to close it.
+A glass desktop for KDE Plasma 6. Fan out a stack, drag a photo into Mothership Files and press **Space** for a full preview. Choose a reflective shelf or a rounded dock, with a clear menu bar and Control Center above.
 
-[Downloads fan, desktop stacks, Trash and quiet hover](#stacks-and-the-snow-leopard-preset) · [Desktop and app integrations](#personalize-and-integrations) · [All dependencies by feature](docs/dependencies.md)
+**[Download the latest release](https://github.com/jess309/mothership-glass/releases/latest)** · [1.5.2 release notes](docs/release-1.5.2.md) · [Dependencies by feature](docs/dependencies.md)
 
-The [Snow Leopard Glass dock](#dock-styles) now glows around each icon when you hover or an app needs attention. New docks start with window thumbnails turned off.
+[View the still](docs/preview.png) · [Compare the docks](#dock-styles) · [Open the settings guide](#mothership-settings)
+
+The tour shows the current source build. [Desktop reordering](#rearrange-desktops-in-overview) requires KWin 6.8 with Qt 6.12 or newer. Check the [release notes](https://github.com/jess309/mothership-glass/releases) for packaged features.
+
+<details>
+<summary>Tour chapters and setup guides</summary>
+
+| Time | Try it |
+| --- | --- |
+| 0:02 | Page through [desktop stacks](#stacks-and-the-snow-leopard-preset) and drag a photo into a folder. |
+| 0:07 | Open the [Downloads fan](#stacks-and-the-snow-leopard-preset) from the dock and drag a second photo into the folder. |
+| 0:10 | Switch between Icons, List, Columns and Gallery in [Mothership Files](#mothership-files). |
+| 0:15 | Press **Space** for [Quick Look](#file-previews), then use the arrow keys to browse. |
+| 0:18 | Capture a region with the optional [Spectacle shortcuts](#screenshot-shortcuts). |
+| 0:21 | Drag a desktop thumbnail in [KWin Overview](#rearrange-desktops-in-overview). |
+| 0:25 | Drop a file into a compatible text field to insert its path. |
+| 0:27 | Copy text from Linux to a paired Mac with the [optional clipboard bridge](docs/clipboard.md). |
+| 0:30 | [Swipe inward with two fingers](#magic-trackpad-setup) to open notification history. |
+| 0:33 | Adjust sound in [Control Center](#control-center) and compare [Snow Leopard Glass and Liquid Glass](#dock-styles). |
+
+The tour uses sample files, the project's QML components and offscreen renders of Files and Quick Look. Gestures, window movement and clipboard transfers are illustrated. Live blur and refraction depend on your compositor.
+
+</details>
+
+**New in 1.5.2** · On the [Snow Leopard Glass dock](#dock-styles), a soft blue glow follows each icon's outline. Apps, Application Dashboard, Downloads and Trash grow by 8% on hover. Trash uses the same scale as the other dock icons and keeps its full drop target. New docks start with window thumbnails turned off.
 
 **Copy across Linux and Mac.** The [optional clipboard bridge](docs/clipboard.md) shares text between paired computers on your LAN. If your Mac already uses Universal Clipboard with an iPhone or iPad, it can bridge that text too. It is disabled by default, uses your own locally generated credentials, and needs an awake, unlocked Mac.
 
-<picture>
-  <source media="(prefers-reduced-motion: no-preference)" srcset="docs/effects.webp">
-  <img src="docs/preview.png" alt="Mothership Glass in dark mode with a clear menu bar, centered clock, translucent Control Center and Snow Leopard Glass dock with reflections and blue running lights">
-</picture>
-
-[Watch the 10-second preview](docs/effects.webp) · [Compare the docks](#dock-styles) · [Open the settings guide](#mothership-settings)
-
-*The demo switches between dark and light themes and illustrates the two-finger swipe for notification history. It uses the theme’s own frames and Control Center components with sample data. Live blur, refraction and animations depend on your compositor.*
-
-The source build includes [Mothership settings](#mothership-settings), [Control Center](#control-center), [Mothership Files](#mothership-files) and [optional gestures, window placement, a panel layout and Spacebar file previews](#optional-desktop-features). The appearance and desktop integrations can be used independently.
+Use [KDE Blur](#refraction-and-compatibility) or add the [Glass KWin effect](https://github.com/4v3ngR/kwin-effects-glass) for refraction. Choose your [desktop and app integrations](#personalize-and-integrations) independently. [Window placement, gestures and a panel layout](#optional-desktop-features) are optional.
 
 ## Arch Linux · x86_64
 
 See the [dependency guide](docs/dependencies.md) for required packages, optional services, hardware and source builds. Use the package and checksum file from the same build. Substitute the filename you downloaded in the example below. The [GitHub releases](https://github.com/jess309/mothership-glass/releases) list the features in each published build. Mothership Files requires version 1.1.0 or later. Control Center requires 1.2.0 or later. For the settings, dock styles and notification gesture shown here, build from this checkout or use version 1.3.0 or later. [Screenshot shortcuts](#screenshot-shortcuts) require 1.3.1 or later.
 
 ```sh
-sha256sum --check --ignore-missing SHA256SUMS && sudo pacman -U ./mothership-glass-1.5.1-1-x86_64.pkg.tar.zst
+sha256sum --check --ignore-missing SHA256SUMS && sudo pacman -U ./mothership-glass-1.5.2-1-x86_64.pkg.tar.zst
 ```
 
 To build from a complete source archive or checkout with base-devel installed, review [PKGBUILD](PKGBUILD) and run `makepkg -si` in the project directory as a regular user.
@@ -74,10 +94,10 @@ Open **System Settings → Colors & Themes → Mothership Glass** or search for 
 
 | Page | Controls |
 | --- | --- |
-| Appearance | Choose light or dark colors. Adjust transparency separately for Kvantum windows, Kvantum menus, the top bar and Plasma popups. Turn off the fully clear bar to adjust its tint. |
+| Appearance | Choose Light, Dark or Automatic. Adjust transparency separately for Kvantum windows, Kvantum menus, the top bar and Plasma popups. Turn off the fully clear bar to adjust its tint. |
 | Liquid Glass | Adjust blur, refraction, brightness, saturation, contrast, edge lighting and highlights when the compatible Glass effect is loaded. |
 | Menu bar & clock | Change the top panel height, floating behavior, date position and seconds. |
-| Dock | Choose Liquid Glass or Snow Leopard Glass. Set transparency, dock blur, height, floating behavior, visibility, grouping, spacing, window filters and thumbnails. |
+| Dock | Choose Liquid Glass or Snow Leopard Glass. Set transparency, dock blur, height, floating behavior, auto-hide, grouping, spacing, window filters and thumbnails. |
 | Stacks | Toggle the Downloads fan, desktop file grouping, native Trash and quiet hover independently. |
 | Desktop | Configure KRunner, Overview, desktop reordering, click behavior, keyboard shortcuts, animation duration and window borders and buttons. |
 | Control Center | Keep tray icons inside the popup or show the panel tray too. Choose the column count and toggle labels, media and system tools. |
@@ -98,16 +118,25 @@ The user installer adds the settings window, menu entries, ringed-planet icon, O
 
 Light mode uses Breeze Light and the installed KvMojaveLight Kvantum theme. Dark mode uses the Mothership Glass styles. The module generates user-owned variants under the XDG Plasma theme and Kvantum directories and leaves the source themes untouched. The last change is saved privately under `$XDG_STATE_HOME/mothership-glass/settings` (normally `~/.local/state/mothership-glass/settings`). Undo restores named styles and changed settings. Save custom palette edits as a named scheme first.
 
+**Automatic appearance.** In **Appearance → Theme**, select **Automatic** and click **Apply**. Mothership switches to Light at sunrise and Dark at sunset, checks again after login or sleep, and follows changes to your time zone. Select Light or Dark and apply to stop automatic switching. The schedule is off by default and applies only to your desktop account.
+
+The settings page shows the reference city and today’s estimated times. Mothership looks up the session’s named time zone in the local IANA time-zone database, then uses [NOAA’s solar equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) offline. Times can differ from your location within the same zone. If your time zone has no reference city, choose a city-based time zone in KDE. During polar day or night, the current mode stays in effect until the sun crosses the horizon.
+
+**Switching appearance.** Choose Light or Dark in Mothership settings to keep your dock style, transparency and panel layout. Applying a KDE Global Theme can replace the active Plasma style. To bring back the saved dock and panels, select Light or Dark again in Mothership settings and click **Apply**, even if that mode is already selected.
+
+Mothership Files follows the desktop colors across all four views. Light mode uses a tinted sidebar and a brighter surface behind filenames. Mothership window decorations align the title bar, sides and corner mask in both modes. In Light mode, Files and standard Kvantum windows continue the title gradient beneath menus and toolbars. Apps that paint their own backgrounds control that transition. If you change window transparency while using this decoration, Settings also saves a matching Aurorae variant under `$XDG_DATA_HOME/aurorae/themes` (normally `~/.local/share/aurorae/themes`). Reopen running Qt apps to refresh their toolbars. In Light mode, window titles and the Files toolbar title use black text. Plasma’s Global Menu shows menus from apps that export them. Apps that draw their own headers may keep their menus and window buttons inside the window.
+
 Controls are disabled when their dependencies are missing. The module looks for a single top panel containing Control Center or a single top panel, then a corresponding dock. Ambiguous panels are skipped. No panels are created by the settings window. Clear-bar support requires the Mothership Clear Menu Bar widget. The Control Center page requires widget 1.3 or newer.
 
-To remove a user-only installation, turn off screenshot shortcut management, select Liquid Glass, apply the changes and close the settings window. Reset the launcher icon if you selected the planet. Remove `icons/hicolor/scalable/apps/mothership-menu-symbolic.svg`, `plasma/plasmoids/local.mothership.shelf`, `mothership-glass/settings`, `applications/local.mothership.settings.desktop` and `plasma/systemsettings/externalmodules/kcm_mothership.desktop` under your XDG data home (normally `~/.local/share`). Select other styles before removing any generated themes.
+To remove a user-only installation, turn off screenshot shortcut management, select Liquid Glass, apply the changes and close the settings window. In Plasma Edit Mode, remove Mothership Dock Reflections from the dock. Reset the launcher icon if you selected the planet. Remove `icons/hicolor/scalable/apps/mothership-menu-symbolic.svg`, `plasma/plasmoids/local.mothership.shelf`, `mothership-glass/settings`, `applications/local.mothership.settings.desktop` and `plasma/systemsettings/externalmodules/kcm_mothership.desktop` under your XDG data home (normally `~/.local/share`). Select other styles before removing any generated themes.
 
 ### Stacks and the Snow Leopard preset
 
 In **Stacks**, start with a bottom panel that has one **Icons-Only Task Manager**. Desktop stacks use the matching screen’s **Folder View**. If your layout is ambiguous the corresponding controls are unavailable. Changes affect that panel and desktop only.
 
 - **Downloads fan** shows up to eight recent items, newest nearest the dock. Click an item, or use the arrows and Enter. Escape closes the fan. Hidden and incomplete downloads are skipped.
-- **Desktop stacks** groups files by kind. Click a stack to expand it. Click to open a file or right-click for file actions. Turn grouping off to restore individual draggable icons. The original folder, files and icon positions are retained.
+- **Desktop stacks** group files by kind. Click a stack to fan out its files. Scroll or use the page arrows for longer stacks. Click a file to open it or right-click for file actions. Escape or a click outside closes the fan. Turning grouping off restores the individual icons in their original positions.
+- In **either fan**, drag a thumbnail or filename to a folder or an app. The destination chooses how to handle the file. Text fields that accept plain text can insert its path.
 - **Trash** adds or removes Plasma’s native dock widget. Removing the widget never empties Trash. The fan sits beside Trash when both are enabled.
 - **Quiet hover** suppresses automatic task labels and popups while preserving click actions and highlighting. The Dock page controls window thumbnails separately.
 
@@ -145,13 +174,19 @@ To restore the previous shortcuts, clear the checkbox and select **Apply**. This
 
 In **Dock → Dock style**, choose **Snow Leopard Glass** for a sloped glass shelf with a polished front lip and blue running lights. **Liquid Glass** is the default rounded dock. Select **Apply** to switch or **Undo last apply** to revert. For the full effect, use a translucent floating bottom panel and enable KWin Glass. The shelf also works with KDE Blur. Like other Plasma styles, the artwork applies to all bottom panels.
 
+Turn on **Dock → Auto-hide Dock** and click **Apply** to hide the dock until the pointer reaches the screen edge. With the switch off, choose **Always visible** or **Dodge windows**. The switch remembers the last applied off mode when you reopen Settings.
+
 ![Snow Leopard Glass with the glow following the Files folder tab and the rounded compass icon](docs/dock-glow.png)
 
-With one Icons-Only Task Manager on the dock, selecting the shelf adds the zero-width **Mothership Dock Reflections** widget. It mirrors the icons on the glass and traces their outlines with a soft blue glow when you hover or an app needs attention. Badges and running lights remain separate. Switching back removes the widget and leaves your launchers in place.
+With one Icons-Only Task Manager on the dock, applying a dock style or changing appearance adds the zero-width **Mothership Dock Reflections** widget. Both styles use it to adjust icon contrast. The widget samples the configured local wallpaper behind each icon and blends it with the panel artwork. Simple symbols can switch between light and dark. Dark, detailed icons get a subtle lift on dark backgrounds. The original icon files stay untouched. Animated wallpapers and windows behind the dock can differ from the sampled background.
+
+To keep a custom System Settings icon in its original colors, place your SVG at `~/.local/share/icons/hicolor/scalable/apps/mothership-gear.svg` and start a new Plasma session. The dock uses it for both the pinned launcher and the running app. Other apps keep their theme icons.
+
+On Snow Leopard Glass the widget also mirrors the icons on the shelf. Hovering over an app, Application Dashboard, Downloads or Trash adds a blue glow and enlarges the artwork by 8% over 130 milliseconds. Icon spacing and drop targets stay fixed. An app requesting attention glows without enlarging. Badges and running lights remain separate. Liquid Glass turns off reflections and hover zoom while retaining automatic contrast.
 
 New docks created by `mothership-ux panels` hide window thumbnails on hover. Existing docks keep their settings. To change this on any dock, open **Configure Icons-Only Task Manager → Appearance** and toggle **Show small window previews when hovering over tasks**. Text labels, media controls and clicks on grouped apps still work.
 
-Without a compatible task manager or GPU rendering, the shelf uses a soft radial highlight and skips live reflections. If you already use the shelf, sign out and back in after upgrading. Apply **Liquid Glass** and then **Snow Leopard Glass** to regenerate the artwork. If you installed the settings and widget for your account with `tools/install-settings.py`, update that copy too. Plasma loads it before the system package.
+Without a compatible task manager or GPU rendering, the shelf uses a soft radial highlight and skips live reflections and the shared hover animation. Downloads keeps its own animation. If you already use the shelf, sign out and back in after upgrading. Apply **Liquid Glass** and then **Snow Leopard Glass** to regenerate the artwork. If you installed the settings and widget for your account with `tools/install-settings.py`, update that copy too. Plasma loads it before the system package.
 
 ## Control Center
 

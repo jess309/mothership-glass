@@ -21,3 +21,27 @@ function icon(type) {
         "Documents":"x-office-document","Archives":"package-x-generic","Code":"text-x-script",
         "Applications":"application-x-executable"})[type] || "text-x-generic"
 }
+
+function preview(name, group) {
+    return group !== "Folders" && /\.(png|jpe?g|webp|bmp|avif)$/i.test(name)
+}
+
+// Folder View uses desktop:/ even for local files. Preserve URL escaping
+// and the real filename (a .desktop launcher may have a different label).
+function localUrl(url, desktop) {
+    const source = url.toString()
+    return source.startsWith("desktop:/")
+        ? Qt.url(desktop.toString().replace(/\/$/, "") + source.slice("desktop:".length))
+        : url
+}
+
+function dragData(path) {
+    const url = path.toString()
+    let text = url
+    const local = /^file:(?:\/\/)?(\/(?!\/).*)$/.exec(url)
+    if (local) {
+        try { text = decodeURIComponent(local[1]) }
+        catch (e) { /* Non-UTF8 filename: keep its URL. */ }
+    }
+    return {"text/uri-list": [Qt.url(url)], "text/plain": text}
+}

@@ -27,12 +27,16 @@ def audit(directory):
                          'usr/share/mothership-glass/settings/integrations.py',
                          'usr/share/mothership-glass/settings/steam-games-menu.py',
                          'usr/share/mothership-glass/settings/desktop.py',
+                         'usr/share/mothership-glass/settings/solar.py',
                          'usr/share/mothership-glass/wallpapers/Orbit-Night.jpg',
                          'usr/share/mothership-glass/wallpapers/Orbit-Day.jpg')
             required += tuple('usr/share/plasma/plasmoids/local.mothership.stacks/' + path
                               for path in ('metadata.json', 'contents/config/main.xml', 'contents/ui/Files.js',
                                            'contents/ui/main.qml', 'contents/ui/Fan.qml', 'contents/ui/Downloads.qml',
                                            'contents/ui/Desktop.qml'))
+            required += tuple('usr/share/plasma/plasmoids/local.mothership.shelf/' + path
+                              for path in ('metadata.json', 'contents/ui/main.qml',
+                                           'contents/ui/Contours.qml', 'contents/ui/Reflection.qml'))
             if any(name not in names for name in required):
                 raise ValueError('Required package contents are incomplete.')
             if any('graphical-session.target.wants/' in name for name in names):

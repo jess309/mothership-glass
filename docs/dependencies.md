@@ -1,6 +1,6 @@
 # Mothership Glass dependencies
 
-The 1.5.1 binary targets **Arch Linux and compatible x86_64 systems**. It was tested with KDE Plasma 6.8.4 on Wayland. Use a fully updated system. Pacman resolves the required packages and their dependencies when installing the release with `pacman -U`. A working Plasma graphical session and user D-Bus are needed for live controls. Other distributions may split Qt, KDE libraries, development headers and QML modules differently.
+The 1.5.2 binary targets **Arch Linux and compatible x86_64 systems**. It was tested with KDE Plasma 6.8.4 on Wayland. Use a fully updated system. Pacman resolves the required packages and their dependencies when installing the release with `pacman -U`. A working Plasma graphical session and user D-Bus are needed for live controls. Other distributions may split Qt, KDE libraries, development headers and QML modules differently.
 
 ## Required by the complete Arch package
 
@@ -12,7 +12,7 @@ The 1.5.1 binary targets **Arch Linux and compatible x86_64 systems**. It was te
 | Files and Quick Look | `kio`, `kio-extras`, `kcoreaddons`, `kwidgetsaddons`, `kwindowsystem`, `kitemviews`, `kjobwidgets`, `qt6-webengine` (Qt PDF and PDF Widgets), `qt6-multimedia`, `libarchive`. |
 | Native runtime | `glibc`, `gcc-libs`. |
 
-The [package recipe](../PKGBUILD) lists the direct dependencies. For a downloaded package, `pacman -Qip ./mothership-glass-1.5.1-1-x86_64.pkg.tar.zst` shows the actual metadata. The installed guide lives at `/usr/share/doc/mothership-glass/dependencies.md`.
+The [package recipe](../PKGBUILD) lists the direct dependencies. For a downloaded package, `pacman -Qip ./mothership-glass-1.5.2-1-x86_64.pkg.tar.zst` shows the actual metadata. The installed guide lives at `/usr/share/doc/mothership-glass/dependencies.md`.
 
 ## Optional features
 
@@ -26,8 +26,9 @@ sudo pacman -S --needed plasma-desktop systemsettings breeze plasma-pa plasma-nm
 | --- | --- |
 | Mothership settings | `systemsettings` for the KDE entry. The standalone `mothership-settings` window also works directly. Light mode uses `breeze` (Breeze Light) and KvMojaveLight from `kvantum`. |
 | Stacks, Trash and dock | `plasma-desktop` supplies Folder View, Icons-Only Task Manager, Trash and Application Dashboard. Use a bottom panel with one Icons-Only Task Manager. Desktop grouping needs the matching screen’s Folder View in the current activity. The Downloads path comes from Qt standard paths. No background file organizer is required. |
-| Glass, glow and reflections | KDE Blur ships with KWin. Refraction requires the separately built [Glass effect](https://github.com/4v3ngR/kwin-effects-glass) (`kwin-effects-glass-git` on the AUR) compatible with your KWin build. Use a functioning GPU driver and hardware-accelerated Qt Quick and KWin for contour lighting. The shelf widget is included. Private widget interfaces can change across Plasma releases. |
+| Glass, glow and reflections | KDE Blur ships with KWin. Refraction requires the separately built [Glass effect](https://github.com/4v3ngR/kwin-effects-glass) (`kwin-effects-glass-git` on the AUR) compatible with your KWin build. Use a functioning GPU driver and hardware-accelerated Qt Quick and KWin for contour lighting and the shared dock hover animation. The shelf widget is included. Private widget interfaces can change across Plasma releases. |
 | Control Center and optional top panel | Install **all four** QML providers before adding the widget or running `mothership-ux panels` — `plasma-pa`, `plasma-nm`, `powerdevil`, `bluez-qt`. Audio requires PulseAudio or PipeWire with PulseAudio support, wireless controls need NetworkManager and BlueZ services and corresponding hardware, and brightness requires supported displays. Media controls depend on a player exposing MPRIS. Keep Plasma’s tray with Notifications enabled. |
+| Automatic appearance | `tzdata` supplies reference cities and local time rules. A `systemd` user session runs `mothership-solar.service` only for accounts that enable Automatic. Select Light or Dark and apply before uninstalling the settings helper. |
 | Keyboard and workspaces | Plasma’s global shortcut service (`kglobalacceld`), `systemd` for busctl and KWin. KRunner ships with plasma-workspace. Enable Overview for Ctrl+Up. Add `guake` for F12. Screenshot keys need `spectacle`, `libxkbcommon` and an active Plasma keyboard layout with usable shifted number keys. |
 | Icons, cursors and wallpaper | Two original Orbit images are included. The chooser reads installed themes in XDG icon directories. Optional [WhiteSur icons](https://github.com/vinceliuice/WhiteSur-icon-theme) and [WhiteSur cursors](https://github.com/vinceliuice/WhiteSur-cursors) are separate downloads under their own licenses. Other installed themes work too. |
 | Apple Music, iCloud Photos and Nextcloud | Internet access or access to your own server, your own accounts and a browser. Native `chromium` or Chrome, or their `flatpak` versions, can open app windows. Otherwise `xdg-utils` opens your default browser. Streaming may need browser DRM and a subscription. Nextcloud accepts an HTTPS host, optional port and simple path. No credentials belong in the address. |

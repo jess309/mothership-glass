@@ -115,8 +115,8 @@ def shelf(svg, opacity, light, *, solid=False):
     return ET.tostring(root, encoding="unicode")
 
 
-def lights(svg):
-    """Add south-only running lights, keeping the theme's progress and group icons."""
+def lights(svg, *, liquid=False):
+    """Keep progress and group icons. Use dots on glass and illuminated lamps on the shelf."""
     extra = ['''<defs>
     <radialGradient id="snow-aura">
       <stop offset="0" stop-color="#eaffff"/>
@@ -137,8 +137,16 @@ def lights(svg):
             if state != "hover":
                 alpha = {"focus":1, "minimized":.58}.get(state,.86)
                 core = "#ffbf46" if state == "attention" else "#eeffff"
-                lamp = (f'<g opacity="{alpha}"><ellipse cx="32" cy="5" rx="11" ry="5" fill="url(#snow-aura)"/>'
-                        f'<ellipse cx="32" cy="5" rx="3.3" ry="1.8" fill="{core}"/></g>')
+                if liquid:
+                    # Keep a small white keyline visible over dark wallpaper.
+                    # Focus is wider, so it also reads without a color cue.
+                    x = 27 if state == "focus" else 29.5
+                    ink = {"focus": "#135ed1", "attention": "#b94712"}.get(state, "#253b58")
+                    lamp = (f'<rect x="{x}" y="2.5" width="{64-2*x}" height="5" rx="2.5" '
+                            f'fill="{ink}" opacity="{alpha}" stroke="#ffffff" stroke-opacity=".76"/>')
+                else:
+                    lamp = (f'<g opacity="{alpha}"><ellipse cx="32" cy="5" rx="11" ry="5" fill="url(#snow-aura)"/>'
+                            f'<ellipse cx="32" cy="5" rx="3.3" ry="1.8" fill="{core}"/></g>')
             fill = "url(#snow-hover)" if hover or state in ("hover","attention") else "none"
             extra.append(f'''<rect id="{prefix}-center" width="64" height="42" fill="{fill}"/>
                 <rect id="{prefix}-top" width="64" height="12" fill="none"/>
