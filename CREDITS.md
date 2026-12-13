@@ -11,3 +11,5 @@ The 2026 Mothership Glass adaptations include the dark color scheme, toolbar and
 Mothership Files and its launcher artwork ship under GPL-3.0-only. The browser uses Qt 6 and KDE Frameworks 6 provided by the distribution. Files and folders use the active system icon theme.
 
 Mothership Glass Settings uses PyQt6. Light mode generates local variants from the installed KvMojaveLight theme by Tsu Jan and the KDE Breeze Light palette. These light theme assets are supplied by the desktop distribution.
+
+The desktop tour features an original piano, bass and brush arrangement. [FluidSynth](https://www.fluidsynth.org/) renders the [score](tools/lounge.py) using S. Christian Collins’s [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) instruments. The [SoundFont license](https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt) covers music production. The repository includes the finished soundtrack in the video and leaves the instrument bank separate.

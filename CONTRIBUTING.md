@@ -24,7 +24,14 @@ The Linux client lives in `share/mothership-glass/clipboard`. Run all clipboard 
 
 Run `tools/preview.sh` from the repository root to regenerate `docs/effects.webp`, `docs/preview.png` and `docs/docks.png` for the README. The renderer uses a temporary home, generated travel prints and offscreen Qt windows. It does not need a running Plasma session or a paired device.
 
-On Arch, install the [Files and Quick Look build dependencies](docs/dependencies.md), GCC, pkgconf, Python, Qt 6.9 or newer with Qt Quick, Qt Test and Qt SVG, Kirigami, KSvg, Breeze icons, libwebp and Noto Sans. For a separate 1080p review copy, install FFmpeg with libx264 and run `tools/preview.sh --video /path/to/new-demo.mp4`. Choose an unused output path outside the checkout.
+On Arch, install the [Files and Quick Look build dependencies](docs/dependencies.md), GCC, pkgconf, Python, Qt 6.9 or newer with Qt Quick, Qt Test and Qt SVG, Kirigami, KSvg, Breeze icons, libwebp and Noto Sans. For the 1080p tour, install FFmpeg with libx264 and FluidSynth. Download [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) and keep the SoundFont outside the checkout. The published mix uses version 2.0.3. Choose unused output paths.
+
+```sh
+tools/preview.sh --video /path/to/silent.mp4
+tools/score.sh /path/to/silent.mp4 /path/to/GeneralUser-GS.sf2 /path/to/tour.mp4
+```
+
+The first command renders the silent master. The second plays the original score in `tools/lounge.py` and adds a stereo AAC track without re-encoding the video. Review the mix and the closing fade before replacing `docs/mothership-glass.mp4`. If you change the running time, adjust the score and fade as well.
 
 Check both fan drops, the Files views, Overview reordering, the theme transition and the loop point. Verify that the still matches the first frame and update the README chapter times and branch notes if the demo changes.
 
