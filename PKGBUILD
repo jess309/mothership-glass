@@ -1,7 +1,7 @@
 # Local source build. Run makepkg from a complete checkout of this repository.
 # Maintainer: Mothership Glass contributors
 pkgname=mothership-glass
-pkgver=1.5.1
+pkgver=1.5.2
 pkgrel=1
 pkgdesc='Plasma 6 glass desktop with dock and desktop stacks, Control Center, Files and optional integrations'
 arch=('x86_64')
@@ -68,7 +68,7 @@ package() {
     install -Dm755 "$srcdir/libmothershippreview.so" "$pkgdir/usr/lib/mothership-glass/portal/generic/libmothershippreview.so"
     install -Dm644 -t "$pkgdir/usr/lib/systemd/user" systemd/mothership-pinch.service systemd/mothership-clipboard.service
     install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" README.md CREDITS.md
-    install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" docs/clipboard.md docs/dependencies.md docs/release-1.5.1.md
+    install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" docs/clipboard.md docs/dependencies.md docs/release-1.5.2.md
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
     while IFS= read -r -d '' asset; do
         install -Dm644 "$asset" "$pkgdir/usr/$asset"

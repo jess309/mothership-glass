@@ -33,6 +33,9 @@ def audit(directory):
                               for path in ('metadata.json', 'contents/config/main.xml', 'contents/ui/Files.js',
                                            'contents/ui/main.qml', 'contents/ui/Fan.qml', 'contents/ui/Downloads.qml',
                                            'contents/ui/Desktop.qml'))
+            required += tuple('usr/share/plasma/plasmoids/local.mothership.shelf/' + path
+                              for path in ('metadata.json', 'contents/ui/main.qml',
+                                           'contents/ui/Contours.qml', 'contents/ui/Reflection.qml'))
             if any(name not in names for name in required):
                 raise ValueError('Required package contents are incomplete.')
             if any('graphical-session.target.wants/' in name for name in names):

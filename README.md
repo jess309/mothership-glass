@@ -2,13 +2,13 @@
 
 A glass desktop for KDE Plasma 6. Let your wallpaper show through the menu bar, keep tray apps in Control Center and choose a rounded dock or a reflective glass shelf. Use KDE Blur or add the [Glass KWin effect](https://github.com/4v3ngR/kwin-effects-glass) for refraction.
 
-**[1.5.1 release notes](docs/release-1.5.1.md)** · [Download the latest release](https://github.com/jess309/mothership-glass/releases/latest)
+**[1.5.2 release notes](docs/release-1.5.2.md)** · [Download the latest release](https://github.com/jess309/mothership-glass/releases/latest)
 
-**New in 1.5.1** · The Downloads fan opens over the desktop with clear space between the icons and filename labels. Click outside the fan or press Escape to close it.
+**New in 1.5.2** · Apps, Application Dashboard, Downloads and Trash now grow by the same 8% on hover. Trash keeps a smaller resting size and its full drop target.
 
 [Downloads fan, desktop stacks, Trash and quiet hover](#stacks-and-the-snow-leopard-preset) · [Desktop and app integrations](#personalize-and-integrations) · [All dependencies by feature](docs/dependencies.md)
 
-The [Snow Leopard Glass dock](#dock-styles) now glows around each icon when you hover or an app needs attention. New docks start with window thumbnails turned off.
+The [Snow Leopard Glass dock](#dock-styles) uses a soft blue glow that follows each icon’s outline. New docks start with window thumbnails turned off.
 
 **Copy across Linux and Mac.** The [optional clipboard bridge](docs/clipboard.md) shares text between paired computers on your LAN. If your Mac already uses Universal Clipboard with an iPhone or iPad, it can bridge that text too. It is disabled by default, uses your own locally generated credentials, and needs an awake, unlocked Mac.
 
@@ -28,7 +28,7 @@ The source build includes [Mothership settings](#mothership-settings), [Control 
 See the [dependency guide](docs/dependencies.md) for required packages, optional services, hardware and source builds. Use the package and checksum file from the same build. Substitute the filename you downloaded in the example below. The [GitHub releases](https://github.com/jess309/mothership-glass/releases) list the features in each published build. Mothership Files requires version 1.1.0 or later. Control Center requires 1.2.0 or later. For the settings, dock styles and notification gesture shown here, build from this checkout or use version 1.3.0 or later. [Screenshot shortcuts](#screenshot-shortcuts) require 1.3.1 or later.
 
 ```sh
-sha256sum --check --ignore-missing SHA256SUMS && sudo pacman -U ./mothership-glass-1.5.1-1-x86_64.pkg.tar.zst
+sha256sum --check --ignore-missing SHA256SUMS && sudo pacman -U ./mothership-glass-1.5.2-1-x86_64.pkg.tar.zst
 ```
 
 To build from a complete source archive or checkout with base-devel installed, review [PKGBUILD](PKGBUILD) and run `makepkg -si` in the project directory as a regular user.
@@ -147,11 +147,11 @@ In **Dock → Dock style**, choose **Snow Leopard Glass** for a sloped glass she
 
 ![Snow Leopard Glass with the glow following the Files folder tab and the rounded compass icon](docs/dock-glow.png)
 
-With one Icons-Only Task Manager on the dock, selecting the shelf adds the zero-width **Mothership Dock Reflections** widget. It mirrors the icons on the glass and traces their outlines with a soft blue glow when you hover or an app needs attention. Badges and running lights remain separate. Switching back removes the widget and leaves your launchers in place.
+With one Icons-Only Task Manager on the dock, selecting the shelf adds the zero-width **Mothership Dock Reflections** widget. It mirrors the icons on the glass. Hovering over an app, Application Dashboard, Downloads or Trash adds a blue glow and enlarges the artwork by 8% over 130 milliseconds. Icon spacing and drop targets stay fixed. An app requesting attention glows without enlarging. Badges and running lights remain separate. Switching back removes the widget and leaves your launchers in place.
 
 New docks created by `mothership-ux panels` hide window thumbnails on hover. Existing docks keep their settings. To change this on any dock, open **Configure Icons-Only Task Manager → Appearance** and toggle **Show small window previews when hovering over tasks**. Text labels, media controls and clicks on grouped apps still work.
 
-Without a compatible task manager or GPU rendering, the shelf uses a soft radial highlight and skips live reflections. If you already use the shelf, sign out and back in after upgrading. Apply **Liquid Glass** and then **Snow Leopard Glass** to regenerate the artwork. If you installed the settings and widget for your account with `tools/install-settings.py`, update that copy too. Plasma loads it before the system package.
+Without a compatible task manager or GPU rendering, the shelf uses a soft radial highlight and skips live reflections and the shared hover animation. Downloads keeps its own animation. If you already use the shelf, sign out and back in after upgrading. Apply **Liquid Glass** and then **Snow Leopard Glass** to regenerate the artwork. If you installed the settings and widget for your account with `tools/install-settings.py`, update that copy too. Plasma loads it before the system package.
 
 ## Control Center
 

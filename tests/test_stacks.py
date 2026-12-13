@@ -19,6 +19,18 @@ import integrations as extra
 
 
 class DesktopSettings(unittest.TestCase):
+    def test_dock_hover(self):
+        from PyQt6.QtCore import QLibraryInfo
+        runner = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.BinariesPath)) / "qmltestrunner"
+        with tempfile.TemporaryDirectory() as home:
+            env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=home, XDG_CACHE_HOME=home,
+                       XDG_DATA_HOME=home, QT_FORCE_STDERR_LOGGING="1",
+                       QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software")
+            result = subprocess.run([runner, "-input", str(ROOT / "tests/tst_dockhover.qml")],
+                                    env=env, text=True, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, timeout=20)
+            self.assertEqual(result.returncode, 0, result.stdout)
+
     def test_independent_switches_and_preset(self):
         keys = {"quietHover", "downloadsFan", "desktopStacks", "trash"}
         self.assertTrue(keys <= b.PANEL)
