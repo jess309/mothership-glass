@@ -93,6 +93,16 @@ class Settings(QMainWindow):
         self.check("showLabels","Show names below icons")
         self.slider("trayColumns","Icons per row")
         self.hint("To keep the clock centered, place an expanding spacer on each side in Plasma Edit Mode.")
+        self.page("Screenshots","Use Spectacle from the keyboard. Meta is the Windows or Command key on most keyboards.")
+        self.check("screenshotShortcuts","Manage macOS-style screenshot shortcuts")
+        self.form.addRow("Meta + Shift + 3", QLabel("Capture the entire desktop"))
+        self.form.addRow("Meta + Shift + 4", QLabel("Select a rectangular region"))
+        self.form.addRow("Meta + Shift + 5", QLabel("Open Spectacle"))
+        self.hint("Apply adds missing shortcuts alongside your current bindings. Turn this off and apply to remove only the shortcuts Mothership added.")
+        self.shortcutNote = QLabel()
+        self.shortcutNote.setWordWrap(True)
+        self.shortcutNote.setTextFormat(Qt.TextFormat.PlainText)
+        self.form.addRow(self.shortcutNote)
         self.message = QLabel()
         self.message.setWordWrap(True)
         self.message.setTextFormat(Qt.TextFormat.PlainText)
@@ -179,6 +189,8 @@ class Settings(QMainWindow):
 
     def reload(self):
         self.start=b.current()
+        self.shortcutNote.setText(self.start.get("shortcut_note", ""))
+        self.shortcutNote.setVisible(bool(self.shortcutNote.text()))
         self.fill(self.start["values"])
         self.notice(" ".join(self.start["notes"]))
 

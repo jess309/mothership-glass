@@ -33,7 +33,7 @@ def install():
             sys.exit("Missing program " + name)
     target = DATA/UI
     target.mkdir(parents=True,exist_ok=True)
-    for name in ("main.py","preview.py","backend.py","themes.py","shelf.py","panel.js"):
+    for name in ("main.py","preview.py","backend.py","screenshots.py","themes.py","shelf.py","panel.js"):
         shutil.copyfile(ROOT/UI/name, target/name)
     icon = Path("icons/hicolor/scalable/apps/mothership-menu-symbolic.svg")
     (DATA/icon).parent.mkdir(parents=True,exist_ok=True)

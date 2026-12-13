@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import screenshots
 from themes import (CONFIG, DATA, PLASMA, STATE, build_kvantum, build_plasma,
                     kv_source, locate, manifest)
 
@@ -15,7 +16,7 @@ HERE = Path(__file__).resolve().parent
 UNDO = STATE / "undo.json"
 PENDING = STATE / "pending.json"
 EFFECTS = "org.kde.kwin.Effects"
-DEFAULTS = dict(light=False, windows=38, menus=32, panels=53, dockGlass=65, dockStyle="glass", popups=41, clear=True,
+DEFAULTS = dict(screenshotShortcuts=False, light=False, windows=38, menus=32, panels=53, dockGlass=65, dockStyle="glass", popups=41, clear=True,
                 topheight=32, topfloating=False, dockheight=66, dockfloating=True,
                 dockhiding="dodgewindows", showDate=True, showSeconds=1, dateDisplayFormat=1,
                 integrateTray=True, showMedia=True, showLabels=True, showTools=True, trayColumns=6,
@@ -34,7 +35,7 @@ APPS = {"windows","menus","light"}
 CC = {"integrateTray","showMedia","showLabels","showTools","trayColumns"}
 PANEL = {"topheight","topfloating","dockheight","dockfloating","dockhiding","showDate",
          "showSeconds","dateDisplayFormat"} | CC
-GLASS = set(DEFAULTS) - PANEL - SHELL - APPS
+GLASS = set(DEFAULTS) - PANEL - SHELL - APPS - {"screenshotShortcuts"}
 SCALE = {"Saturation","Brightness","Contrast"}
 KEYS = {"colors": ("kdeglobals","General","ColorScheme"),
         "style": ("kdeglobals","KDE","widgetStyle"),
@@ -163,10 +164,27 @@ def current():
         mirror = None
     if mirror is None and "dockStyle" in available:
         notes.append("Icon reflections require one Icons-Only Task Manager and the Dock Reflections widget.")
-    return dict(values=v,raw=raw,available=available,targets=info["targets"],notes=notes,mirror=mirror)
+    shortcuts = None
+    shortcut_note = ""
+    v["screenshotShortcuts"] = screenshots.BACKUP.exists()
+    try:
+        shortcuts = screenshots.inspect()
+        available.add("screenshotShortcuts")
+        present = sum(screenshots.stroke(key) in shortcuts["bindings"][action]
+                      for action, key in shortcuts["keys"].items())
+        if shortcuts["saved"] and present < len(screenshots.ACTIONS):
+            shortcut_note = "Some shortcuts changed outside Mothership. Turning this off will keep those edits."
+        elif not shortcuts["saved"] and present == len(screenshots.ACTIONS):
+            shortcut_note = "All three shortcuts are already assigned outside Mothership. They will stay active when this is off."
+    except (OSError, RuntimeError, subprocess.SubprocessError, AttributeError) as exc:
+        shortcut_note = str(exc)
+    return dict(values=v,raw=raw,available=available,targets=info["targets"],notes=notes,mirror=mirror,
+                shortcuts=shortcuts,shortcut_note=shortcut_note)
 
 
 def apply_snapshot(snapshot):
+    if "shortcuts" in snapshot:
+        screenshots.apply(snapshot["shortcuts"], atomic_json)
     raw = snapshot["raw"]
     for k,value in raw.items():
         if k not in ("colors","plasma"):
@@ -215,6 +233,8 @@ def save(start, edits):
         raise RuntimeError("A setting changed elsewhere. Reload settings before applying.")
     if "dockStyle" in edits and (live["targets"] != start["targets"] or live.get("mirror") != start.get("mirror")):
         raise RuntimeError("The dock changed. Reload settings before applying.")
+    if "screenshotShortcuts" in edits and start["shortcuts"] != live["shortcuts"]:
+        raise RuntimeError("Spectacle shortcuts or keyboard layout changed. Reload settings.")
     merged = live["values"] | edits
     raw = {}
     if SHELL.intersection(edits):
@@ -235,6 +255,9 @@ def save(start, edits):
         if live["mirror"] != want:
             change["edits"]["dockMirror"] = want
             before["edits"]["dockMirror"] = live["mirror"]
+    if "screenshotShortcuts" in edits:
+        change["shortcuts"], before["shortcuts"] = screenshots.plan(
+            live["shortcuts"], edits["screenshotShortcuts"])
     atomic_json(PENDING,before)
     try:
         apply_snapshot(change)

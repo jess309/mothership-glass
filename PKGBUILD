@@ -1,7 +1,7 @@
 # Local source build. Run makepkg from a complete checkout of this repository.
 # Maintainer: Mothership Glass contributors
 pkgname=mothership-glass
-pkgver=1.3.0
+pkgver=1.3.1
 pkgrel=1
 pkgdesc='Plasma 6 glass theme, column file manager, trackpad gestures and Spacebar previews'
 arch=('x86_64')
@@ -20,6 +20,9 @@ optdepends=('kwin-effects-glass-git: enable refraction instead of KDE Blur'
             'plasma-desktop: desktop Folder View'
             'plasma5support: desktop preview launcher'
             'systemsettings: Mothership settings page'
+            'spectacle: optional screenshot shortcuts'
+            'systemd: busctl for live screenshot shortcut settings'
+            'libxkbcommon: resolve shifted screenshot keys on the active layout'
             'acl: limit input access to the Magic Trackpad'
             'dbus: activate the Application Dashboard'
             'qt6-multimedia-ffmpeg: audio and video playback')

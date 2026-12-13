@@ -15,11 +15,11 @@ The source build includes [Mothership settings](#mothership-settings), [Control 
 
 ## Arch Linux · x86_64
 
-Use the package and checksum file from the same build. Substitute the filename you downloaded in the example below. The [GitHub releases](https://github.com/jess309/mothership-glass/releases) list the features in each published build. Mothership Files requires version 1.1.0 or later. Control Center requires 1.2.0 or later. For the settings, dock styles and notification gesture shown here, build from this checkout or use version 1.3.0 or later.
+Use the package and checksum file from the same build. Substitute the filename you downloaded in the example below. The [GitHub releases](https://github.com/jess309/mothership-glass/releases) list the features in each published build. Mothership Files requires version 1.1.0 or later. Control Center requires 1.2.0 or later. For the settings, dock styles and notification gesture shown here, build from this checkout or use version 1.3.0 or later. [Screenshot shortcuts](#screenshot-shortcuts) require 1.3.1 or later.
 
 ```sh
 sha256sum --check SHA256SUMS
-sudo pacman -U ./mothership-glass-1.3.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./mothership-glass-1.3.1-1-x86_64.pkg.tar.zst
 ```
 
 To build from a complete source archive or checkout with base-devel installed, review [PKGBUILD](PKGBUILD) and run `makepkg -si` in the project directory as a regular user.
@@ -68,10 +68,11 @@ Open **System Settings → Colors & Themes → Mothership Glass** or search for 
 | Menu bar & clock | Change the top panel height, floating behavior, date position and seconds. |
 | Dock | Choose Liquid Glass or Snow Leopard Glass. Set transparency, dock blur, height, floating behavior and visibility. |
 | Control Center | Keep tray icons inside the popup or show the panel tray too. Choose the column count and toggle labels, media and system tools. |
+| Screenshots | Add or remove three macOS-style Spectacle shortcuts without replacing your existing bindings. |
 
 The preview is an illustration. **Apply** saves changes. **Reset** discards pending edits. **Defaults** stages the Mothership defaults. **Undo last apply** restores the settings touched by the last successful change. Reopen running apps to refresh Kvantum. Applications that draw their own backgrounds may ignore transparency. These settings leave wallpaper, window decorations and icon themes alone.
 
-The settings module ships in the 1.3.0 source build. For a user-only install on an existing Mothership desktop, run the following from the checkout.
+The settings module is included in the package. For a user-only install on an existing Mothership desktop, run the following from the checkout.
 
 ```sh
 python3 tools/install-settings.py
@@ -84,7 +85,21 @@ Light mode uses Breeze Light and the installed KvMojaveLight Kvantum theme. Dark
 
 Controls are disabled when their dependencies are missing. The module looks for a single top panel containing Control Center or a single top panel, then a corresponding dock. Ambiguous panels are skipped. No panels are created by the settings window. Clear-bar support requires the Mothership Clear Menu Bar widget. The Control Center page requires widget 1.3 or newer.
 
-To remove a user-only installation, select Liquid Glass, apply the change and close the settings window. Reset the launcher icon if you selected the planet. Remove `icons/hicolor/scalable/apps/mothership-menu-symbolic.svg`, `plasma/plasmoids/local.mothership.shelf`, `mothership-glass/settings`, `applications/local.mothership.settings.desktop` and `plasma/systemsettings/externalmodules/kcm_mothership.desktop` under your XDG data home (normally `~/.local/share`). Select other styles before removing any generated themes.
+To remove a user-only installation, turn off screenshot shortcut management, select Liquid Glass, apply the changes and close the settings window. Reset the launcher icon if you selected the planet. Remove `icons/hicolor/scalable/apps/mothership-menu-symbolic.svg`, `plasma/plasmoids/local.mothership.shelf`, `mothership-glass/settings`, `applications/local.mothership.settings.desktop` and `plasma/systemsettings/externalmodules/kcm_mothership.desktop` under your XDG data home (normally `~/.local/share`). Select other styles before removing any generated themes.
+
+### Screenshot shortcuts
+
+Install **Spectacle**, then open **System Settings → Colors & Themes → Mothership Glass → Screenshots**. Check **Manage macOS-style screenshot shortcuts** and select **Apply**. The option starts off. Meta is usually the Windows or Command key.
+
+| Keys | Spectacle action |
+| --- | --- |
+| Meta + Shift + 3 | Capture the entire desktop |
+| Meta + Shift + 4 | Select a rectangular region |
+| Meta + Shift + 5 | Open Spectacle |
+
+Mothership adds only missing bindings. Print Screen and other shortcuts stay available. If a key is in use by another action, resolve the conflict in **System Settings → Shortcuts** and try again. Plasma may show shifted symbols such as `Meta+#`, `Meta+$` and `Meta+%` on a US keyboard. The shifted keys come from the layout active when you enable the option.
+
+To restore the previous shortcuts, clear the checkbox and select **Apply**. This removes only the bindings Mothership added. Shortcuts you already had and unrelated edits made later stay in place. A private backup in `$XDG_STATE_HOME/mothership-glass/settings/spectacle-shortcuts.json` is separate from **Undo last apply**, so changing other settings does not discard it. Leave Spectacle installed until you turn this option off. For manual installations, this feature uses Plasma’s keyboard and global shortcut services, `busctl` and `libxkbcommon`.
 
 ### Dock styles
 
@@ -164,6 +179,6 @@ kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
 
 The files in [share](share) follow the standard data directories for Plasma, Aurorae and Kvantum. For a manual install, copy the theme folders into the corresponding user data directories and select each component via System Settings and Kvantum Manager. The command-line controller requires Python 3, Qt 6 D-Bus tools, KConfig and the Plasma apply tools.
 
-Before uninstalling, disable any integrations you enabled with the corresponding `-off` commands. Remove the optional trackpad rule if you installed it. Then run `mothership-glass restore` and remove Control Center and the clear menu bar widget if you added them. On Arch, run `sudo pacman -R mothership-glass`.
+Before uninstalling, turn off [screenshot shortcut management](#screenshot-shortcuts) and apply the change. Disable any integrations you enabled with the corresponding `-off` commands. Remove the optional trackpad rule if you installed it. Then run `mothership-glass restore` and remove Control Center and the clear menu bar widget if you added them. On Arch, run `sudo pacman -R mothership-glass`.
 
 See [contributing](CONTRIBUTING.md) for the tests and [credits](CREDITS.md) for the artwork and license. Licensed under [GPL-3.0-only](LICENSE).
