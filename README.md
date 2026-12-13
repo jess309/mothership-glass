@@ -2,7 +2,9 @@
 
 A glass desktop for KDE Plasma 6. Let your wallpaper show through the menu bar, keep tray apps in Control Center and choose a rounded dock or a reflective glass shelf. Use KDE Blur or add the [Glass KWin effect](https://github.com/4v3ngR/kwin-effects-glass) for refraction.
 
-**New in 1.4: copy across Linux and Mac.** The [optional clipboard bridge](docs/clipboard.md) shares text between paired computers on your LAN. If your Mac already uses Universal Clipboard with an iPhone or iPad, it can bridge that text too. It is disabled by default, uses your own locally generated credentials, and needs an awake, unlocked Mac.
+**New in 1.4.1** · The [Snow Leopard Glass dock](#dock-styles) now glows around each icon when you hover or an app needs attention. New docks start with window thumbnails turned off.
+
+**Copy across Linux and Mac.** The [optional clipboard bridge](docs/clipboard.md) shares text between paired computers on your LAN. If your Mac already uses Universal Clipboard with an iPhone or iPad, it can bridge that text too. It is disabled by default, uses your own locally generated credentials, and needs an awake, unlocked Mac.
 
 <picture>
   <source media="(prefers-reduced-motion: no-preference)" srcset="docs/effects.webp">
@@ -20,15 +22,14 @@ The source build includes [Mothership settings](#mothership-settings), [Control 
 Use the package and checksum file from the same build. Substitute the filename you downloaded in the example below. The [GitHub releases](https://github.com/jess309/mothership-glass/releases) list the features in each published build. Mothership Files requires version 1.1.0 or later. Control Center requires 1.2.0 or later. For the settings, dock styles and notification gesture shown here, build from this checkout or use version 1.3.0 or later. [Screenshot shortcuts](#screenshot-shortcuts) require 1.3.1 or later.
 
 ```sh
-sha256sum --check SHA256SUMS
-sudo pacman -U ./mothership-glass-1.4.0-1-x86_64.pkg.tar.zst
+sha256sum --check --ignore-missing SHA256SUMS && sudo pacman -U ./mothership-glass-1.4.1-1-x86_64.pkg.tar.zst
 ```
 
 To build from a complete source archive or checkout with base-devel installed, review [PKGBUILD](PKGBUILD) and run `makepkg -si` in the project directory as a regular user.
 
 Installation adds Mothership Files, Plasma widgets, theme assets, disabled KWin scripts, a Quick Look service menu in Dolphin and the commands below. It leaves your default file manager, gestures, device permissions and panels unchanged.
 
-Version 1.4.0 also installs `mothership-clipboard` and an inactive Linux user service. Clipboard sync stays off until you pair and explicitly start both computers. Follow the [setup, privacy and removal guide](docs/clipboard.md); no Mac is required for the rest of the product.
+Since version 1.4.0, the package also installs `mothership-clipboard` and an inactive Linux user service. Clipboard sync stays off until you pair and explicitly start both computers. Follow the [setup, privacy and removal guide](docs/clipboard.md); no Mac is required for the rest of the product.
 
 ## Mothership Files
 
@@ -117,7 +118,7 @@ With one Icons-Only Task Manager on the dock, selecting the shelf adds the zero-
 
 New docks created by `mothership-ux panels` hide window thumbnails on hover. Existing docks keep their settings. To change this on any dock, open **Configure Icons-Only Task Manager → Appearance** and toggle **Show small window previews when hovering over tasks**. Text labels, media controls and clicks on grouped apps still work.
 
-Without a compatible task manager or GPU rendering, the shelf uses a soft radial highlight and skips live reflections. If you already use the shelf, apply **Liquid Glass** and then **Snow Leopard Glass** after upgrading to regenerate the artwork.
+Without a compatible task manager or GPU rendering, the shelf uses a soft radial highlight and skips live reflections. If you already use the shelf, sign out and back in after upgrading. Apply **Liquid Glass** and then **Snow Leopard Glass** to regenerate the artwork. If you installed the settings and widget for your account with `tools/install-settings.py`, update that copy too. Plasma loads it before the system package.
 
 ## Control Center
 

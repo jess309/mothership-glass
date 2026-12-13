@@ -1,7 +1,7 @@
 # Local source build. Run makepkg from a complete checkout of this repository.
 # Maintainer: Mothership Glass contributors
 pkgname=mothership-glass
-pkgver=1.4.0
+pkgver=1.4.1
 pkgrel=1
 pkgdesc='Plasma 6 glass desktop, file manager, gestures, previews and optional Mac clipboard sync'
 arch=('x86_64')
