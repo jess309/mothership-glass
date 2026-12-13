@@ -7,7 +7,11 @@ import org.kde.plasma.plasmoid
 
 Surface {
     id: shelf
+    GlassPalette { id: glass }
     required property var tray
+    required property int trayColumns
+    required property bool showLabels
+    required property bool showTools
     signal dismiss()
     signal settings(string page)
     readonly property var items: tray?.systemTrayModel ?? null
@@ -58,9 +62,9 @@ Surface {
     component TrayGrid: Grid {
         id: grid
         required property bool apps
-        columns: 6
+        columns: Math.max(4, Math.min(8, shelf.trayColumns))
         width: stack.width
-        visible: implicitHeight > 0
+        visible: (apps || shelf.showTools) && implicitHeight > 0
         Repeater {
             model: shelf.items
             delegate: TrayTile {
@@ -79,6 +83,7 @@ Surface {
                                               ? shelf.settingsPages[key] || "" : ""
                 readonly property var nativeItem: !grid.apps && widget && listed ? model.applet : null
                 app: grid.apps
+                showLabel: shelf.showLabels
                 width: Math.floor(grid.width / grid.columns)
                 visible: app ? (notifier || backgroundApp) && listed : !!nativeItem || !!page
                 text: !visible ? "" : notifier ? shelf.appName(model) : backgroundApp ? model.name || "App"
@@ -145,7 +150,7 @@ Surface {
             hoverEnabled: true
             Accessible.name: "Open System Tray"
             background: Rectangle {
-                color: heading.hovered || heading.visualFocus ? "#22ffffff" : "transparent"
+                color: heading.hovered || heading.visualFocus ? glass.hover : "transparent"
                 radius: 9
             }
             contentItem: Item {
@@ -155,7 +160,7 @@ Surface {
                     text: "System Tray"
                     font.pixelSize: 14
                     font.weight: Font.DemiBold
-                    color: "#ffffff"
+                    color: glass.primary
                 }
                 Mark {
                     anchors.right: parent.right
@@ -164,7 +169,7 @@ Surface {
                     glyph: "chevron"
                     width: 14
                     height: 14
-                    ink: "#c4d3e9"
+                    ink: glass.secondary
                 }
             }
             onClicked: shelf.openTray(shelf.tray)
@@ -175,7 +180,7 @@ Surface {
             width: parent.width - 12
             x: 6
             height: 1
-            color: "#23ffffff"
+            color: glass.light ? "#30263a50" : "#23ffffff"
         }
         TrayGrid { id: tools; apps: false }
     }

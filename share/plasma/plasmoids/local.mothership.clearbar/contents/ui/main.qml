@@ -20,7 +20,8 @@ PlasmoidItem {
     readonly property var bar: Plasmoid.containment
     readonly property var panelWindow: root.Window.window
     readonly property bool clearBar: !!bar && bar.location === PlasmaCore.Types.TopEdge
-                                     && KSvg.ImageSet.imageSetName === "MothershipGlass"
+                                     && (KSvg.ImageSet.imageSetName === "MothershipGlass"
+                                         || /^MothershipGlass(Day|Night)Clear[AB]$/.test(KSvg.ImageSet.imageSetName))
 
     // The shell uses backgroundHints for both the SVG surface and the compositor's
     // blur request. Changing opacity alone would also theme applet popups as solid.

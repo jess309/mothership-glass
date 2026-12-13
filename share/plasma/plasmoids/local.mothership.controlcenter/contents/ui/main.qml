@@ -7,6 +7,7 @@ import org.kde.plasma.core as PlasmaCore
 
 PlasmoidItem {
     id: root
+    GlassPalette { id: glass }
     preferredRepresentation: compactRepresentation
     toolTipMainText: "Control Center"
     toolTipSubText: "Wireless, focus, display, sound, media and tray apps"
@@ -45,8 +46,8 @@ PlasmoidItem {
                         height: symbol.height * 0.43
                         y: index === 0 ? 0 : symbol.height - height
                         radius: height / 2
-                        color: index === 0 ? "#f6f8ff" : "#66131c2b"
-                        border.color: "#f6f8ff"
+                        color: index === 0 ? glass.primary : "#66131c2b"
+                        border.color: glass.primary
                         border.width: 1.2
                         Rectangle {
                             height: parent.height * 0.59
@@ -54,7 +55,7 @@ PlasmoidItem {
                             radius: height / 2
                             anchors.verticalCenter: parent.verticalCenter
                             x: parent.index === 0 ? parent.height * 0.22 : parent.width - width - parent.height * 0.22
-                            color: parent.index === 0 ? "#273243" : "#f6f8ff"
+                            color: parent.index === 0 ? (glass.light ? "#ffffff" : "#273243") : glass.primary
                         }
                     }
                 }
@@ -69,7 +70,7 @@ PlasmoidItem {
     readonly property Item panelLayout: parent?.isAppletContainer ? parent.parent : null
     readonly property Item traySlot: panelTray && panelLayout
         ? panelLayout.children.find(slot => slot.applet?.plasmoid === panelTray) ?? null : null
-    readonly property bool mergeTray: !!traySlot && !!panelTray?.systemTrayModel
+    readonly property bool mergeTray: Plasmoid.configuration.integrateTray && !!traySlot && !!panelTray?.systemTrayModel
                                       && Plasmoid.location === PlasmaCore.Types.TopEdge
                                       && !Plasmoid.containment?.corona?.editMode
     Binding {
@@ -104,7 +105,7 @@ PlasmoidItem {
     // Measure by layout index, since live panel edits can change the visual
     // order without changing the order in which the children were created.
     readonly property var clockBalance: {
-        if (!mergeTray) return null
+        if (!traySlot || Plasmoid.location !== PlasmaCore.Types.TopEdge || Plasmoid.containment?.corona?.editMode) return null
         const slots = Array.from(panelLayout.children)
             .filter(s => s.isAppletContainer && s.visible && s.applet)
             .sort((a, b) => a.index - b.index)
@@ -138,6 +139,10 @@ PlasmoidItem {
     }
     fullRepresentation: ControlPanel {
         tray: root.panelTray
+        trayColumns: Plasmoid.configuration.trayColumns
+        showLabels: Plasmoid.configuration.showLabels
+        showMedia: Plasmoid.configuration.showMedia
+        showTools: Plasmoid.configuration.showTools
         popupOpen: root.expanded
         onDismiss: root.expanded = false
     }

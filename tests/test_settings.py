@@ -1,0 +1,182 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Exercise settings transactions in a private tree, without touching a desktop."""
+import gzip
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+from xml.etree import ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+SHARE = ROOT / "share"
+sys.path.insert(0, str(SHARE / "mothership-glass/settings"))
+import backend
+import themes
+
+
+class Settings(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        self.profile = dict(values=backend.DEFAULTS.copy(), raw={k: None for k in backend.KEYS},
+                            targets=[49,84,129,192], available=set(backend.DEFAULTS))
+        self.profile["raw"]["Saturation"] = "1.26"
+        for mod, key, value in [
+            (themes, "ROOTS", [self.home, SHARE]), (themes, "CONFIG", self.home/"config"),
+            (themes, "DATA", self.home), (backend, "CONFIG", self.home/"config"),
+            (backend, "UNDO", self.home/"previous.json"), (backend, "PENDING", self.home/"pending.json")
+        ]:
+            self.enterContext(patch.object(mod,key,value))
+
+    def test_frames_keep_blur_mask_and_separate_dock(self):
+        src = SHARE / themes.PLASMA / "MothershipGlass/widgets/panel-background.svg"
+        compressed = self.home / "panel.svgz"
+        compressed.write_bytes(gzip.compress(src.read_bytes()))
+        for path in (src, compressed):
+            svg = ET.fromstring(themes.frame(path.with_suffix(""), .71, True, .32))
+            for name,alpha in [("north-center","0.71"),("south-center","0.32"),("mask-center","1")]:
+                rect=svg.find(f".//*[@id='{name}']/{{*}}rect")
+                self.assertEqual(rect.get("fill-opacity"),alpha)
+
+    def test_user_variants_leave_original_intact(self):
+        options=backend.DEFAULTS.copy()
+        source=SHARE / themes.PLASMA / "MothershipGlass/dialogs/background.svg"
+        original=source.read_bytes()
+        one=themes.build_plasma(options,"")
+        two=themes.build_plasma(options | {"popups":32},one)
+        self.assertNotEqual(one,two)
+        self.assertEqual(themes.manifest(self.home/themes.PLASMA/two)["popups"],32)
+        self.assertEqual(source.read_bytes(),original)
+        kv=themes.build_kvantum(options | {"windows":22}, "")
+        text=(self.home/"config/Kvantum"/kv/(kv+".kvconfig")).read_text()
+        self.assertIn("reduce_window_opacity=22",text)
+        self.assertIn("reduce_menu_opacity=32",text)
+
+    def test_shelf_variants_and_default(self):
+        base = SHARE / themes.PLASMA / "MothershipGlass"
+        original = (base / "widgets/panel-background.svg").read_bytes()
+        opts = backend.DEFAULTS | dict(dockStyle="snow", dockGlass=72)
+        self.assertEqual(backend.DEFAULTS["dockStyle"], "glass")
+        self.assertNotIn("dockStyle", backend.GLASS)
+        name = themes.build_plasma(opts, "")
+        folder = self.home / themes.PLASMA / name
+        self.assertEqual(themes.manifest(folder)["dockStyle"], "snow")
+        for sub in ("widgets","solid/widgets"):
+            root = ET.parse(folder / sub / "panel-background.svg")
+            ids = [el.get("id") for el in root.iter() if el.get("id")]
+            self.assertEqual(len(ids),len(set(ids)))
+            self.assertIn("mothership-shelf", ids)
+            for part in ("center", "left", "right", "top", "bottom", "topleft", "topright", "bottomleft", "bottomright"):
+                self.assertIn("mask-south-" + part, ids)
+            alpha = root.find(".//*[@id='south-center']/{*}path").get("fill-opacity")
+            self.assertAlmostEqual(float(alpha), .28 if sub == "widgets" else 1)
+        tasks = ET.parse(folder / "widgets/tasks.svg")
+        for key in ("south-normal-bottom","south-focus-bottom","progress-center","group-expander-bottom"):
+            self.assertIsNotNone(tasks.find(f".//*[@id='{key}']"))
+        regular = themes.build_plasma(backend.DEFAULTS, name)
+        self.assertNotIn("mothership-shelf", (self.home / themes.PLASMA / regular /
+                                               "widgets/panel-background.svg").read_text())
+        self.assertEqual(original,(base / "widgets/panel-background.svg").read_bytes())
+
+    def test_shelf_shadows_only_below_lip(self):
+        from PyQt6.QtCore import QRectF
+        from PyQt6.QtGui import QImage, QPainter
+        from PyQt6.QtSvg import QSvgRenderer
+        name = themes.build_plasma(backend.DEFAULTS | {"dockStyle":"snow"}, "")
+        for sub in ("widgets", "solid/widgets"):
+            frame = self.home / themes.PLASMA / name / sub / "panel-background.svg"
+            renderer = QSvgRenderer(str(frame))
+            self.assertTrue(renderer.isValid())
+            for prefix in ("shadow-", "south-shadow-"):
+                for edge in ("top","topleft","topright","left","right","bottom","bottomleft","bottomright"):
+                    tile = prefix + edge
+                    self.assertTrue(renderer.elementExists(tile))
+                    image = QImage(28,28,QImage.Format.Format_ARGB32_Premultiplied)
+                    image.fill(0)
+                    painter = QPainter(image)
+                    renderer.render(painter,tile,QRectF(0,0,28,28))
+                    painter.end()
+                    painted = [y for y in range(28) for x in range(28) if image.pixelColor(x,y).alpha()]
+                    if edge.startswith("bottom"):
+                        self.assertTrue(painted and min(painted) >= 14, tile)
+                    else:
+                        self.assertFalse(painted,tile)
+
+    def test_shelf_only_changes_theme_and_optional_mirror(self):
+        for mirror in (False, None):
+            profile = self.profile | dict(mirror=mirror)
+            profile["raw"]["plasma"] = "MothershipGlass"
+            with patch.object(backend, "current", return_value=profile), \
+                 patch.object(backend, "apply_snapshot") as apply, \
+                 patch.object(backend, "panel", return_value=profile):
+                backend.save(profile, {"dockStyle":"snow"})
+                change = apply.call_args.args[0]
+                self.assertEqual(set(change["raw"]), {"plasma"})
+                self.assertEqual(change["edits"], {} if mirror is None else {"dockMirror":True})
+                backend.restore()
+                undo = apply.call_args.args[0]
+                self.assertEqual(undo["raw"], {"plasma":"MothershipGlass"})
+                self.assertEqual(undo["edits"], {} if mirror is None else {"dockMirror":False})
+
+    def test_delayed_helper_removal_and_stale_layout(self):
+        with patch.object(backend, "panel", side_effect=[dict(values={},mirror=True),dict(values={},mirror=False)]) as query:
+            backend.apply_snapshot(dict(raw={},edits={"dockMirror":False},targets=self.profile["targets"]))
+            self.assertEqual(query.call_count, 2)
+        with patch.object(backend, "current", return_value=self.profile), patch.object(backend, "build_plasma") as build:
+            with self.assertRaises(RuntimeError):
+                backend.save(self.profile | dict(targets=[1,2,3,4]), {"dockStyle":"snow"})
+            build.assert_not_called()
+
+    def test_existing_unmanaged_theme_is_protected(self):
+        target=self.home/"config/Kvantum/MothershipNightA"
+        target.mkdir(parents=True)
+        (target/"existing").write_text("keep")
+        with self.assertRaises(RuntimeError):
+            themes.build_kvantum(backend.DEFAULTS,"")
+        self.assertEqual((target/"existing").read_text(),"keep")
+
+    def test_scoped_apply_and_undo(self):
+        with patch.object(backend,"current",return_value=self.profile), \
+             patch.object(backend,"apply_snapshot") as apply, \
+             patch.object(backend,"panel",return_value=self.profile):
+            backend.save(self.profile,dict(Saturation=115,showDate=False))
+            act=apply.call_args.args[0]
+            self.assertEqual(act["raw"],{"Saturation":"1.15"})
+            self.assertEqual(act["edits"],{"showDate":False})
+            self.assertEqual(act["targets"],self.profile["targets"])
+            self.assertEqual(backend.UNDO.stat().st_mode & 0o777,0o600)
+            backend.restore()
+            self.assertEqual(apply.call_args.args[0]["raw"],{"Saturation":"1.26"})
+            self.assertEqual(apply.call_args.args[0]["edits"],{"showDate":True})
+            self.assertFalse(backend.UNDO.exists())
+
+    def test_apply_failure_rolls_back(self):
+        with patch.object(backend,"current",return_value=self.profile), \
+             patch.object(backend,"apply_snapshot",side_effect=[RuntimeError("write failed"),None]) as apply:
+            with self.assertRaisesRegex(RuntimeError,"write failed"):
+                backend.save(self.profile,dict(Saturation=125))
+            self.assertEqual(apply.call_count,2)
+            self.assertFalse(backend.PENDING.exists())
+
+    def test_changed_layout_and_missing_features(self):
+        with patch.object(backend,"current",return_value=self.profile), patch.object(backend,"apply_snapshot") as apply:
+            with self.assertRaises(RuntimeError):
+                backend.save(self.profile | {"targets":[1,2,3,4]},dict(topheight=40))
+            self.profile["available"].discard("RimGlow")
+            with self.assertRaises(RuntimeError):
+                backend.save(self.profile,dict(RimGlow=False))
+            apply.assert_not_called()
+
+    def test_widget_defaults_and_validation(self):
+        config=SHARE/"plasma/plasmoids/local.mothership.controlcenter/contents/config/main.xml"
+        entries=ET.parse(config).findall(".//{*}entry")
+        self.assertEqual({e.get("name") for e in entries},backend.CC)
+        for e in entries:
+            self.assertEqual(json.loads(e.findtext("{*}default")),backend.DEFAULTS[e.get("name")])
+        backend.validate(backend.DEFAULTS)
+        for invalid in ({"light":1},{"dockStyle":"other"},{"dockhiding":"hidden"},{"trayColumns":40},{"unknown":"abc"}):
+            with self.assertRaises(ValueError):
+                backend.validate(invalid)

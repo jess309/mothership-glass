@@ -45,17 +45,74 @@ def attach(path):
         current, _, maximum, *_ = abs_info(fd, SLOT)
         if maximum < 4:
             raise OSError("Fewer than five multitouch slots")
-        def resolution(axis, width):
+        def calibration(axis, width):
             _, low, high, _, _, res = abs_info(fd, axis)
-            return res if res > 0 else max(1, (high - low) / width)
-        return fd, Pinch(current, resolution(X, 161), resolution(Y, 115))
+            return (res if res > 0 else max(1, (high - low) / width)), high
+        rx, right = calibration(X, 161)
+        ry, _ = calibration(Y, 115)
+        return fd, Pinch(current, rx, ry, right=right/rx)
     except Exception:
         os.close(fd)
         raise
 
 
+class EdgeSwipe:
+    """Two contacts moving left together from the physical right edge, in mm."""
+    def __init__(self, right):
+        self.right = right
+        self.reset()
+
+    def reset(self):
+        self.origins = {}
+        self.first = None
+        self.paired = None
+        self.blocked = False
+
+    def frame(self, now, ids, x, y):
+        if not ids:
+            self.reset()
+            return False
+        if self.blocked or self.right is None:
+            return False
+        # Reject third fingers, lifting/replacing one contact, and a second
+        # finger joining an established pointer motion. Rearm on full lift.
+        if len(ids) > 2 or any(ids.get(i) != start[0] for i,start in self.origins.items()):
+            self.blocked = True
+            return False
+        if not ids.keys() <= (x.keys() & y.keys()):
+            return False
+        if self.first is None:
+            self.first = now
+        if self.paired is None and now - self.first > .16:
+            self.blocked = True
+            return False
+        for i, tracking in ids.items():
+            self.origins.setdefault(i, (tracking, x[i], y[i]))
+        if len(ids) < 2:
+            return False
+        if self.paired is None:
+            self.paired = now
+            edge = [self.right - start[1] for start in self.origins.values()]
+            if min(edge) > 11 or max(edge) > 36:
+                self.blocked = True
+                return False
+        age = now - self.first
+        dx = [self.origins[i][1] - x[i] for i in ids]
+        dy = [abs(self.origins[i][2] - y[i]) for i in ids]
+        mean = sum(dx)/2
+        if (age > .75 or age < 0 or min(dx) < -3 or max(dx)-min(dx) > 11
+                or max(dy) > max(7, .65 * mean)):
+            self.blocked = True
+        elif now - self.paired >= .025 and min(dx) >= 12 and mean >= 16:
+            self.blocked = True
+            return True
+        return False
+
+
 class Pinch:
-    def __init__(self, slot=0, rx=1, ry=1):
+    def __init__(self, slot=0, rx=1, ry=1, right=None):
+        self.edge = EdgeSwipe(right)
+        self.action = None
         self.slot, self.rx, self.ry = slot, rx, ry
         self.x, self.y, self.ids = {}, {}, {}
         self.start = None
@@ -83,6 +140,10 @@ class Pinch:
         return False
 
     def frame(self, now):
+        self.action = None
+        if self.edge.frame(now, self.ids, self.x, self.y):
+            self.action = "notifications"
+            return True
         if not self.ids:
             self.done = False
         if len(self.ids) > 5:
@@ -106,6 +167,7 @@ class Pinch:
             self.done = True
         elif now - t0 >= 0.035 and initial - radius >= max(4.0, initial * 0.18):
             self.done = True  # One toggle per gesture, until all fingers lift.
+            self.action = "dashboard"
             return True
         return False
 
@@ -113,14 +175,14 @@ class Pinch:
 # Plasma registers a widget action only once a global shortcut is initialized.
 # An empty shortcut creates the action without binding a key. Repeat discovery
 # after a shell restart or a dock rebuild rather than relying on a fixed ID.
-DASHBOARD = """
+ACTIVATE = """
 (function () {
     var list = panels();
     for (var i = 0; i < list.length; ++i) {
         var widgets = list[i].widgets();
         for (var j = 0; j < widgets.length; ++j) {
             var widget = widgets[j];
-            if (widget.type === "org.kde.plasma.kickerdash") {
+            if (widget.type === "__PLUGIN__") {
                 if (!widget.globalShortcut) widget.globalShortcut = "";
                 print(String(widget.id));
                 return;
@@ -131,7 +193,12 @@ DASHBOARD = """
 """
 
 
-def dashboard():
+PLUGINS = {"dashboard":"org.kde.plasma.kickerdash",
+           "notifications":"local.mothership.notificationgesture"}
+
+
+def trigger(action):
+    script = ACTIVATE.replace("__PLUGIN__", PLUGINS[action])
     try:
         locked = subprocess.check_output(
             ["/usr/bin/qdbus6", "org.freedesktop.ScreenSaver", "/ScreenSaver",
@@ -140,9 +207,10 @@ def dashboard():
             return False
         widget = subprocess.check_output(
             ["/usr/bin/qdbus6", "org.kde.plasmashell", "/PlasmaShell",
-             "org.kde.PlasmaShell.evaluateScript", DASHBOARD], timeout=2, text=True).strip()
+             "org.kde.PlasmaShell.evaluateScript", script], timeout=2, text=True).strip()
         if not widget.isdecimal():
-            print("No Application Dashboard widget found on a panel.")
+            if action == "dashboard":
+                print("No Application Dashboard widget found on a panel.")
             return False
         subprocess.run(["/usr/bin/dbus-send", "--session", "--print-reply",
                         "--dest=org.kde.kglobalaccel", "/component/plasmashell",
@@ -150,7 +218,7 @@ def dashboard():
                        stdout=subprocess.DEVNULL, timeout=2, check=True)
         return True
     except (OSError, subprocess.SubprocessError) as error:
-        print("Application Dashboard unavailable:", error)
+        print("Plasma action unavailable:", action, error)
         return False
 
 
@@ -185,7 +253,7 @@ def main():
                         reported_five = True
                     if activate and time.monotonic() - last > 0.65:
                         last = time.monotonic()
-                        if dashboard() and not reported_action:
+                        if trigger(detector.action) and detector.action == "dashboard" and not reported_action:
                             print("First pinch sent to Application Dashboard.")
                             reported_action = True
             except BlockingIOError:

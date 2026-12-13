@@ -1,20 +1,25 @@
 # Mothership Glass
 
-A dark theme for KDE Plasma 6. The top menu bar lets the wallpaper show through. Drop-down menus keep a denser tint for legibility, while the floating dock picks up the colors beneath it. Pair it with standard KDE Blur or the optional [Glass KWin effect](https://github.com/4v3ngR/kwin-effects-glass) for refraction.
+A glass desktop for KDE Plasma 6. Let your wallpaper show through the menu bar, keep tray apps in Control Center and choose a rounded dock or a reflective glass shelf. Use KDE Blur or add the [Glass KWin effect](https://github.com/4v3ngR/kwin-effects-glass) for refraction.
 
-![Theme preview with the transparent menu bar, menu and glass dock](docs/preview.png)
+<picture>
+  <source media="(prefers-reduced-motion: no-preference)" srcset="docs/effects.webp">
+  <img src="docs/preview.png" alt="Mothership Glass in dark mode with a clear menu bar, centered clock, translucent Control Center and Snow Leopard Glass dock with reflections and blue running lights">
+</picture>
 
-*Preview rendered from the theme's Plasma frames. The live refraction depends on your compositor.*
+[Watch the 10-second preview](docs/effects.webp) · [Compare the docks](#dock-styles) · [Open the settings guide](#mothership-settings)
 
-The source build includes [Control Center](#control-center), [Mothership Files](#mothership-files) and [optional gestures, window placement, a panel layout and Spacebar file previews](#optional-desktop-features). The appearance and desktop integrations can be used independently.
+*The demo switches between dark and light themes and illustrates the two-finger swipe for notification history. It uses the theme’s own frames and Control Center components with sample data. Live blur, refraction and animations depend on your compositor.*
+
+The source build includes [Mothership settings](#mothership-settings), [Control Center](#control-center), [Mothership Files](#mothership-files) and [optional gestures, window placement, a panel layout and Spacebar file previews](#optional-desktop-features). The appearance and desktop integrations can be used independently.
 
 ## Arch Linux · x86_64
 
-Use the package and checksum file from the same build. The [GitHub releases](https://github.com/jess309/mothership-glass/releases) list the features in each published build. Mothership Files requires version 1.1.0 or later. For Control Center, build from this checkout or use a package version 1.2.0 or later.
+Use the package and checksum file from the same build. Substitute the filename you downloaded in the example below. The [GitHub releases](https://github.com/jess309/mothership-glass/releases) list the features in each published build. Mothership Files requires version 1.1.0 or later. Control Center requires 1.2.0 or later. For the settings, dock styles and notification gesture shown here, build from this checkout or use version 1.3.0 or later.
 
 ```sh
 sha256sum --check SHA256SUMS
-sudo pacman -U ./mothership-glass-1.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./mothership-glass-1.3.0-1-x86_64.pkg.tar.zst
 ```
 
 To build from a complete source archive or checkout with base-devel installed, review [PKGBUILD](PKGBUILD) and run `makepkg -si` in the project directory as a regular user.
@@ -52,6 +57,43 @@ Reopen running apps to pick up the Qt style. For a **clear menu bar**, enter pan
 
 For the glass look, choose Translucent in panel settings. For the dock, also enable Floating. Use **System Settings → Window Decorations** to arrange window controls.
 
+## Mothership settings
+
+Open **System Settings → Colors & Themes → Mothership Glass** or search for **Mothership Glass**. KDE opens the controls in a dedicated window. The application launcher also lists **Mothership Glass Settings**. The packaged command is `mothership-settings`.
+
+| Page | Controls |
+| --- | --- |
+| Appearance | Choose light or dark colors. Adjust transparency separately for Kvantum windows, Kvantum menus, the top bar and Plasma popups. Turn off the fully clear bar to adjust its tint. |
+| Liquid Glass | Adjust blur, refraction, brightness, saturation, contrast, edge lighting and highlights when the compatible Glass effect is loaded. |
+| Menu bar & clock | Change the top panel height, floating behavior, date position and seconds. |
+| Dock | Choose Liquid Glass or Snow Leopard Glass. Set transparency, dock blur, height, floating behavior and visibility. |
+| Control Center | Keep tray icons inside the popup or show the panel tray too. Choose the column count and toggle labels, media and system tools. |
+
+The preview is an illustration. **Apply** saves changes. **Reset** discards pending edits. **Defaults** stages the Mothership defaults. **Undo last apply** restores the settings touched by the last successful change. Reopen running apps to refresh Kvantum. Applications that draw their own backgrounds may ignore transparency. These settings leave wallpaper, window decorations and icon themes alone.
+
+The settings module ships in the 1.3.0 source build. For a user-only install on an existing Mothership desktop, run the following from the checkout.
+
+```sh
+python3 tools/install-settings.py
+systemsettings kcm_mothership
+```
+
+The user installer adds the settings window, menu entries, ringed-planet icon and Dock Reflections widget. It leaves the active desktop unchanged. It requires Python 3 with PyQt6 (Qt Widgets and Qt SVG), KDE System Settings, Qt 6 D-Bus tools and KDE Frameworks 6 configuration tools. The full package also installs the assets and widgets. For manual installs, update the Mothership widgets you use from `share/plasma/plasmoids` and log out and back in if Plasma has cached an older copy. A user-installed widget takes precedence over its system package. Close and reopen System Settings after installation.
+
+Light mode uses Breeze Light and the installed KvMojaveLight Kvantum theme. Dark mode uses the Mothership Glass styles. The module generates user-owned variants under the XDG Plasma theme and Kvantum directories and leaves the source themes untouched. The last change is saved privately under `$XDG_STATE_HOME/mothership-glass/settings` (normally `~/.local/state/mothership-glass/settings`). Undo restores named styles and changed settings. Save custom palette edits as a named scheme first.
+
+Controls are disabled when their dependencies are missing. The module looks for a single top panel containing Control Center or a single top panel, then a corresponding dock. Ambiguous panels are skipped. No panels are created by the settings window. Clear-bar support requires the Mothership Clear Menu Bar widget. The Control Center page requires widget 1.3 or newer.
+
+To remove a user-only installation, select Liquid Glass, apply the change and close the settings window. Reset the launcher icon if you selected the planet. Remove `icons/hicolor/scalable/apps/mothership-menu-symbolic.svg`, `plasma/plasmoids/local.mothership.shelf`, `mothership-glass/settings`, `applications/local.mothership.settings.desktop` and `plasma/systemsettings/externalmodules/kcm_mothership.desktop` under your XDG data home (normally `~/.local/share`). Select other styles before removing any generated themes.
+
+### Dock styles
+
+![Snow Leopard Glass above Liquid Glass, with identical sample launchers](docs/docks.png)
+
+In **Dock → Dock style**, choose **Snow Leopard Glass** for a sloped glass shelf with a polished front lip and blue running lights. **Liquid Glass** is the default rounded dock. Select **Apply** to switch or **Undo last apply** to revert. For the full effect, use a translucent floating bottom panel and enable KWin Glass. The shelf also works with KDE Blur. Like other Plasma styles, the artwork applies to all bottom panels.
+
+On a detected dock with a single Icons-Only Task Manager, selecting the shelf adds a zero-width **Mothership Dock Reflections** widget. It uses Qt Quick to mirror a strip of the icon row on the GPU. It leaves the original task manager and launchers in place. Switching back removes the helper. On layouts without a compatible task manager or with software rendering, the shelf remains available without live reflections.
+
 ## Control Center
 
 **Mothership Control Center** puts display brightness, sound, microphone, Wi-Fi, Bluetooth, one-hour Focus and media controls in a single popup. The tray section follows running apps. Right-click an app for its menu. The popup uses the Plasma theme and KWin compositor for transparency and blur.
@@ -70,12 +112,15 @@ Enable only the pieces you want as your desktop user. Each feature except the pa
 | --- | --- |
 | `mothership-ux panels` | Add a 32-pixel global menu bar and 66-pixel floating, window-dodging dock on screen 0. Skip any edge with a panel already on it. |
 | `mothership-ux swipe` | Swipe up with three fingers to open KWin Overview, with desktops above the spread-out windows. Enable the Overview effect in System Settings first. |
-| `mothership-ux pinch` | Pinch inward with five fingers to toggle the full-screen Application Dashboard. See the hardware setup below. |
+| `mothership-ux pinch` | Start the Magic Trackpad listener and pinch inward with five fingers to toggle the full-screen Application Dashboard. See the hardware setup below. |
+| `mothership-ux notification-swipe` | Add a two-finger right-edge swipe to the running trackpad listener. Swipe left from the right edge to open Plasma notification history. Repeat to close it. |
 | `mothership-ux height` | Center new, resizable windows and cap their initial height at 80% of the usable screen. You can resize them afterward. This can restore a window that would normally open maximized. |
 | `mothership-ux dolphin` | Bind Space to Quick Look and Shift+Space to selection mode in Dolphin's default shortcut scheme. Close Dolphin windows first. |
 | `mothership-ux desktop` | Bind Space to Quick Look for selected local files in Plasma Desktop Folder View. Log out and back in after changing this option. |
 
-The optional top panel puts the application launcher and Global Menu on the left, the time and date in the center and Control Center on the right. It includes the tray host and clear-bar widget. The dock uses Icons-only Task Manager and Application Dashboard. On a desktop with an existing bottom panel, configure that panel manually or add an **Application Dashboard** widget to it. You can remove new panels in Plasma Edit Mode. No personal launchers, account settings, wallpapers or shortcuts are imported.
+The optional top panel puts the ringed-planet application launcher and Global Menu on the left, the time and date in the center and Control Center on the right. It includes the tray host and clear-bar widget. The dock uses Icons-only Task Manager and Application Dashboard. On a desktop with an existing bottom panel, configure that panel manually or add an **Application Dashboard** widget to it. You can remove new panels in Plasma Edit Mode. No personal launchers, account settings, wallpapers or shortcuts are imported.
+
+Existing launchers keep their icon. To use the planet on an existing panel, right-click **Application Launcher**, choose **Configure Application Launcher**, click the icon and search for `mothership-menu-symbolic`. Use the icon picker’s reset action to return to the default.
 
 ### File previews
 
@@ -83,7 +128,11 @@ Select a local file and press **Space**. Press **Space** again or **Esc** to clo
 
 Dolphin uses a KIO service menu. The Desktop feature needs `plasma-desktop`, `plasma5support` and `python-pyqt6`. It generates a per-user override of the installed Folder View, checks for existing customizations and leaves the system files alone. It only binds Space when a selection has focus outside the rename editor and quick search. Run `mothership-ux desktop-off` before a Plasma upgrade, then enable it again if the new version is compatible. Existing third-party Folder View overrides must be managed separately.
 
-### Five-finger trackpad setup
+### Magic Trackpad setup
+
+For notification history, enable the listener with `mothership-ux pinch` and run `mothership-ux notification-swipe`. On upgrades, restart an older listener with `systemctl --user restart mothership-pinch.service`. The gesture uses a zero-width **Mothership Notification Gesture** widget on the top panel. It requires Plasma's system tray with Notifications enabled and works when Control Center has collapsed the tray. It uses the existing history without a keyboard binding. Remove just the gesture widget with `mothership-ux notification-swipe-off`.
+
+Start with two fingers near the right edge and swipe inward together about two centimeters. The helper ignores extra contacts, vertical scrolling and gestures starting near the center. Applications can still receive horizontal scrolling during a swipe. The helper leaves the trackpad available to Plasma.
 
 This opt-in helper targets the Apple Magic Trackpad 2 model with vendor and product IDs `05ac:0265`. These two IDs identify a hardware model. No serial number or Bluetooth address is used. The three-finger swipe uses KWin directly and requires no input-device permissions.
 

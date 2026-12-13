@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Service
+Name=Mothership Glass
+Comment=Customize transparency, colors, glass effects, panels and Control Center
+Icon=preferences-desktop-theme
+Exec=mothership-settings
+TryExec=mothership-settings
+Categories=Qt;KDE;Settings;
+X-KDE-Weight=15
+X-KDE-ServiceTypes=SystemSettingsExternalApp
+X-KDE-System-Settings-Parent-Category=themes
+X-KDE-System-Settings-Parent-Category-V2=themes
+X-KDE-ParentApp=systemsettings
+X-KDE-Keywords=Mothership,Glass,Light,Dark,Transparency,Control Center,Dock,Clock,Blur

@@ -27,7 +27,10 @@ def make_frame(file, variants):
     def corner_tr(r):
         return ['',f'translate({r} 0) scale(-1 1)',f'translate(0 {r}) scale(1 -1)',f'translate({r} {r}) scale(-1 -1)']
     for prefix,r,color,alpha,light,margin,inset in variants:
-        mask=prefix+'mask-'
+        # KSvg looks for mask- before the selected frame prefix. Only the
+        # bottom panel needs a separate mask from its antialiased artwork.
+        dock = prefix == 'south-'
+        mask = 'mask-south-' if dock else prefix+'mask-'
         shadow=prefix+'shadow-'
         hints(prefix,margin,inset)
         group(prefix+'center',rect(20,20,color,alpha))
@@ -56,7 +59,17 @@ def make_frame(file, variants):
                     a,b=p(45-deg),p(45+deg)
                     glint+=f'<path d="M{a} {b} A{r-.63} {r-.63} 0 0 1 {b} {a}" stroke="{gl}" stroke-opacity="{opacity*light}" stroke-width="1.05" stroke-linecap="round" fill="none"/>'
             group(prefix+corner,quadrant(color,alpha)+quadrant(spec)+glint,tr)
-            group(mask+corner,quadrant('#000000'),tr)
+            clip = quadrant('#000000')
+            if dock:
+                # The compositor takes a whole-pixel region. Tuck its edge under
+                # the bevel by ~1 logical px on the diagonal, easing to 0.6 at
+                # the joins. The transparent square keeps KSvg from stretching
+                # the inset arc back to the original slice bounds.
+                arc = r + .5
+                clip = rect(r,r,'#000000',0) + (
+                    f'<path d="M0.6 {r} A{arc} {arc} 0 0 1 {r} 0.6 V{r} Z" '
+                    'fill="#000000" fill-opacity="1"/>')
+            group(mask+corner,clip,tr)
         # Shadows are separate from both fill and blur mask. Keep the interior clear.
         s=r+12
         hints(shadow,12,12)

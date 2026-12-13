@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Mothership Glass Settings
+GenericName=Desktop Appearance
+Comment=Customize transparency, colors, panels and Control Center
+Exec=mothership-settings
+TryExec=mothership-settings
+Icon=preferences-desktop-theme
+Categories=Qt;KDE;Settings;DesktopSettings;
+Keywords=Glass;Light;Dark;Transparency;Control Center;Dock;Clock;Blur;
+StartupNotify=true

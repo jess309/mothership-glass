@@ -1,5 +1,5 @@
 [Unit]
-Description=Magic Trackpad five-finger pinch for Plasma Application Dashboard
+Description=Magic Trackpad gestures for Plasma Application Dashboard and notification history
 PartOf=graphical-session.target
 After=graphical-session-pre.target
 

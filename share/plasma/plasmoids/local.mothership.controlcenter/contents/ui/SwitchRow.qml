@@ -4,6 +4,7 @@ import QtQuick.Templates as T
 
 Item {
     id: row
+    GlassPalette { id: glass }
     property string title
     property string detail
     property string glyph
@@ -45,7 +46,7 @@ Item {
                 Mark {
                     anchors.centerIn: parent
                     glyph: row.glyph
-                    ink: row.active ? "#ffffff" : "#e8efff"
+                    ink: row.active ? "#ffffff" : glass.secondary
                     opacity: row.available ? 1 : 0.8
                 }
             }
@@ -58,7 +59,7 @@ Item {
                 Text {
                     width: parent.width
                     text: row.title
-                    color: "#fbfcff"
+                    color: glass.primary
                     font.pixelSize: 14
                     font.weight: Font.DemiBold
                     textFormat: Text.PlainText
@@ -67,7 +68,7 @@ Item {
                 Text {
                     width: parent.width
                     text: row.detail
-                    color: "#c0d0e6"
+                    color: glass.secondary
                     font.pixelSize: 12
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
@@ -83,7 +84,7 @@ Item {
         visible: row.separateSettings
         glyph: "chevron"
         glyphSize: 13
-        ink: "#becee3"
+        ink: glass.secondary
         text: row.title + " settings"
         onClicked: row.settings()
     }

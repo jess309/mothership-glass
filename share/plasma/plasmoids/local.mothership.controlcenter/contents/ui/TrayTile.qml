@@ -6,13 +6,15 @@ import org.kde.kirigami as Kirigami
 
 T.Button {
     id: tile
+    GlassPalette { id: glass }
     property var image
     property string caption: text
     property bool attention: false
     property bool app: false
     signal menuRequested()
     signal secondaryRequested()
-    height: app ? 56 : 52
+    property bool showLabel: true
+    height: showLabel ? (app ? 56 : 52) : 40
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     Accessible.name: text
@@ -42,11 +44,11 @@ T.Button {
         Kirigami.Icon {
             id: glyph
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 6
+            y: tile.showLabel ? 6 : (parent.height - height) / 2
             width: tile.app ? 26 : 22
             height: width
             source: tile.image
-            color: "#f5f8ff"
+            color: glass.primary
             fallback: tile.app ? "application-x-executable" : "preferences-system"
             animated: false
         }
@@ -67,10 +69,11 @@ T.Button {
             anchors.top: glyph.bottom
             anchors.topMargin: 4
             horizontalAlignment: Text.AlignHCenter
+            visible: tile.showLabel
             text: tile.caption
             textFormat: Text.PlainText
             font.pixelSize: 11
-            color: tile.app ? "#ffffff" : "#e3eafa"
+            color: tile.app ? glass.primary : glass.secondary
             elide: Text.ElideRight
         }
     }

@@ -5,8 +5,9 @@ import QtQuick
 // Draw just the translucent rim and a light wash over the composited background.
 Rectangle {
     id: surface
+    GlassPalette { id: glass }
     radius: 16
-    color: "#19152235"
+    color: glass.light ? "#50ffffff" : "#19152235"
     border.width: 1
     border.color: "#32dcefff"
     Rectangle {

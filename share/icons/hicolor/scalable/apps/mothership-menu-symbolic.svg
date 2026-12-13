@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
+  <!-- SPDX-License-Identifier: GPL-3.0-only -->
+  <defs>
+    <style type="text/css" id="current-color-scheme">
+      .ColorScheme-Text { color:#f7faff; }
+    </style>
+  </defs>
+  <g transform="rotate(-24 14 14)">
+    <ellipse class="ColorScheme-Text" cx="14" cy="14" rx="13" ry="3.7"
+             fill="none" stroke="currentColor" stroke-width="1.75"/>
+    <circle class="ColorScheme-Text" cx="14" cy="14" r="8" fill="currentColor"/>
+  </g>
+</svg>

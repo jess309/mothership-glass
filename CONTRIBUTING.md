@@ -16,6 +16,6 @@ Describe dependency and licensing changes. A maintainer may use an automated rev
 
 ## Releasing
 
-Recreate the illustrative banner with `tools/preview.sh` on Arch with Qt 6, KSvg, Noto Sans and DejaVu Sans installed. It renders an example desktop without taking a screenshot.
+Run `tools/preview.sh` on Arch with GCC, pkgconf, Python, Qt 6.9 or newer (including Qt Quick and Qt SVG), KSvg, libwebp and Noto Sans installed. It renders the README animation, still image and dock comparison offscreen using sample data. Check both color modes, the notification gesture and the reduced-motion fallback before committing the files in `docs/`.
 
 Build in a clean checkout with `tools/release.sh /path/to/empty-output-directory`. The public package omits the builder's local package inventory and paths, recomputes the file manifest and ships a SHA-256 digest. Inspect all archive entries, review the staged changes and verify the install and rollback in a disposable user session before releasing. Use a GitHub no-reply email for public commits.

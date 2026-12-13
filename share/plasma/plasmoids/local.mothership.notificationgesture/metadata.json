@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "local.mothership.notificationgesture",
+        "Name": "Mothership Notification Gesture",
+        "Description": "Open the existing Plasma notification history from a trackpad gesture",
+        "Category": "Utilities",
+        "Icon": "preferences-desktop-notification",
+        "Authors": [{"Name": "Mothership"}],
+        "Version": "1.0.0",
+        "License": "GPL-3.0",
+        "Website": "https://github.com/jess309/mothership-glass"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-FormFactors": ["horizontal"]
+}

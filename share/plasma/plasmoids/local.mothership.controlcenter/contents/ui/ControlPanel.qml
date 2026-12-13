@@ -12,8 +12,13 @@ import org.kde.kcmutils as KCM
 
 Item {
     id: panel
+    GlassPalette { id: glass }
     signal dismiss()
     property var tray: null
+    property int trayColumns: 6
+    property bool showLabels: true
+    property bool showMedia: true
+    property bool showTools: true
     property bool popupOpen: visible
     implicitWidth: 386
     implicitHeight: Math.min(content.implicitHeight + 4, Math.max(280, Screen.desktopAvailableHeight - 94))
@@ -122,7 +127,7 @@ Item {
                     text: "Control Center"
                     font.pixelSize: 19
                     font.weight: Font.DemiBold
-                    color: "#f9fbff"
+                    color: glass.primary
                 }
                 IconButton {
                     anchors.right: parent.right
@@ -283,6 +288,7 @@ Item {
 
             Surface {
                 id: music
+                visible: panel.showMedia
                 width: parent.width
                 height: 76
                 Rectangle {
@@ -334,14 +340,14 @@ Item {
                                 font.pixelSize: 14
                                 font.weight: Font.DemiBold
                                 elide: Text.ElideRight
-                                color: "#f8faff"
+                                color: glass.primary
                             }
                             Text {
                                 width: parent.width
                                 text: panel.player ? panel.player.artist || panel.player.identity : ""
                                 textFormat: Text.PlainText
                                 font.pixelSize: 12
-                                color: "#c1cde0"
+                                color: glass.secondary
                                 elide: Text.ElideRight
                                 visible: text.length > 0
                             }
@@ -382,6 +388,9 @@ Item {
             TrayShelf {
                 width: parent.width
                 tray: panel.tray
+                trayColumns: panel.trayColumns
+                showLabels: panel.showLabels
+                showTools: panel.showTools
                 onDismiss: panel.dismiss()
                 onSettings: page => panel.settings(page)
             }

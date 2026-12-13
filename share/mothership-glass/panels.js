@@ -21,7 +21,11 @@
         widgets.forEach(id => {
             const item = p.addWidget(id);
             if (!item || item.type !== id) throw new Error("Missing widget " + id);
-            if (id === "org.kde.plasma.panelspacer") {
+            if (id === "org.kde.plasma.kickoff") {
+                item.currentConfigGroup = ["General"];
+                item.writeConfig("icon", "mothership-menu-symbolic");
+                item.reloadConfig();
+            } else if (id === "org.kde.plasma.panelspacer") {
                 item.currentConfigGroup = ["General"];
                 item.writeConfig("expanding", true);
                 item.reloadConfig();

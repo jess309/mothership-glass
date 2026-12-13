@@ -1,7 +1,7 @@
 # Local source build. Run makepkg from a complete checkout of this repository.
 # Maintainer: Mothership Glass contributors
 pkgname=mothership-glass
-pkgver=1.2.0
+pkgver=1.3.0
 pkgrel=1
 pkgdesc='Plasma 6 glass theme, column file manager, trackpad gestures and Spacebar previews'
 arch=('x86_64')
@@ -9,7 +9,7 @@ url='https://github.com/jess309/mothership-glass'
 license=('GPL-3.0-only')
 depends=('plasma-workspace>=6' 'kwin' 'aurorae' 'kvantum' 'kconfig' 'qt6-tools'
          'kio' 'kio-extras' 'kcoreaddons' 'kwidgetsaddons' 'kwindowsystem' 'kitemviews' 'kjobwidgets'
-         'python' 'qt6-base' 'qt6-svg' 'qt6-webengine' 'qt6-multimedia' 'libarchive' 'gcc-libs' 'glibc')
+         'python' 'python-pyqt6' 'qt6-base' 'qt6-svg' 'qt6-webengine' 'qt6-multimedia' 'libarchive' 'gcc-libs' 'glibc')
 makedepends=('pkgconf' 'gcc')
 optdepends=('kwin-effects-glass-git: enable refraction instead of KDE Blur'
             'plasma-pa: required by Control Center for audio'
@@ -19,7 +19,7 @@ optdepends=('kwin-effects-glass-git: enable refraction instead of KDE Blur'
             'dolphin: file manager shortcuts'
             'plasma-desktop: desktop Folder View'
             'plasma5support: desktop preview launcher'
-            'python-pyqt6: desktop preview path resolution'
+            'systemsettings: Mothership settings page'
             'acl: limit input access to the Magic Trackpad'
             'dbus: activate the Application Dashboard'
             'qt6-multimedia-ffmpeg: audio and video playback')
@@ -43,7 +43,7 @@ check() {
 
 package() {
     cd "$startdir"
-    install -Dm755 -t "$pkgdir/usr/bin" bin/mothership-glass bin/mothership-ux "$srcdir/mothership-quicklook" "$srcdir/mothership-files"
+    install -Dm755 -t "$pkgdir/usr/bin" bin/mothership-glass bin/mothership-ux bin/mothership-settings "$srcdir/mothership-quicklook" "$srcdir/mothership-files"
     install -Dm644 -t "$pkgdir/usr/lib/systemd/user" systemd/mothership-pinch.service
     install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" README.md CREDITS.md
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"

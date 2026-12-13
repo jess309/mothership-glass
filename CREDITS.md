@@ -9,3 +9,5 @@ The 2026 Mothership Glass adaptations include the dark color scheme, toolbar and
 [Glass](https://github.com/4v3ngR/kwin-effects-glass) is a separate KWin effect, maintained by its upstream authors. Its native code is not bundled. KDE, Plasma, KWin, Kvantum and Arch Linux are projects of their respective contributors. Mothership Glass is an independent community theme.
 
 Mothership Files and its launcher artwork ship under GPL-3.0-only. The browser uses Qt 6 and KDE Frameworks 6 provided by the distribution. Files and folders use the active system icon theme.
+
+Mothership Glass Settings uses PyQt6. Light mode generates local variants from the installed KvMojaveLight theme by Tsu Jan and the KDE Breeze Light palette. These light theme assets are supplied by the desktop distribution.

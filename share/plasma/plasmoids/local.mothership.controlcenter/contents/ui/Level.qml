@@ -4,6 +4,7 @@ import QtQuick.Templates as T
 
 Surface {
     id: level
+    GlassPalette { id: glass }
     property string title
     property string glyph
     property string actionLabel: title
@@ -49,7 +50,7 @@ Surface {
                 width: Math.min(implicitWidth, parent.width * 0.53)
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
-                color: "#ffffff"
+                color: glass.primary
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
             }
@@ -61,7 +62,7 @@ Surface {
                 anchors.verticalCenter: parent.verticalCenter
                 text: level.hint
                 textFormat: Text.PlainText
-                color: "#c4d3e9"
+                color: glass.secondary
                 elide: Text.ElideRight
                 horizontalAlignment: Text.AlignRight
                 font.pixelSize: 12
@@ -74,7 +75,7 @@ Surface {
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 glyph: "chevron"
-                ink: "#c4d3e9"
+                ink: glass.secondary
             }
         }
     }

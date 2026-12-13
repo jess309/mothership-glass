@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="integrateTray" type="Bool"><default>true</default></entry>
+    <entry name="trayColumns" type="Int"><default>6</default><min>4</min><max>8</max></entry>
+    <entry name="showLabels" type="Bool"><default>true</default></entry>
+    <entry name="showMedia" type="Bool"><default>true</default></entry>
+    <entry name="showTools" type="Bool"><default>true</default></entry>
+  </group>
+</kcfg>

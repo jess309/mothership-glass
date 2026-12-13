@@ -144,7 +144,7 @@ def rule(uid):
 
 
 def main():
-    options = ['dolphin','desktop','swipe','height','pinch']
+    options = ['dolphin','desktop','swipe','height','pinch','notification-swipe']
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('feature', choices=options + [n+'-off' for n in options] + ['trackpad-rule', 'panels'])
     action = p.parse_args().feature
@@ -161,6 +161,15 @@ def main():
         desktop(off)
     elif name == 'trackpad-rule':
         print(rule(os.getuid()), end='')
+    elif name == 'notification-swipe':
+        # Only a deliberate setup call may add or remove the panel bridge.
+        script = (ASSETS/'notification-gesture.js').read_text().replace('__ENABLE__',json.dumps(not off))
+        result = subprocess.check_output(['qdbus6','org.kde.plasmashell','/PlasmaShell',
+                                          'org.kde.PlasmaShell.evaluateScript',script],text=True).strip()
+        if (off and result != "disabled") or (not off and not result.isdecimal()):
+            raise RuntimeError(result or 'No response from Plasma.')
+        if not off:
+            print("Swipe left with two fingers from the right edge. The Magic Trackpad listener must be running.")
     elif name == 'pinch':
         if not off:
             import runpy

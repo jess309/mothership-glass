@@ -7,7 +7,7 @@
         "Icon": "preferences-system",
         "Category": "Utilities",
         "Authors": [{"Name": "Mothership"}],
-        "Version": "1.2.0",
+        "Version": "1.3.0",
         "License": "GPL-3.0"
     },
     "X-Plasma-API-Minimum-Version": "6.0",

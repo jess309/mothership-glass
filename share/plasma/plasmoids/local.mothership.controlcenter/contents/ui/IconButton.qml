@@ -5,8 +5,9 @@ import QtQuick.Controls as QQC
 
 T.Button {
     id: button
+    GlassPalette { id: glass }
     property string glyph
-    property color ink: "#f7faff"
+    property color ink: glass.primary
     property int glyphSize: 19
     property color base: "transparent"
     implicitWidth: 34
