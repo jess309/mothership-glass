@@ -2,7 +2,9 @@
 
 A glass desktop for KDE Plasma 6. Let your wallpaper show through the menu bar, keep tray apps in Control Center and choose a rounded dock or a reflective glass shelf. Use KDE Blur or add the [Glass KWin effect](https://github.com/4v3ngR/kwin-effects-glass) for refraction.
 
-**New in 1.4.1** · The [Snow Leopard Glass dock](#dock-styles) now glows around each icon when you hover or an app needs attention. New docks start with window thumbnails turned off.
+**[1.4.1 release notes](docs/release-1.4.1.md)** · [Download the latest release](https://github.com/jess309/mothership-glass/releases/latest)
+
+The [Snow Leopard Glass dock](#dock-styles) now glows around each icon when you hover or an app needs attention. New docks start with window thumbnails turned off.
 
 **Copy across Linux and Mac.** The [optional clipboard bridge](docs/clipboard.md) shares text between paired computers on your LAN. If your Mac already uses Universal Clipboard with an iPhone or iPad, it can bridge that text too. It is disabled by default, uses your own locally generated credentials, and needs an awake, unlocked Mac.
 
