@@ -158,6 +158,32 @@ class Integrations(unittest.TestCase):
         extra.configure("nextcloud",False)
         self.assertFalse(path.exists())
 
+    def test_apple_apps_have_distinct_desktop_identities(self):
+        data = self.root / "User Data"
+        helper = data / "mothership-glass/mothership-webapp"
+        helper.parent.mkdir(parents=True)
+        helper.touch(mode=0o700)
+        with patch.object(extra, "DATA", data):
+            for key, name in (("notes", "Apple Notes"), ("music", "Apple Music"), ("photos", "iCloud Photos")):
+                extra.configure(key, True)
+                path = extra.path_for(key)
+                self.assertEqual(path.name, f"local.mothership.{key}.desktop")
+                entry = path.read_text().splitlines()
+                self.assertIn("Name=" + name, entry)
+                self.assertIn(f'Exec="{helper}" {key}', entry)
+                self.assertIn("StartupWMClass=" + path.stem, entry)
+                self.assertTrue(extra.owned(key))
+            extra.configure("notes", False)
+            self.assertFalse(extra.path_for("notes").exists())
+            self.assertTrue(extra.owned("music") and extra.owned("photos"))
+            self.assertTrue(helper.is_file())
+
+    def test_missing_apple_helper_does_not_open_a_browser(self):
+        with patch.object(extra, "DATA", self.root), patch.object(extra.os, "access", return_value=False):
+            with self.assertRaisesRegex(RuntimeError, "--web-apps"):
+                extra.configure("notes", True)
+        self.assertFalse(extra.path_for("notes").exists())
+
     def test_invalid_endpoints(self):
         for host in ("http://example.org", "https://example.test:123@example.org", "https://example.org/?view=all",
                      "https://example.org/%U", "https://example.org\nExec=other", "https://example.org:99999"):

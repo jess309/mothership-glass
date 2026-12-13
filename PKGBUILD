@@ -30,7 +30,8 @@ optdepends=('kwin-effects-glass-git: enable refraction instead of KDE Blur'
             'breeze: Breeze Light colors for light mode'
             'flatpak: sync Steam Flatpak game launchers or open Flatpak web apps'
             'guake: optional F12 terminal shortcut'
-            'chromium: dedicated web app windows'
+            'chromium: separate Apple apps and Nextcloud window'
+            'xorg-xwayland: separate Apple app identities on Wayland'
             'xdg-utils: open web launchers in your default browser'
             'pipewire-audio: AirPlay audio output'
             'pipewire-zeroconf: RAOP discovery for AirPlay'
@@ -57,6 +58,8 @@ build() {
         src-files/build.sh "$srcdir/mothership-files"
     CXXFLAGS="$CXXFLAGS -ffile-prefix-map=$startdir=. -ffile-prefix-map=$srcdir=." \
         src-viewer/build-portal.sh "$srcdir/libmothershippreview.so"
+    CXXFLAGS="$CXXFLAGS -ffile-prefix-map=$startdir=. -ffile-prefix-map=$srcdir=." \
+        src-webapps/build.sh "$srcdir/mothership-webapp"
     if _supports_overview_reorder; then
         CXXFLAGS="$CXXFLAGS -ffile-prefix-map=$startdir=. -ffile-prefix-map=$srcdir=." \
             src-overview/build.sh "$srcdir/liboverviewbridge.so"
@@ -76,6 +79,7 @@ check() {
 package() {
     cd "$startdir"
     install -Dm755 -t "$pkgdir/usr/bin" bin/mothership-glass bin/mothership-ux bin/mothership-settings bin/mothership-clipboard "$srcdir/mothership-quicklook" "$srcdir/mothership-files"
+    install -Dm755 -t "$pkgdir/usr/bin" "$srcdir/mothership-webapp"
     install -Dm755 "$srcdir/libmothershippreview.so" "$pkgdir/usr/lib/mothership-glass/portal/generic/libmothershippreview.so"
     install -Dm644 -t "$pkgdir/usr/lib/systemd/user" systemd/mothership-pinch.service systemd/mothership-clipboard.service
     install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" README.md CREDITS.md

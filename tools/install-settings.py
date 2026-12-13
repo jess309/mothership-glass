@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """Install the settings UI for the current user without changing the desktop."""
+import argparse
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1] / "share"
 DATA = Path(os.getenv("XDG_DATA_HOME") or Path.home()/".local/share")
@@ -20,7 +23,7 @@ def quoted(path):
     return '"' + value.replace("\\", "\\\\") + '"'
 
 
-def install():
+def install(web_apps=False):
     if os.geteuid() == 0:
         sys.exit("Run the user installer as your desktop account.")
     try:
@@ -33,13 +36,19 @@ def install():
             sys.exit("Missing program " + name)
     target = DATA/UI
     target.mkdir(parents=True,exist_ok=True)
+    if web_apps:
+        with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+            helper = Path(tmp) / "mothership-webapp"
+            subprocess.run([ROOT.parent / "src-webapps/build.sh", helper], check=True)
+            helper.replace(target.parent / helper.name)
     for name in ("main.py","preview.py","backend.py","screenshots.py","themes.py","solar.py","shelf.py","panel.js","desktop.py","integrations.py","steam-games-menu.py"):
         shutil.copyfile(ROOT/UI/name, target/name)
     shutil.copytree(ROOT/UI.parent/"wallpapers", DATA/UI.parent/"wallpapers", dirs_exist_ok=True)
-    icon = Path("icons/hicolor/scalable/apps/mothership-menu-symbolic.svg")
-    (DATA/icon).parent.mkdir(parents=True,exist_ok=True)
-    if not (DATA/icon).is_symlink():
-        shutil.copyfile(ROOT/icon, DATA/icon)
+    for name in ("mothership-menu-symbolic.svg", "mothership-notes.svg"):
+        icon = Path("icons/hicolor/scalable/apps") / name
+        (DATA/icon).parent.mkdir(parents=True,exist_ok=True)
+        if not (DATA/icon).is_symlink():
+            shutil.copyfile(ROOT/icon, DATA/icon)
     helper = Path("plasma/plasmoids/local.mothership.shelf")
     shutil.copytree(ROOT/helper, DATA/helper, dirs_exist_ok=True)
     stacks = Path("plasma/plasmoids/local.mothership.stacks")
@@ -57,4 +66,6 @@ def install():
 
 
 if __name__ == "__main__":
-    install()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--web-apps", action="store_true", help="Build the optional standalone Apple apps helper")
+    install(parser.parse_args().web_apps)

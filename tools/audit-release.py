@@ -3,6 +3,16 @@ from pathlib import Path, PurePosixPath
 import subprocess
 
 
+def private_file(path):
+    state = {"QtWebEngine", "IndexedDB", "Local Storage", "Session Storage"}
+    files = {"Cookies", "Login Data", "Web Data", "Local State", "peer.json",
+             ".BUILDINFO", ".env", ".env.local"}
+    return (path.suffix.lower() in (".pem", ".key", ".der", ".p12", ".pfx", ".pyc", ".har")
+            or bool(state.intersection(path.parts))
+            or ("Mothership" in path.parts and "browser" in path.parts)
+            or path.name.removesuffix("-journal") in files)
+
+
 def entries(archive):
     return subprocess.check_output(['bsdtar', '-tf', str(archive)], text=True).splitlines()
 
@@ -18,11 +28,13 @@ def audit(directory):
             path = PurePosixPath(name)
             if path.is_absolute() or '..' in path.parts:
                 raise ValueError('Unsafe archive path.')
-            if path.suffix.lower() in ('.pem', '.key', '.der', '.p12', '.pfx', '.pyc') or path.name in ('peer.json', '.BUILDINFO'):
-                raise ValueError('Private configuration, credential, bytecode or builder inventory found in archive.')
+            if private_file(path):
+                raise ValueError('Private configuration, browser data, credentials or build files found in archive.')
         if archive == packages[0]:
             required = ('usr/bin/mothership-clipboard', 'usr/lib/systemd/user/mothership-clipboard.service', 'usr/share/mothership-glass/clipboard/client.py', 'usr/share/doc/mothership-glass/clipboard.md')
             required += ('usr/lib/mothership-glass/portal/generic/libmothershippreview.so',
+                         'usr/bin/mothership-webapp',
+                         'usr/share/icons/hicolor/scalable/apps/mothership-notes.svg',
                          'usr/share/doc/mothership-glass/dependencies.md',
                          'usr/share/mothership-glass/settings/integrations.py',
                          'usr/share/mothership-glass/settings/steam-games-menu.py',
