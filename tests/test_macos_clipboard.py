@@ -155,6 +155,10 @@ class TLSMockTests(unittest.TestCase):
                     received = connection.recv(100)
         except ssl.SSLError:
             errors.append("client rejected")
+        except ConnectionResetError:
+            # The server can reject the certificate before the client sends
+            # its ping. Only a confirmed server-side TLS error counts below.
+            pass
         thread.join(5)
         self.assertFalse(thread.is_alive())
         self.assertEqual(pasteboard.calls, 0)
@@ -168,12 +172,12 @@ class TLSMockTests(unittest.TestCase):
     def test_missing_client_certificate(self):
         received, errors = self.exchange(None)
         self.assertEqual(received, b"")
-        self.assertTrue(errors)
+        self.assertIn("TLS rejected", errors)
 
     def test_wrong_client_certificate(self):
         received, errors = self.exchange("other")
         self.assertEqual(received, b"")
-        self.assertTrue(errors)
+        self.assertIn("TLS rejected", errors)
 
 
 if __name__ == "__main__":
