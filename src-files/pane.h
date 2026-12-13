@@ -103,6 +103,9 @@ struct Pane : QWidget {
         view->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
         view->setDragEnabled(true);view->setAcceptDrops(true);
         view->setDragDropMode(QAbstractItemView::DragDrop);
+        // Static icon and gallery layouts disable drops on the viewport.
+        // Keep their positions fixed while accepting external file URLs.
+        view->viewport()->setAcceptDrops(true);
         view->setDefaultDropAction(Qt::CopyAction);
         view->setContextMenuPolicy(Qt::CustomContextMenu);
         view->installEventFilter(this);view->viewport()->installEventFilter(this);

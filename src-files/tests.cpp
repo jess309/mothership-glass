@@ -63,6 +63,18 @@ int main(int argc,char **argv){
         if(argc>1)b->grab().save(QString::fromLocal8Bit(argv[1])+"/"+name+".png");
     };
     snap("columns");VERIFY(loaded(b));
+    // Drag targets must include the viewport, even in static icon layouts.
+    auto acceptsFile=[&]{
+        auto *target=b->active->view->viewport();
+        QMimeData data;
+        data.setUrls({local(folder+"/Brief.txt")});
+        QDragEnterEvent enter(target->rect().center(),Qt::CopyAction,&data,Qt::LeftButton,Qt::ControlModifier);
+        QApplication::sendEvent(target,&enter);
+        QDragLeaveEvent leave;
+        QApplication::sendEvent(target,&leave);
+        return target->acceptDrops() && enter.isAccepted();
+    };
+    VERIFY(acceptsFile());
     // Match the decoration across the sidebar, its splitter, and the toolbar.
     const auto edge=b->isActiveWindow()?b->edge.active:b->edge.inactive;
     auto checkEdge=[&]{
@@ -85,10 +97,13 @@ int main(int argc,char **argv){
     VERIFY(click(b,b->panes.last(),"Study 2.png"));snap("preview");
     VERIFY(b->preview&&b->body->count()==3&&b->selection().count()==1);
     QTest::mouseClick(b->modes[Gallery],Qt::LeftButton);VERIFY(loaded(b));snap("gallery");
+    VERIFY(acceptsFile());
     VERIFY(b->mode()==Gallery&&b->selection().size()==1&&b->selection().first().name()=="Study 2.png");
     QTest::keyClick(b->active->view,Qt::Key_1,Qt::ControlModifier);VERIFY(loaded(b));snap("icons");
+    VERIFY(acceptsFile());
     VERIFY(b->mode()==Icons&&b->dir()==local(folder));
     QTest::mouseClick(b->modes[Details],Qt::LeftButton);VERIFY(loaded(b));snap("list");
+    VERIFY(acceptsFile());
     VERIFY(b->mode()==Details&&b->dir()==local(folder));
     b->filter->setFocus();QTest::keyClicks(b->filter,"Study");QTest::qWait(100);
     VERIFY(b->active->proxy->rowCount()==4);

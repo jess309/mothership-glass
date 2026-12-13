@@ -34,10 +34,10 @@ Item {
             if (!name || /\.(part|crdownload|download|tmp)$/i.test(name)) continue
             const type = Files.kind(name, folder.get(i, "fileIsDir"))
             items.push({name, path: folder.get(i, "fileUrl"), icon: Files.icon(type),
-                image: type !== "Folders" && /\.(png|jpe?g|webp|bmp|avif)$/i.test(name)})
+                image: Files.preview(name,type)})
         }
         items.push({name: items.length ? "Open Downloads" : "Open Downloads folder",
-                    icon: "folder-downloads", path: button.downloads, image: false})
+                    icon: "folder-downloads", path: button.downloads, openFolder: true, image: false})
         fan.rows = items
     }
     FolderListModel {
@@ -96,9 +96,9 @@ Item {
         } else fan.shown = false
         mainItem: Fan {
             id: fan
-            onChosen: path => {
+            onChosen: entry => {
                 popup.visible = false
-                Qt.openUrlExternally(path)
+                Qt.openUrlExternally(entry.path)
             }
             onDismiss: popup.visible = false
         }

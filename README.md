@@ -109,7 +109,8 @@ To remove a user-only installation, turn off screenshot shortcut management, sel
 In **Stacks**, start with a bottom panel that has one **Icons-Only Task Manager**. Desktop stacks use the matching screen’s **Folder View**. If your layout is ambiguous the corresponding controls are unavailable. Changes affect that panel and desktop only.
 
 - **Downloads fan** shows up to eight recent items, newest nearest the dock. Click an item, or use the arrows and Enter. Escape closes the fan. Hidden and incomplete downloads are skipped.
-- **Desktop stacks** groups files by kind. Click a stack to expand it. Click to open a file or right-click for file actions. Turn grouping off to restore individual draggable icons. The original folder, files and icon positions are retained.
+- **Desktop stacks** group files by kind. Click a stack to fan out its files. Scroll or use the page arrows for longer stacks. Click a file to open it or right-click for file actions. Escape or a click outside closes the fan. Turning grouping off restores the individual icons in their original positions.
+- In **either fan**, drag a thumbnail or filename to a folder or an app. The destination chooses how to handle the file. Text fields that accept plain text can insert its path.
 - **Trash** adds or removes Plasma’s native dock widget. Removing the widget never empties Trash. The fan sits beside Trash when both are enabled.
 - **Quiet hover** suppresses automatic task labels and popups while preserving click actions and highlighting. The Dock page controls window thumbnails separately.
 
