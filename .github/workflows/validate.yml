@@ -15,6 +15,9 @@ jobs:
     container: archlinux:base-devel
     timeout-minutes: 30
     steps:
+      - name: Install Git before checkout
+        shell: bash
+        run: pacman -Syu --noconfirm git
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
@@ -22,7 +25,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          pacman -Syu --noconfirm
           source PKGBUILD
           pacman -S --needed --noconfirm "${depends[@]}" "${makedepends[@]}" git fakeroot python-dbus python-gobject wl-clipboard openssl mesa
           useradd --create-home builder
