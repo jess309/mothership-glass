@@ -1,11 +1,14 @@
 name: Validate and build
 on:
   push:
-    branches: [main, codex/clipboard-macos]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   arch-package:
     runs-on: ubuntu-latest

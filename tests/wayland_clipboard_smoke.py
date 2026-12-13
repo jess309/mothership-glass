@@ -11,10 +11,11 @@ import client
 import capture
 
 
-if '--capture' in sys.argv:
-    data = capture.capture(sys.stdin.buffer, os.environ, lambda: True, lambda: subprocess.check_output(['wl-paste', '--list-types'], timeout=2).decode())
-    sys.stdout.buffer.write(base64.b64encode(data) + b'\n')
-else:
+def main():
+    if '--capture' in sys.argv:
+        data = capture.capture(sys.stdin.buffer, os.environ, lambda: True, lambda: subprocess.check_output(['wl-paste', '--list-types'], timeout=2).decode())
+        sys.stdout.buffer.write(base64.b64encode(data) + b'\n')
+        return
     if os.environ.get('WAYLAND_DISPLAY') != 'mothership-clipboard-test':
         raise SystemExit('This test must run in the isolated test compositor.')
     runtime = Path(os.environ['XDG_RUNTIME_DIR'])
@@ -49,3 +50,7 @@ else:
     finally:
         watch.close()
     print('Isolated Wayland clipboard test passed: baseline, fresh text, and sensitive selection filtering.')
+
+
+if __name__ == '__main__':
+    main()
