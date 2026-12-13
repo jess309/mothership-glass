@@ -81,6 +81,29 @@ class Settings(unittest.TestCase):
                                                "widgets/panel-background.svg").read_text())
         self.assertEqual(original,(base / "widgets/panel-background.svg").read_bytes())
 
+    def test_shelf_highlights_fade_before_the_task_edges(self):
+        from PyQt6.QtCore import QRectF
+        from PyQt6.QtGui import QImage, QPainter
+        from PyQt6.QtSvg import QSvgRenderer
+
+        name = themes.build_plasma(backend.DEFAULTS | {"dockStyle": "snow"}, "")
+        tasks = self.home / themes.PLASMA / name / "widgets/tasks.svg"
+        renderer = QSvgRenderer(str(tasks))
+        self.assertTrue(renderer.isValid())
+        for state in ("hover", "normal-hover", "focus-hover", "minimized-hover",
+                      "attention", "attention-hover"):
+            with self.subTest(state=state):
+                tile = f"south-{state}-center"
+                self.assertTrue(renderer.elementExists(tile))
+                image = QImage(72, 42, QImage.Format.Format_ARGB32_Premultiplied)
+                image.fill(0)
+                painter = QPainter(image)
+                renderer.render(painter, tile, QRectF(image.rect()))
+                painter.end()
+                self.assertGreater(image.pixelColor(36, 21).alpha(), 0)
+                for x, y in ((0, 0), (71, 0), (0, 41), (71, 41)):
+                    self.assertEqual(image.pixelColor(x, y).alpha(), 0)
+
     def test_shelf_shadows_only_below_lip(self):
         from PyQt6.QtCore import QRectF
         from PyQt6.QtGui import QImage, QPainter

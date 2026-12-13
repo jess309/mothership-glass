@@ -48,4 +48,9 @@ PlasmoidItem {
         sourceComponent: Reflection { icons: root.icons }
         onLoaded: console.info("Mothership reflection ready", (item as Item).width, (item as Item).height)
     }
+    Loader {
+        active: root.onDock && root.gpu && !!root.icons
+        source: "Contours.qml"
+        onLoaded: item.icons = Qt.binding(() => root.icons)
+    }
 }

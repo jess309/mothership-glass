@@ -111,7 +111,11 @@ To restore the previous shortcuts, clear the checkbox and select **Apply**. This
 
 In **Dock → Dock style**, choose **Snow Leopard Glass** for a sloped glass shelf with a polished front lip and blue running lights. **Liquid Glass** is the default rounded dock. Select **Apply** to switch or **Undo last apply** to revert. For the full effect, use a translucent floating bottom panel and enable KWin Glass. The shelf also works with KDE Blur. Like other Plasma styles, the artwork applies to all bottom panels.
 
-On a detected dock with a single Icons-Only Task Manager, selecting the shelf adds a zero-width **Mothership Dock Reflections** widget. It uses Qt Quick to mirror a strip of the icon row on the GPU. It leaves the original task manager and launchers in place. Switching back removes the helper. On layouts without a compatible task manager or with software rendering, the shelf remains available without live reflections.
+![Snow Leopard Glass with the glow following the Files folder tab and the rounded compass icon](docs/dock-glow.png)
+
+With one Icons-Only Task Manager on the dock, selecting the shelf adds the zero-width **Mothership Dock Reflections** widget. It mirrors the icons on the glass and traces their outlines with a soft blue glow when you hover or an app needs attention. Badges and running lights remain separate. Switching back removes the widget and leaves your launchers in place.
+
+Without a compatible task manager or GPU rendering, the shelf uses a soft radial highlight and skips live reflections. If you already use the shelf, apply **Liquid Glass** and then **Snow Leopard Glass** after upgrading to regenerate the artwork.
 
 ## Control Center
 

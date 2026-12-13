@@ -123,10 +123,11 @@ def lights(svg):
       <stop offset=".36" stop-color="#50dcff" stop-opacity=".82"/>
       <stop offset="1" stop-color="#0091ff" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="snow-hover" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#97e6ff" stop-opacity="0"/>
-      <stop offset="1" stop-color="#a0dfff" stop-opacity=".27"/>
-    </linearGradient></defs>''']
+    <radialGradient id="snow-hover" cx=".5" cy=".48" r=".5">
+      <stop offset="0" stop-color="#e0f7ff" stop-opacity=".25"/>
+      <stop offset=".68" stop-color="#8bdaff" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#56baff" stop-opacity="0"/>
+    </radialGradient></defs>''']
     for state in ("normal", "focus", "minimized", "hover", "attention"):
         for hover in (False, True):
             if hover and state == "hover":
