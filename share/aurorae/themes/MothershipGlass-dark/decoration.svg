@@ -219,7 +219,33 @@
        y1="99.015"
        x2="304.09"
        y2="99.015" />
+    <!-- Share the same vertical profile across the frame and both curved caps.
+         The join is the toolbar over the window at the default transparency. -->
+    <linearGradient id="mothership-title-active" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#384e6a" stop-opacity="0.55" />
+      <stop id="mothership-edge-active" offset="0.96" stop-color="#1e2b3e" stop-opacity="0.79216" />
+    </linearGradient>
+    <linearGradient id="mothership-join-active" xlink:href="#mothership-title-active"
+                    x1="0" y1="-1" x2="0" y2="0" />
+    <linearGradient id="mothership-title-inactive" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#30425b" stop-opacity="0.63" />
+      <stop id="mothership-edge-inactive" offset="0.96" stop-color="#1b2738" stop-opacity="0.79216" />
+    </linearGradient>
+    <linearGradient id="mothership-join-inactive" xlink:href="#mothership-title-inactive"
+                    x1="0" y1="-1" x2="0" y2="0" />
+    <linearGradient id="mothership-max-active" xlink:href="#mothership-title-active"
+                    x1="0" y1="0" x2="0" y2="0.5" />
+    <linearGradient id="mothership-max-inactive" xlink:href="#mothership-title-inactive"
+                    x1="0" y1="0" x2="0" y2="0.5" />
   </defs>
+  <!-- KWin can size a borderless center to the entire client. Tile in logical
+       units so the fade ends inside the title bar at any window height. -->
+  <rect id="decoration-maximized-hint-tile-center" x="2" y="2" width="2" height="2" />
+  <rect id="decoration-maximized-inactive-hint-tile-center" x="6" y="2" width="2" height="2" />
+  <rect id="decoration-maximized-center" width="32" height="64" x="2" y="110"
+        fill="url(#mothership-max-active)" />
+  <rect id="decoration-maximized-inactive-center" width="32" height="64" x="363" y="110"
+        fill="url(#mothership-max-inactive)" />
   <g
      id="decoration-inactive-topleft"
      transform="translate(140,-121.063)">
@@ -238,7 +264,7 @@
         <path
            transform="translate(-121,89.063)"
            d="m 453,86 c -6.648,0 -12,5.352 -12,12 v 18 h 29 V 86 Z"
-           fill="#202d3f" fill-opacity="0.63"
+           fill="url(#mothership-title-inactive)"
            id="path44" />
         <path
            transform="translate(-121,89.063)"
@@ -273,7 +299,7 @@
     <path
        transform="translate(-255.12,76)"
        d="m 576,121 v 86 h 29 v -86 z"
-       fill="#26354b" fill-opacity="0.55"
+       fill="url(#mothership-join-active)"
        id="path59" />
   </g>
   <g
@@ -299,7 +325,7 @@
   <path
      id="decoration-center"
      d="m 105,110 v 86 h 145 v -86 z"
-     fill="#26354b" fill-opacity="0.55" />
+     fill="url(#mothership-join-active)" />
   <g
      id="decoration-top"
      transform="translate(-220,-96)">
@@ -318,7 +344,7 @@
        id="path72" />
     <path
        d="m 325,176 v 30 h 145 v -30 z"
-       fill="#26354b" fill-opacity="0.55"
+       fill="url(#mothership-title-active)"
        id="path74" />
     <path
        d="m 325,176 v 1 h 145 v -1 z"
@@ -343,7 +369,7 @@
     <path
        transform="translate(-255.12,76)"
        d="m 576,121 v 86 h 29 v -86 z"
-       fill="#26354b" fill-opacity="0.55"
+       fill="url(#mothership-join-active)"
        id="path83" />
   </g>
   <g
@@ -369,7 +395,7 @@
   <path
      id="decoration-inactive-center"
      d="m 470,110 v 86 h 145 v -86 z"
-     fill="#202d3f" fill-opacity="0.63" />
+     fill="url(#mothership-join-inactive)" />
   <g
      id="decoration-inactive-top"
      transform="translate(145,-96)">
@@ -388,7 +414,7 @@
        id="path96" />
     <path
        d="m 325,176 v 30 h 145 v -30 z"
-       fill="#202d3f" fill-opacity="0.63"
+       fill="url(#mothership-title-inactive)"
        id="path98" />
     <path
        d="m 325,176 v 1 h 145 v -1 z"
@@ -412,7 +438,7 @@
        id="path105" />
     <path
        d="m 320.88,197.02 v 86 h 29 v -86 z"
-       fill="#202d3f" fill-opacity="0.63"
+       fill="url(#mothership-join-inactive)"
        id="path107" />
   </g>
   <g
@@ -551,7 +577,7 @@
         <path
            transform="translate(239,89.062)"
            d="m 93,86 c -6.648,0 -12,5.352 -12,12 v 18 h 29 V 86 Z"
-           fill="#26354b" fill-opacity="0.55"
+           fill="url(#mothership-title-active)"
            id="path142" />
         <path
            transform="translate(239,95.062)"
@@ -584,7 +610,7 @@
        id="path155" />
     <path
        d="m 320.88,197.02 v 86 h 29 v -86 z"
-       fill="#202d3f" fill-opacity="0.63"
+       fill="url(#mothership-join-inactive)"
        id="path157" />
   </g>
   <use

@@ -10,8 +10,8 @@ import tempfile
 import time
 import screenshots
 import desktop
-from themes import (CONFIG, DATA, PLASMA, STATE, build_kvantum, build_plasma,
-                    kv_source, locate, manifest)
+from themes import (CONFIG, DARK_DECORATIONS, DATA, DECORATION, PLASMA, STATE, SVG_PREFIX,
+                    build_decoration, build_kvantum, build_plasma, kv_source, locate, manifest)
 
 HERE = Path(__file__).resolve().parent
 UNDO = STATE / "undo.json"
@@ -47,6 +47,8 @@ SCALE = {"Saturation","Brightness","Contrast"}
 KEYS = {"colors": ("kdeglobals","General","ColorScheme"),
         "style": ("kdeglobals","KDE","widgetStyle"),
         "kv": ("Kvantum/kvantum.kvconfig","General","theme"),
+        "decoration": ("kwinrc", desktop.DECOR, "theme"),
+        "decorationLibrary": ("kwinrc", desktop.DECOR, "library"),
         "plasma": ("plasmarc","Theme","name")}
 KEYS.update(desktop.KEYS)
 KEYS.update({k: ("kwinrc","Effect-blurplus",k) for k in GLASS})
@@ -215,7 +217,7 @@ def apply_snapshot(snapshot):
         run("plasma-apply-colorscheme",raw["colors"] or "BreezeLight")
     if "plasma" in raw:
         run("plasma-apply-desktoptheme",raw["plasma"] or "default")
-    if any(k in desktop.KEYS and desktop.KEYS[k][0] == "kwinrc" for k in raw):
+    if "decoration" in raw or any(k in desktop.KEYS and desktop.KEYS[k][0] == "kwinrc" for k in raw):
         run("qdbus6","org.kde.KWin","/KWin","reconfigure")
     if GLASS.intersection(raw):
         run("qdbus6","org.kde.KWin","/Effects",EFFECTS+".reconfigureEffect","glass")
@@ -274,6 +276,17 @@ def save(start, edits):
     if APPS.intersection(edits):
         raw["kv"] = build_kvantum(merged,live["raw"]["kv"] or "")
         raw["style"] = "kvantum" if merged["light"] else "kvantum-dark"
+        current_decor = live["raw"]["decoration"]
+        if (live["raw"]["decorationLibrary"] == "org.kde.kwin.aurorae.v2"
+                and current_decor in DARK_DECORATIONS
+                and {"windows", "light"}.intersection(edits)):
+            if any(start["raw"][k] != live["raw"][k] for k in ("decoration", "decorationLibrary")):
+                raise RuntimeError("Window decorations changed. Reload settings before applying.")
+            decor = SVG_PREFIX + DECORATION
+            if not merged["light"] and merged["windows"] != DEFAULTS["windows"]:
+                decor = build_decoration(current_decor, raw["kv"], merged["windows"])
+            if decor != current_decor:
+                raw["decoration"] = decor
     if "light" in edits:
         raw["colors"] = "BreezeLight" if merged["light"] else "MothershipGlassDark"
     for k in GLASS.intersection(edits):

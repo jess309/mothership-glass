@@ -15,7 +15,8 @@ public:
     QList<Location> tabs;
     int current=0,sideWidth=198,previewWidth=305;
     QStringList pins;
-    QWidget *root=new QWidget,*rail=new QWidget,*discard=new QWidget(this);
+    QWidget *root=new QWidget,*rail=new QWidget,*bar=new QWidget,*discard=new QWidget(this);
+    WindowEdge edge=WindowEdge::current();
     QSplitter *frame=new QSplitter,*body=new QSplitter;
     QListWidget *places=new QListWidget;
     QTabBar *tabbar=new QTabBar;
@@ -43,7 +44,7 @@ public:
         resize(cfg.value("size",QSize(1210,738)).toSize().boundedTo(screen()->availableGeometry().size()));
         root->setObjectName("root");root->setAttribute(Qt::WA_StyledBackground);setCentralWidget(root);
         auto *base=new QVBoxLayout(root);margins(base);base->addWidget(frame);
-        frame->setHandleWidth(1);frame->setChildrenCollapsible(false);
+        frame->setObjectName("frame");frame->setHandleWidth(1);frame->setChildrenCollapsible(false);
         frame->addWidget(rail);rail->setObjectName("rail");
         rail->setMinimumWidth(144);rail->setMaximumWidth(345);
         setupPlaces();
@@ -65,11 +66,48 @@ public:
             if(mode()==Columns && body->count()==prefs.count)prefs.panes=body->sizes();
             if(mode()!=Columns && preview)previewWidth=preview->width();
         });
-        connect(frame,&QSplitter::splitterMoved,this,[this]{if(prefs.sidebar)sideWidth=rail->width();});
+        connect(frame,&QSplitter::splitterMoved,this,[this]{if(prefs.sidebar)sideWidth=rail->width();update();});
         root->setStyleSheet(QString::fromLatin1(chrome));
         frame->setSizes({sideWidth,width()-sideWidth});rail->setVisible(prefs.sidebar);
-        menuBar()->setStyleSheet("QMenuBar {background:#212a39;color:#edf2fc;} QMenuBar::item:selected{background:#43679e;border-radius:4px;}");
+        menuBar()->setStyleSheet("QMenuBar {background:transparent;color:#edf2fc;border:none;} QMenuBar::item{background:transparent;} QMenuBar::item:selected{background:#43679e;border-radius:4px;}");
         makeMenus();rebuild();
+    }
+    void paintEvent(QPaintEvent *e) override {
+        QMainWindow::paintEvent(e);
+        // Share one fade across the menu, sidebar and toolbar in logical coordinates.
+        // Replace the style background so the glass tint is applied only once.
+        const int end=bar->mapTo(this,QPoint(0,bar->height())).y();
+        constexpr qreal join=0.04; // Leave room for fractional-scale rounding at the edge.
+        QPainter p(this);
+        p.setCompositionMode(QPainter::CompositionMode_Source);
+        QLinearGradient header(0,0,0,end);
+        header.setColorAt(join,isActiveWindow()?edge.active:edge.inactive);
+        header.setColorAt(1,QColor(23,28,37,197));
+        p.fillRect(rect(),header);
+        if(!rail->isVisible())return;
+        p.setCompositionMode(QPainter::CompositionMode_SourceOver);
+        const auto side=QRect(rail->mapTo(this,QPoint()),rail->size());
+        // The sidebar may start below an in-window menu.
+        const auto fade=qBound(0.0,double(end-side.top())/qMax(1,side.height()),1.0);
+        QLinearGradient tint(0,side.top(),0,side.top()+side.height());
+        tint.setColorAt(join*fade,QColor(123,162,225,0));
+        tint.setColorAt(fade,QColor(123,162,225,40));
+        tint.setColorAt(1,QColor(83,98,154,20));
+        p.fillRect(side,tint);
+        const auto *divider=frame->handle(1);
+        QLinearGradient rule(0,side.top(),0,end);
+        rule.setColorAt(join,QColor(175,199,236,0));
+        rule.setColorAt(1,QColor(175,199,236,40));
+        // The grab area extends beyond the one-unit splitter on both sides.
+        const int x=divider->mapTo(this,divider->rect().center()).x();
+        p.fillRect(QRect(x,side.y(),frame->handleWidth(),side.height()),rule);
+    }
+    void changeEvent(QEvent *e) override {
+        QMainWindow::changeEvent(e);
+        if(e->type()==QEvent::ActivationChange){
+            if(isActiveWindow())edge=WindowEdge::current();
+            update();
+        }
     }
     void showEvent(QShowEvent *e) override {
         QMainWindow::showEvent(e);
@@ -211,7 +249,7 @@ public:
     }
     QToolButton *showRail;
     QWidget *toolbar(){
-        auto *bar=new QWidget;bar->setObjectName("bar");bar->setFixedHeight(54);
+        bar->setObjectName("bar");bar->setFixedHeight(54);
         auto *l=new QHBoxLayout(bar);margins(l,8,2);
         l->addWidget(showRail=tool("side","Show sidebar (Ctrl+B)",[this]{toggleSidebar();}));
         showRail->setVisible(!prefs.sidebar);

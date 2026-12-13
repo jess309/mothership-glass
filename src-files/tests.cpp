@@ -63,6 +63,22 @@ int main(int argc,char **argv){
         if(argc>1)b->grab().save(QString::fromLocal8Bit(argv[1])+"/"+name+".png");
     };
     snap("columns");VERIFY(loaded(b));
+    // Match the decoration across the sidebar, its splitter, and the toolbar.
+    const auto edge=b->isActiveWindow()?b->edge.active:b->edge.inactive;
+    auto checkEdge=[&]{
+        const auto image=b->grab().toImage();
+        for(int x=0;x<image.width();++x){
+            const auto c=image.pixelColor(x,0);
+            if(qAbs(c.alpha()-edge.alpha())>1 || qAbs(c.red()-edge.red())>1 ||
+               qAbs(c.green()-edge.green())>1 || qAbs(c.blue()-edge.blue())>1)return false;
+        }
+        return true;
+    };
+    VERIFY(checkEdge());
+    if(b->prefs.sidebar){
+        b->toggleSidebar();QTest::qWait(50);VERIFY(checkEdge());
+        b->toggleSidebar();QTest::qWait(50);VERIFY(checkEdge());
+    }
     VERIFY(b->mode()==Columns&&b->panes.size()==3);
     VERIFY(b->panes[0]->selected().count()==1 && b->panes[1]->selected().count()==1);
     VERIFY(b->panes.last()->proxy->rowCount()==13);

@@ -16,6 +16,11 @@ CONFIG = Path(os.getenv("XDG_CONFIG_HOME") or HOME / ".config")
 STATE = Path(os.getenv("XDG_STATE_HOME") or HOME / ".local/state") / "mothership-glass/settings"
 ROOTS = [DATA, *(Path(x) for x in (os.getenv("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if x.startswith("/"))]
 PLASMA = Path("plasma/desktoptheme")
+AURORAE = Path("aurorae/themes")
+DECORATION = "MothershipGlass-dark"
+SVG_PREFIX = "__aurorae__svg__"
+NIGHT_DECORATION = "MothershipGlassNight"
+DARK_DECORATIONS = {SVG_PREFIX + name for name in (DECORATION, NIGHT_DECORATION + "A", NIGHT_DECORATION + "B")}
 STAMP = ".mothership-settings.json"
 
 
@@ -78,6 +83,57 @@ def build_kvantum(options, current):
         shutil.copyfile(source.with_suffix(".svg"), target / (name + ".svg"))
     publish(CONFIG / "Kvantum" / name, values, render)
     return name
+
+
+def match_titlebar(svg, toolbar, transparency):
+    """Sample the top of the toolbar over the window using Qt's own alpha rounding."""
+    from PyQt6.QtCore import QRectF
+    from PyQt6.QtGui import QImage, QPainter
+    from PyQt6.QtSvg import QSvgRenderer
+
+    style = QSvgRenderer(str(toolbar))
+    if not style.isValid():
+        raise RuntimeError("Could not load the Mothership toolbar.")
+    for state, suffix in [("active", ""), ("inactive", "-inactive")]:
+        sample = QImage(2, 256, QImage.Format.Format_ARGB32_Premultiplied)
+        sample.fill(0)
+        painter = QPainter(sample)
+        painter.setOpacity(1 - transparency / 100)
+        style.render(painter, "window-normal" + suffix, QRectF(sample.rect()))
+        painter.setOpacity(1)
+        style.render(painter, "toolbar-normal" + suffix, QRectF(sample.rect()))
+        painter.end()
+        edge = sample.pixelColor(1, 0)
+        svg, n = re.subn(
+            rf'(<stop id="mothership-edge-{state}" [^>]*?)stop-color="[^"]+" stop-opacity="[^"]+"',
+            rf'\g<1>stop-color="{edge.name()}" stop-opacity="{edge.alphaF():.5f}"', svg)
+        if n != 1 or not edge.alpha():
+            raise RuntimeError("Unsupported Mothership title bar.")
+    return svg
+
+
+def build_decoration(current, kv, transparency):
+    """Keep the installed decoration immutable and retain the previous one for Undo."""
+    source = locate(AURORAE / DECORATION)
+    toolbar = CONFIG / "Kvantum" / kv / (kv + ".svg")
+    if not source or not (source / "decoration.svg").is_file():
+        return current
+    svg = (source / "decoration.svg").read_text()
+    if 'id="mothership-edge-active"' not in svg or 'id="mothership-toolbar-active"' not in toolbar.read_text():
+        return current  # Separately installed artwork from an older release.
+    name = NIGHT_DECORATION + ("B" if current.endswith("A") else "A")
+
+    def render(target):
+        for asset in source.glob("*.svg"):
+            if asset.name != "decoration.svg":
+                shutil.copyfile(asset, target / asset.name)
+        shutil.copyfile(source / (DECORATION + "rc"), target / (name + "rc"))
+        meta = json.loads((source / "metadata.json").read_text())
+        meta["KPlugin"].update(Id=name, Name="Mothership Glass · Night " + name[-1])
+        (target / "metadata.json").write_text(json.dumps(meta, indent=2))
+        (target / "decoration.svg").write_text(match_titlebar(svg, toolbar, transparency))
+    publish(DATA / AURORAE / name, {"windows": transparency}, render)
+    return SVG_PREFIX + name
 
 
 def artwork(source):

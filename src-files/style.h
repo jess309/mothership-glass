@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 static const char *chrome=R"QSS(
-QWidget#root { background:rgba(23,28,37,197); }
-#rail { background:qlineargradient(x1:0,y1:0,x2:0.5,y2:1,stop:0 rgba(123,162,225,40),stop:1 rgba(83,98,154,20)); border-right:1px solid rgba(202,218,246,34); }
-#bar { background:qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 rgba(165,184,220,25),stop:1 rgba(110,131,168,14)); border-top:1px solid rgba(209,228,255,25); }
+QWidget#root, #bar, #rail { background:transparent; }
+#rail { border-right:1px solid transparent; }
 #foot { background:rgba(90,115,153,17); }
 #contentPane,#previewPane { background:rgba(15,19,26,53); }
 #rule,QSplitter::handle { background:rgba(175,199,236,40); border:none; }
-QSplitter::handle:hover { background:#4d9cff; }
+QSplitter#frame::handle { background:transparent; }
+QSplitter::handle:hover, QSplitter#frame::handle:hover { background:#4d9cff; }
 QLabel,QToolButton,QListView,QTreeView,QPlainTextEdit,QLineEdit {color:#eef4ff;}
 QLabel#caption {font-size:17px; font-weight:650; padding-left:5px;}
 QLabel#previewName {font-size:16px; font-weight:600;}
@@ -49,3 +49,37 @@ QSlider::groove:horizontal {height:4px;border-radius:2px;background:rgba(185,203
 QSlider::sub-page:horizontal {border-radius:2px;background:#4998f8;}
 QSlider::handle:horizontal {margin:-5px 0;width:14px;border-radius:7px;background:#f3f7ff;}
 )QSS";
+
+// Aurorae extends the bottom of its title bar with these center tiles.
+// Read the selected variant to match its opacity and both focus states.
+struct WindowEdge {
+    QColor active{30,43,62,202},inactive{27,39,56,202};
+    static WindowEdge current(){
+        WindowEdge edge;
+        using Paths=QStandardPaths;
+        const auto file=Paths::locate(Paths::GenericConfigLocation,"kwinrc");
+        if(file.isEmpty())return edge;
+        QSettings kwin(file,QSettings::IniFormat);
+        kwin.beginGroup("org.kde.kdecoration2");
+        const QString prefix="__aurorae__svg__";
+        const auto name=kwin.value("theme").toString();
+        if(kwin.value("library")!="org.kde.kwin.aurorae.v2" || !name.startsWith(prefix))return edge;
+        const auto theme=name.mid(prefix.size());
+        if(theme!="MothershipGlass-dark" && theme!="MothershipGlassNightA" && theme!="MothershipGlassNightB")return edge;
+        const auto path=Paths::locate(Paths::GenericDataLocation,"aurorae/themes/"+theme+"/decoration.svg");
+        if(path.isEmpty())return edge;
+        QSvgRenderer svg(path);
+        auto sample=[&](QString tile,QColor &color){
+            if(!svg.elementExists(tile))return;
+            QImage pixel(1,1,QImage::Format_ARGB32_Premultiplied);
+            pixel.fill(Qt::transparent);
+            QPainter painter(&pixel);
+            svg.render(&painter,tile,QRectF(pixel.rect()));
+            painter.end();
+            if(pixel.pixelColor(0,0).alpha())color=pixel.pixelColor(0,0);
+        };
+        sample("decoration-center",edge.active);
+        sample("decoration-inactive-center",edge.inactive);
+        return edge;
+    }
+};

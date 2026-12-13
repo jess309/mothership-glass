@@ -55,6 +55,73 @@ class Settings(unittest.TestCase):
         self.assertIn("reduce_window_opacity=22",text)
         self.assertIn("reduce_menu_opacity=32",text)
 
+    def test_titlebar_meets_toolbar_at_common_scales(self):
+        from PyQt6.QtCore import QRectF
+        from PyQt6.QtGui import QImage, QPainter
+        from PyQt6.QtSvg import QSvgRenderer
+
+        def render(svg, part, width, height, window=None):
+            image = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
+            image.fill(0)
+            painter = QPainter(image)
+            if window:
+                painter.setOpacity(1 - transparency / 100)
+                svg.render(painter, window, QRectF(image.rect()))
+                painter.setOpacity(1)
+            svg.render(painter, part, QRectF(image.rect()))
+            painter.end()
+            return image
+
+        stock = SHARE / themes.AURORAE / themes.DECORATION
+        for transparency in (0, 38, 60):
+            kv = themes.build_kvantum(backend.DEFAULTS | {"windows": transparency}, "")
+            style = QSvgRenderer(str(themes.CONFIG / "Kvantum" / kv / (kv + ".svg")))
+            folder = stock
+            if transparency != backend.DEFAULTS["windows"]:
+                name = themes.build_decoration(themes.SVG_PREFIX + themes.DECORATION, kv, transparency)
+                folder = themes.DATA / themes.AURORAE / name.removeprefix(themes.SVG_PREFIX)
+                self.assertTrue((folder / (folder.name + "rc")).is_file())
+            title = QSvgRenderer(str(folder / "decoration.svg"))
+            for suffix in ("", "-inactive"):
+                for scale in (1, 1.15, 1.25, 1.5, 1.75, 2):
+                    with self.subTest(transparency=transparency, state=suffix, scale=scale):
+                        prefix = "decoration" + suffix + "-"
+                        top = render(title, prefix + "top", round(145*scale), round(51*scale))
+                        end = top.pixelColor(top.width()//2, top.height()-1).getRgb()
+                        self.assertGreater(end[3], 0)
+                        self.assertNotEqual(top.pixelColor(5, round(25*scale)).getRgb(), end)
+                        pixels = [render(title, prefix+"center", 20, 20).pixelColor(10, 10)]
+                        for side, x in (("topleft", 60), ("topright", 10)):
+                            cap = render(title, prefix+side, round(70*scale), top.height())
+                            pixels.append(cap.pixelColor(round(x*scale), cap.height()-1))
+                        maximized = render(title, "decoration-maximized"+suffix+"-center",
+                                           round(32*scale), round(64*scale))
+                        pixels.append(maximized.pixelColor(6, round(32*scale)))
+                        for part in ("", "-left", "-right"):
+                            bar = render(style, "toolbar-normal"+suffix+part, round(32*scale),
+                                         round(42*scale), "window-normal"+suffix)
+                            pixels.append(bar.pixelColor(bar.width()//2, 0))
+                        for pixel in pixels:
+                            self.assertLessEqual(max(abs(a-b) for a,b in zip(pixel.getRgb(), end)), 2)
+
+    def test_decoration_tracks_transparency_and_undo_only_for_mothership(self):
+        raw = self.profile["raw"]
+        raw["decorationLibrary"] = "org.kde.kwin.aurorae.v2"
+        for previous in (themes.DECORATION, "MothershipGlassNightA", "Unrelated"):
+            raw["decoration"] = themes.SVG_PREFIX + previous
+            with patch.object(backend, "current", return_value=self.profile), \
+                 patch.object(backend, "apply_snapshot") as apply:
+                backend.save(self.profile, {"windows": 60})
+                changed = apply.call_args.args[0]["raw"]
+                backend.restore()
+                undone = apply.call_args.args[0]["raw"]
+                if previous == "Unrelated":
+                    self.assertNotIn("decoration", changed)
+                    self.assertNotIn("decoration", undone)
+                else:
+                    self.assertNotEqual(changed["decoration"], raw["decoration"])
+                    self.assertEqual(undone["decoration"], raw["decoration"])
+
     def test_shelf_variants_and_default(self):
         base = SHARE / themes.PLASMA / "MothershipGlass"
         original = (base / "widgets/panel-background.svg").read_bytes()
