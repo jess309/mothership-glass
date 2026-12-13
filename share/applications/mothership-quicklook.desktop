@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Quick Look
+Comment=Preview local files from Dolphin
+Icon=document-preview
+Exec=/usr/bin/mothership-quicklook %F
+NoDisplay=true
+Terminal=false
+StartupNotify=true
+Categories=Graphics;Viewer;

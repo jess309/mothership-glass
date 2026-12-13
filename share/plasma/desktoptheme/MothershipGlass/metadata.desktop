@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Mothership Glass
+Comment=Translucent midnight panels with a silver-blue bevel and lilac glints
+
+X-KDE-PluginInfo-Author=Vinceliuice
+X-KDE-PluginInfo-Category=
+X-KDE-PluginInfo-Depends=
+X-KDE-PluginInfo-EnabledByDefault=true
+X-KDE-PluginInfo-License=GPL3.0
+X-KDE-PluginInfo-Name=MothershipGlass
+X-KDE-PluginInfo-Version=1.0.0
+X-KDE-PluginInfo-Website=https://github.com/jess309/mothership-glass
+X-Plasma-API=5.0

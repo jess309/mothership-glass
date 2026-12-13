@@ -1,3 +1,101 @@
 # Mothership Glass
 
-Liquid glass for KDE Plasma 6.
+A dark theme for KDE Plasma 6. The top menu bar lets the wallpaper show through. Drop-down menus keep a denser tint for legibility, while the floating dock picks up the colors beneath it. Pair it with standard KDE Blur or the optional [Glass KWin effect](https://github.com/4v3ngR/kwin-effects-glass) for refraction.
+
+![Theme preview with the transparent menu bar, menu and glass dock](docs/preview.png)
+
+*Preview rendered from the theme's Plasma frames. The live refraction depends on your compositor.*
+
+The package also includes [optional gestures, window placement, a panel layout and Spacebar file previews](#optional-desktop-features). The appearance and desktop integrations can be used independently.
+
+## Arch Linux · x86_64
+
+Download the `.pkg.tar.zst` file and `SHA256SUMS` from the [latest release](https://github.com/jess309/mothership-glass/releases/latest) into the same directory. Check the SHA-256 digest and install with Pacman.
+
+```sh
+sha256sum --check SHA256SUMS
+sudo pacman -U ./mothership-glass-1.0.0-1-x86_64.pkg.tar.zst
+```
+
+Alternatively, with Git and base-devel installed, review the [PKGBUILD](PKGBUILD) and build directly from the checkout as a regular user.
+
+```sh
+git clone --branch v1.0.0 --depth 1 https://github.com/jess309/mothership-glass.git
+cd mothership-glass
+makepkg -si
+```
+
+Installation adds theme files, disabled KWin scripts, a Quick Look service menu in Dolphin and the commands below. It does not enable gestures, change device permissions or rearrange panels.
+
+## Apply the theme
+
+Run the command you want from a terminal inside your Plasma session. The first change saves the current style names and the effect settings it manages. Save any custom edits to your color scheme under a name in System Settings before applying.
+
+| Command | Result |
+| --- | --- |
+| `mothership-glass apply` | Apply the dark Plasma style, palette, Kvantum style and Aurorae decoration with KDE Blur. |
+| `mothership-glass glass` | Apply the theme and refraction preset. Fall back to KDE Blur if the effect cannot load. |
+| `mothership-glass blur` | Switch to KDE Blur without changing the theme. |
+| `mothership-glass status` | Show the current style, active effects and backup status. |
+| `mothership-glass restore` | Restore the previous named styles and managed effect settings. |
+
+Reopen running apps to pick up the Qt style. For a **clear menu bar**, enter panel edit mode and add **Mothership Clear Menu Bar** once to the top panel. Skip this step if you used the included panel layout to create your top bar. The widget takes no space. Its background rule applies only to the top edge while the Mothership Glass Plasma style is selected. The dock, popups and individual window title bars retain their own backgrounds. The widget leaves your layout, wallpaper, shortcuts and icons alone.
+
+For the glass look, choose Translucent in panel settings. For the dock, also enable Floating. Use **System Settings → Window Decorations** to arrange window controls.
+
+## Optional desktop features
+
+Enable only the pieces you want as your desktop user. Each feature except the panel layout has a matching disable command, such as `mothership-ux swipe-off`.
+
+| Command | Behavior |
+| --- | --- |
+| `mothership-ux panels` | Add a 32-pixel global menu bar and 66-pixel floating, window-dodging dock on screen 0. Skip any edge with a panel already on it. |
+| `mothership-ux swipe` | Swipe up with three fingers to open KWin Overview, with desktops above the spread-out windows. Enable the Overview effect in System Settings first. |
+| `mothership-ux pinch` | Pinch inward with five fingers to toggle the full-screen Application Dashboard. See the hardware setup below. |
+| `mothership-ux height` | Center new, resizable windows and cap their initial height at 80% of the usable screen. You can resize them afterward. This can restore a window that would normally open maximized. |
+| `mothership-ux dolphin` | Bind Space to Quick Look and Shift+Space to selection mode in Dolphin's default shortcut scheme. Close Dolphin windows first. |
+| `mothership-ux desktop` | Bind Space to Quick Look for selected local files in Plasma Desktop Folder View. Log out and back in after changing this option. |
+
+The optional panel layout uses the Plasma application launcher, Global Menu, a spacer, a clock, the system tray and the clear-bar widget. The dock uses Icons-only Task Manager and Application Dashboard. On a desktop with an existing bottom panel, configure that panel manually or add an **Application Dashboard** widget to it. You can remove new panels in Plasma Edit Mode. No personal launchers, account settings, wallpapers or shortcuts are imported.
+
+### File previews
+
+Select a local file and press **Space**. Press **Space** again or **Esc** to close, or use **←** and **→** to browse a selection or nearby files. Preview images, PDFs, plain text, audio, video, directories and archive listings. Several Office and OpenDocument formats show extracted text rather than full document layout. Installed Qt codecs determine media support. The viewer also runs directly as `mothership-quicklook path/to/file`.
+
+Dolphin uses a KIO service menu. The Desktop feature needs `plasma-desktop`, `plasma5support` and `python-pyqt6`. It generates a per-user override of the installed Folder View, checks for existing customizations and leaves the system files alone. It only binds Space when a selection has focus outside the rename editor and quick search. Run `mothership-ux desktop-off` before a Plasma upgrade, then enable it again if the new version is compatible. Existing third-party Folder View overrides must be managed separately.
+
+### Five-finger trackpad setup
+
+This opt-in helper targets the Apple Magic Trackpad 2 model with vendor and product IDs `05ac:0265`. These two IDs identify a hardware model. No serial number or Bluetooth address is used. The three-finger swipe uses KWin directly and requires no input-device permissions.
+
+The helper reads multitouch events on the matching device without grabbing it. It runs as your user, verifies the device after opening it, and calls the local Plasma session over D-Bus. It does not record touches. It needs the Application Dashboard widget on a panel and read access to the trackpad. If the device is already readable, run `mothership-ux pinch` directly.
+
+Otherwise, install `acl`, generate the rule as your desktop user and inspect it before installing it. It grants that Linux account read access to every matching trackpad even when the session is inactive. Use this only on a machine where that is appropriate. No membership in the input group is needed.
+
+```sh
+mothership-ux trackpad-rule > 71-mothership-trackpad.rules
+cat 71-mothership-trackpad.rules
+sudo cp --no-clobber 71-mothership-trackpad.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules
+```
+
+Reconnect the trackpad and run `mothership-ux pinch`. The user service starts now and at login. Use `systemctl --user status mothership-pinch.service` to check it. To undo, run `mothership-ux pinch-off`. If you installed the rule above, remove only that rule, reload udev rules and reconnect the trackpad to clear the device permission.
+
+## Refraction and compatibility
+
+The optional native plugin is distributed separately as [kwin-effects-glass-git](https://aur.archlinux.org/packages/kwin-effects-glass-git). Review its recipe and build it against the installed KWin version. Avoid installing multiple packages providing the same plugin. The theme was tested with Plasma 6.8.4 on Wayland. Apps that paint their own opaque surfaces may stay opaque.
+
+Glass mode adds a per-user check at login. If the effect is unavailable after Plasma starts, the check switches to KDE Blur. It cannot recover a compositor crash before login. After a KWin upgrade, rebuild the plugin before enabling Glass again. To disable it from a text console, run as your desktop user before logging back in.
+
+```sh
+kwriteconfig6 --file kwinrc --group Plugins --key glassEnabled false
+kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
+```
+
+## Other distributions and removal
+
+The files in [share](share) follow the standard data directories for Plasma, Aurorae and Kvantum. For a manual install, copy the theme folders into the corresponding user data directories and select each component via System Settings and Kvantum Manager. The command-line controller requires Python 3, Qt 6 D-Bus tools, KConfig and the Plasma apply tools.
+
+Before uninstalling, disable any integrations you enabled with the corresponding `-off` commands. Remove the optional trackpad rule if you installed it. Then run `mothership-glass restore` and remove the clear menu bar widget if you added it. On Arch, run `sudo pacman -R mothership-glass`.
+
+See [contributing](CONTRIBUTING.md) for the tests and [credits](CREDITS.md) for the artwork and license. Licensed under [GPL-3.0-only](LICENSE).

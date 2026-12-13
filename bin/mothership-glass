@@ -1,0 +1,209 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Select Mothership Glass components in the current user's Plasma session."""
+import argparse
+import configparser
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+PRESET = ROOT / 'share/mothership-glass/glass.ini'
+CONFIG = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config')
+STATE = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state') / 'mothership-glass'
+BACKUP = STATE / 'previous.json'
+GUARD = CONFIG / 'autostart/mothership-glass-check.desktop'
+EFFECTS = 'org.kde.kwin.Effects'
+DECOR = 'org.kde.kdecoration2'
+KV = 'Kvantum/kvantum.kvconfig'
+STYLE = [('kdeglobals', 'KDE', 'widgetStyle', 'kvantum-dark'),
+         (KV, 'General', 'theme', 'MothershipGlassDark'),
+         ('kwinrc', DECOR, 'library', 'org.kde.kwin.aurorae.v2'),
+         ('kwinrc', DECOR, 'theme', '__aurorae__svg__MothershipGlass-dark')]
+
+
+def run(*args):
+    p = subprocess.run(args, text=True, capture_output=True, timeout=20)
+    if p.returncode:
+        raise RuntimeError(p.stderr.strip() or p.stdout.strip() or f'{args[0]} failed')
+    return p.stdout.strip()
+
+
+def read(file, group, key):
+    value = run('kreadconfig6', '--file', str(CONFIG / file), '--group', group,
+                '--key', key, '--default', '__MISSING__')
+    return None if value == '__MISSING__' else value
+
+
+def write(file, group, key, value):
+    run('kwriteconfig6', '--file', str(CONFIG / file), '--group', group,
+        '--key', key, '--delete' if value is None else value)
+
+
+def preset():
+    ini = configparser.ConfigParser(interpolation=None)
+    ini.optionxform = str
+    with PRESET.open() as f:
+        ini.read_file(f)
+    return [('kwinrc', 'Effect-blurplus', k, v) for k, v in ini['Effect-blurplus'].items()]
+
+
+def bus(path, *args):
+    return run('qdbus6', 'org.kde.KWin', path, *args)
+
+
+def effect(method, name):
+    return bus('/Effects', EFFECTS + '.' + method, name) == 'true'
+
+
+def loaded(name):
+    return effect('isEffectLoaded', name)
+
+
+def active():
+    return bus('/Effects', 'org.freedesktop.DBus.Properties.Get',
+               EFFECTS, 'activeEffects').splitlines()
+
+
+def swap(name):
+    other = 'blur' if name == 'glass' else 'glass'
+    if not effect('isEffectSupported', name):
+        raise RuntimeError(f'KWin does not support {name} in this session')
+    if loaded(other):
+        effect('unloadEffect', other)
+    if not loaded(name):
+        effect('loadEffect', name)
+    if name == 'glass' and loaded(name):
+        effect('reconfigureEffect', name)
+    for _ in range(15):
+        if name in active() and not loaded(other):
+            write('kwinrc', 'Plugins', name + 'Enabled', 'true')
+            write('kwinrc', 'Plugins', other + 'Enabled', 'false')
+            bus('/KWin', 'reconfigure')
+            time.sleep(.4)
+            if loaded(name) and not loaded(other):
+                return
+            break
+        time.sleep(.15)
+    raise RuntimeError(f'KWin could not activate {name}')
+
+
+def login_check(enable):
+    if not enable:
+        if GUARD.exists() and 'X-Mothership-Guard=true' in GUARD.read_text():
+            GUARD.unlink()
+        return
+    if GUARD.exists() and 'X-Mothership-Guard=true' not in GUARD.read_text():
+        raise RuntimeError(f'Refusing to replace {GUARD}')
+    GUARD.parent.mkdir(exist_ok=True, parents=True)
+    GUARD.write_text('[Desktop Entry]\nType=Application\nName=Mothership Glass check\n'
+                     'OnlyShowIn=KDE;\nExec=mothership-glass guard\n'
+                     'TryExec=mothership-glass\nX-Mothership-Guard=true\n')
+
+
+def select(glass):
+    if glass:
+        try:
+            login_check(True)
+            swap('glass')
+            print('Glass refraction is active.')
+            return
+        except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
+            print(f'{exc}. Falling back to KDE Blur.', file=sys.stderr)
+    swap('blur')
+    login_check(False)
+    print('KDE Blur is active.')
+
+
+def guard():
+    if read('kwinrc', 'Plugins', 'glassEnabled') != 'true':
+        return
+    for _ in range(12):
+        time.sleep(1)
+        try:
+            if loaded('glass') and not loaded('blur'):
+                if 'glass' in active() or run('qdbus6', 'org.freedesktop.ScreenSaver',
+                        '/ScreenSaver', 'org.freedesktop.ScreenSaver.GetActive') == 'true':
+                    return
+        except (RuntimeError, subprocess.TimeoutExpired):
+            continue
+    if read('kwinrc', 'Plugins', 'glassEnabled') == 'true':
+        select(False)
+
+
+def remember():
+    if BACKUP.exists():
+        return
+    pairs = [(*row[:3], read(*row[:3])) for row in STYLE + preset()]
+    for name in ('glassEnabled', 'blurEnabled'):
+        pairs.append(('kwinrc', 'Plugins', name, read('kwinrc', 'Plugins', name)))
+    snapshot = dict(style=read('plasmarc', 'Theme', 'name') or 'default',
+                    colors=read('kdeglobals', 'General', 'ColorScheme') or 'BreezeLight',
+                    settings=pairs, blur=loaded('blur'), glass=loaded('glass'))
+    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with BACKUP.open('x') as out:
+        json.dump(snapshot, out, indent=2)
+
+
+def style(shell, colors):
+    run('plasma-apply-colorscheme', colors)
+    run('plasma-apply-desktoptheme', shell)
+    bus('/KWin', 'reconfigure')
+    time.sleep(.5)
+
+
+def restore():
+    if not BACKUP.is_file():
+        raise RuntimeError('No saved Mothership Glass settings')
+    data = json.loads(BACKUP.read_text())
+    login_check(False)
+    for row in data['settings']:
+        write(*row)
+    style(data['style'], data['colors'])
+    for name in ('glass', 'blur'):
+        if loaded(name) and not data[name]:
+            effect('unloadEffect', name)
+    for name in ('glass', 'blur'):
+        if data[name] and not loaded(name):
+            if not effect('loadEffect', name):
+                raise RuntimeError('Could not reload the previous ' + name + ' effect')
+        if data[name]:
+            effect('reconfigureEffect', name)
+    BACKUP.unlink()
+    print('Previous named styles and effect settings restored.')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=('apply', 'glass', 'blur', 'restore', 'status', 'guard'))
+    args = parser.parse_args()
+    if os.geteuid() == 0:
+        parser.error('Run as the desktop user.')
+    if args.action == 'guard':
+        guard()
+        return
+    if args.action == 'status':
+        print('Plasma style:', read('plasmarc', 'Theme', 'name') or 'default')
+        print('Active effects:', ', '.join(active()))
+        print('Saved settings:', BACKUP.exists())
+        return
+    if args.action == 'restore':
+        restore()
+        return
+    remember()
+    if args.action in ('apply', 'glass'):
+        for row in STYLE + (preset() if args.action == 'glass' else []):
+            write(*row)
+        style('MothershipGlass', 'MothershipGlassDark')
+    select(args.action == 'glass')
+    print('Reopen running applications to refresh their style.')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, RuntimeError, subprocess.TimeoutExpired, ValueError) as exc:
+        sys.exit(str(exc))

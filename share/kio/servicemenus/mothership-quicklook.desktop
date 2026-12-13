@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Service
+MimeType=all/all;
+X-KDE-Protocol=file
+Actions=mothershipQuickLook;
+X-KDE-Priority=TopLevel
+
+[Desktop Action mothershipQuickLook]
+Name=Quick Look
+Icon=document-preview
+Exec=/usr/bin/mothership-quicklook %F

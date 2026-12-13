@@ -1,0 +1,23 @@
+{
+    "KPackageStructure": "aurorae",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Vince Liuice"
+            }
+        ],
+        "Category": "Plasma 6 Window Decorations",
+        "ServiceTypes": [
+            "aurorae"
+        ],
+        "EnabledByDefault": true,
+        "Name": "Mothership Glass",
+        "Description": "Glass title bars and classic left-side window buttons",
+        "Id": "MothershipGlass-dark",
+        "License": "GPL-3.0",
+        "Version": "1.0.0",
+        "X-KDE-PluginInfo-blur": true,
+        "X-KPackage-Dependencies": [],
+        "Website": "https://github.com/jess309/mothership-glass"
+    }
+}

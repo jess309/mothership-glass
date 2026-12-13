@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Add only the missing edges on the primary screen, never replace an existing panel.
+(function () {
+    const existing = panels().filter(p => p.screen === 0);
+    const created = [];
+    function create(edge, height, widgets) {
+        if (existing.some(p => p.location === edge)) {
+            print("Kept the existing " + edge + " panel. ");
+            return;
+        }
+        const p = new Panel();
+        created.push(p);
+        p.screen = 0;
+        p.location = edge;
+        p.height = height;
+        p.alignment = "center";
+        p.opacity = "translucent";
+        p.floating = edge === "bottom";
+        p.lengthMode = p.floating ? "fit" : "fill";
+        p.hiding = p.floating ? "dodgewindows" : "none";
+        widgets.forEach(id => {
+            const item = p.addWidget(id);
+            if (!item || item.type !== id) throw new Error("Missing widget " + id);
+        });
+        print("Added a " + edge + " panel. ");
+    }
+    try {
+        create("top", 32, ["org.kde.plasma.kickoff", "org.kde.plasma.appmenu",
+            "org.kde.plasma.panelspacer", "org.kde.plasma.digitalclock",
+            "org.kde.plasma.systemtray", "local.mothership.clearbar"]);
+        create("bottom", 66, ["org.kde.plasma.icontasks", "org.kde.plasma.kickerdash"]);
+    } catch (e) {
+        for (const panel of created) panel.remove();
+        throw e;
+    }
+})();

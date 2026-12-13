@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="22"
+   height="22"
+   version="1.1"
+   id="svg12"
+   inkscape:version="1.2.2 (b0a8486541, 2022-12-01)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview14"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     showgrid="true"
+     inkscape:zoom="10.727273"
+     inkscape:cx="22.139831"
+     inkscape:cy="16.826271"
+     inkscape:window-width="1920"
+     inkscape:window-height="1009"
+     inkscape:window-x="0"
+     inkscape:window-y="35"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg12">
+    <inkscape:grid
+       type="xygrid"
+       id="grid213"
+       spacingy="0.5"
+       spacingx="0.5"
+       color="#3c00e5"
+       opacity="0.14901961" />
+  </sodipodi:namedview>
+  <defs
+     id="defs3">
+    <style
+       id="current-color-scheme"
+       type="text/css">.ColorScheme-Text { color:#363636; } .ColorScheme-Highlight { color:#4285f4; }</style>
+  </defs>
+  <g
+     id="22-22-yakuake">
+    <path
+       id="rect267"
+       d="M 7 3 C 4.7840022 3 3 4.7840022 3 7 L 3 15 C 3 17.215998 4.7840022 19 7 19 L 15 19 C 17.215998 19 19 17.215998 19 15 L 19 7 C 19 4.7840022 17.215998 3 15 3 L 7 3 z M 6.9375 4.5 L 15.0625 4.5 C 16.412874 4.5 17.5 5.5871264 17.5 6.9375 L 17.5 15.0625 C 17.5 16.412874 16.412874 17.5 15.0625 17.5 L 6.9375 17.5 C 5.5871264 17.5 4.5 16.412874 4.5 15.0625 L 4.5 6.9375 C 4.5 5.5871264 5.5871264 4.5 6.9375 4.5 z "
+       class="ColorScheme-Text"
+       fill="currentColor" />
+    <path
+       class="ColorScheme-Text"
+       d="m 6.9648,7.4648 -0.70703,0.70703 2.8281,2.8281 -2.8281,2.8281 L 6.9648,14.53506 10.5,10.99986 6.9648,7.46466 Z M 10.5,14 v 1 H 15 v -1 z"
+       fill="currentColor"
+       id="path7" />
+    <rect
+       width="22"
+       height="22"
+       fill="none"
+       id="rect9" />
+  </g>
+  <g
+     id="yakuake">
+    <rect
+       width="32"
+       height="32"
+       fill="none"
+       id="rect1143"
+       x="25"
+       y="0"
+       style="stroke-width:1.45455" />
+    <path
+       id="rect1164"
+       d="M 35.5,6 C 33.007004,6 31,8.007005 31,10.5 v 11 c 0,2.492996 2.007004,4.5 4.5,4.5 h 11 c 2.492996,0 4.5,-2.007004 4.5,-4.5 v -11 C 51,8.007005 48.992996,6 46.5,6 Z m 0,1.5 h 11 c 1.661996,0 3,1.3380034 3,3 v 11 c 0,1.661996 -1.338004,3 -3,3 h -11 c -1.661996,0 -3,-1.338004 -3,-3 v -11 c 0,-1.6619966 1.338004,-3 3,-3 z m 0.613281,4.080078 c -0.127809,0 -0.255581,0.04855 -0.353515,0.146484 l -0.353516,0.353516 c -0.195869,0.195868 -0.195869,0.511164 0,0.707031 L 38.617188,16 35.40625,19.212891 c -0.195869,0.195867 -0.195869,0.511163 0,0.707031 l 0.353516,0.353516 c 0.195867,0.195867 0.511162,0.195867 0.707031,0 l 3.888672,-3.888672 C 40.461246,16.27899 40.50847,16.137837 40.5,16 40.5085,15.862163 40.46125,15.72101 40.355469,15.615234 l -3.888672,-3.888672 c -0.09793,-0.09793 -0.225706,-0.146484 -0.353516,-0.146484 z M 41,19.5 c -0.277,0 -0.5,0.223 -0.5,0.5 v 0.5 c 0,0.277 0.223,0.5 0.5,0.5 h 4.5 C 45.777,21 46,20.777 46,20.5 V 20 c 0,-0.277 -0.223,-0.5 -0.5,-0.5 z"
+       fill="currentColor"
+       class="ColorScheme-Text" />
+  </g>
+</svg>

@@ -1,0 +1,22 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "local.mothership.clearbar",
+        "Name": "Mothership Clear Menu Bar",
+        "Description": "Let the wallpaper show through the top menu bar while Mothership Glass is active. Popups keep their own background.",
+        "Icon": "preferences-desktop-theme",
+        "Category": "Utilities",
+        "Authors": [
+            {
+                "Name": "Mothership"
+            }
+        ],
+        "Version": "1.0.0",
+        "License": "GPL-3.0",
+        "Website": "https://github.com/jess309/mothership-glass"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-FormFactors": [
+        "horizontal"
+    ]
+}

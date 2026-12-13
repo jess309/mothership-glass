@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "mothership-trackpad",
+        "Name": "Mothership Trackpad",
+        "Description": "Swipe up with three fingers for KDE Overview.",
+        "Version": "1.2",
+        "License": "GPL-3.0",
+        "EnabledByDefault": false
+    },
+    "X-Plasma-API": "declarativescript"
+}

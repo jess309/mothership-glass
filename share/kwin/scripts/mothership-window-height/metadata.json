@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "mothership-window-height",
+        "Name": "Mothership Window Height",
+        "Description": "Center new app windows and limit their opening height to 80% of the usable screen. Resize freely afterward.",
+        "Icon": "preferences-system-windows",
+        "Version": "1.0.0",
+        "License": "GPL-3.0",
+        "EnabledByDefault": false
+    },
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

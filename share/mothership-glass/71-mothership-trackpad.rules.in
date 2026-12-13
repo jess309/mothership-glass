@@ -1,0 +1,2 @@
+# Read-only, for the selected account and this Magic Trackpad model only.
+ACTION=="add|change", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHPAD}=="1", ATTRS{id/vendor}=="05ac", ATTRS{id/product}=="0265", ATTRS{name}=="*Magic Trackpad*", RUN+="/usr/bin/setfacl -m u:@UID@:r-- $env{DEVNAME}"

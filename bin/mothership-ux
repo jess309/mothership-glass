@@ -1,0 +1,180 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Optional, per-user desktop integrations for Mothership Glass."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+from xml.dom import minidom
+
+ASSETS = Path(__file__).resolve().parents[1] / 'share/mothership-glass'
+DATA = Path(os.environ.get('XDG_DATA_HOME') or Path.home()/'.local/share')
+STATE = Path(os.environ.get('XDG_STATE_HOME') or Path.home()/'.local/state')/'mothership-glass'
+STOCK = Path('/usr/share/plasma/plasmoids')
+FOLDER = 'org.kde.plasma.folder'
+ACTION = 'servicemenu_mothership-quicklook.desktop::mothershipQuickLook'
+BINDINGS = {ACTION: 'Space', 'toggle_selection_mode': 'Shift+Space'}
+
+
+def atomic_write(path, data):
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        tmp.write(data)
+    os.replace(tmp.name, path)
+
+
+def dolphin(off):
+    path = DATA/'kxmlgui5/dolphin/dolphinui.rc'
+    state = STATE/'dolphin-keys.json'
+    if path.is_symlink():
+        raise RuntimeError('Existing Dolphin config is a symlink. Use Configure Keyboard Shortcuts.')
+    if off and not state.exists():
+        return
+    if not off and state.exists():
+        print('A shortcut backup already exists. Use dolphin-off before applying again.')
+        return
+    xml = path.read_bytes() if path.is_file() else b'<gui name="dolphin" version="1"/>'
+    if b'<!ENTITY' in xml:
+        raise RuntimeError('Unsupported Dolphin configuration')
+    doc = minidom.parseString(xml)
+    gui = doc.documentElement
+    if gui.tagName != 'gui' or gui.getAttribute('name') != 'dolphin':
+        raise RuntimeError('Unexpected Dolphin configuration')
+    group = next((g for g in gui.getElementsByTagName('ActionProperties')
+                  if g.getAttribute('scheme') in ('Default','')), None)
+    if group is None:
+        group = doc.createElement('ActionProperties')
+        group.setAttribute('scheme','Default')
+        gui.appendChild(group)
+    actions = {a.getAttribute('name'):a for a in group.getElementsByTagName('Action')}
+    if off:
+        saved = json.loads(state.read_text())
+        for name, previous in saved.items():
+            a = actions.get(name)
+            if a is None or a.getAttribute('shortcut') != BINDINGS[name]:
+                continue  # Keep any intentional later remapping.
+            if previous is None:
+                a.removeAttribute('shortcut')
+                if len(a.attributes) == 1:
+                    group.removeChild(a)
+            else:
+                a.setAttribute('shortcut', previous)
+    else:
+        for name, a in actions.items():
+            keys = a.getAttribute('shortcut').lower().split(';')
+            if name not in BINDINGS and any(k.strip() in ('space','shift+space') for k in keys):
+                raise RuntimeError('Space or Shift+Space is in use by ' + name)
+        saved = {}
+        for name, shortcut in BINDINGS.items():
+            a = actions.get(name)
+            if a is None:
+                a = doc.createElement('Action')
+                a.setAttribute('name', name)
+                group.appendChild(a)
+            saved[name] = a.getAttribute('shortcut') if a.hasAttribute('shortcut') else None
+            a.setAttribute('shortcut', shortcut)
+        atomic_write(state, json.dumps(saved).encode())
+    atomic_write(path, doc.toxml(encoding='UTF-8'))
+    if off:
+        state.unlink()
+    print('Reopen Dolphin to refresh its shortcuts.')
+
+
+def manifest(path):
+    return {str(p.relative_to(path)): 'link:'+os.readlink(p) if p.is_symlink()
+            else ('dir' if p.is_dir() else hashlib.sha256(p.read_bytes()).hexdigest())
+            for p in path.rglob('*')}
+
+
+def desktop(off):
+    dest = DATA/'plasma/plasmoids'/FOLDER
+    state = STATE/'folder-view.json'
+    if dest.is_symlink():
+        raise RuntimeError('Refusing to change a linked Folder View')
+    if off:
+        if not state.is_file():
+            return
+        if dest.exists():
+            if json.loads(state.read_text()) != manifest(dest):
+                raise RuntimeError('The Folder View override changed. Review it manually before removal.')
+            shutil.rmtree(dest)
+        state.unlink()
+    else:
+        if dest.exists() or state.exists():
+            raise RuntimeError('Folder View already overridden. Existing files were left intact.')
+        ui = STOCK/'org.kde.desktopcontainment/contents/ui'
+        s = (ui/'main.qml').read_text()
+        required = ['import QtQuick\n','    id: root\n','property bool isFolder:',
+                    'property bool isContainment:', 'id: folderViewLayer']
+        if any(s.count(key)!=1 for key in required) or 'property var iconView:' in s:
+            raise RuntimeError('Unsupported Folder View. No changes made.')
+        s = s.replace('import QtQuick\n','import QtQuick\nimport org.kde.plasma.plasma5support as Plasma5Support\n',1)
+        frag = (ASSETS/'space.qml.inc').read_text()
+        s = s.replace('    id: root\n','    id: root\n\n'+frag,1)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+            candidate = Path(tmp)/FOLDER
+            out = candidate/'contents/ui'
+            out.mkdir(parents=True)
+            shutil.copyfile(STOCK/FOLDER/'metadata.json', candidate/'metadata.json')
+            for item in ui.iterdir():
+                if item.name != 'main.qml':
+                    (out/item.name).symlink_to(item)
+            (out/'main.qml').write_text(s)
+            atomic_write(state, json.dumps(manifest(candidate)).encode())
+            candidate.rename(dest)
+    print('Log out and back in to refresh Desktop Folder View.')
+
+
+def kwin(name, off):
+    subprocess.run(['kwriteconfig6','--file','kwinrc','--group','Plugins','--key',
+                    name+'Enabled','--type','bool','false' if off else 'true'], check=True)
+    subprocess.run(['qdbus6','org.kde.KWin','/KWin','reconfigure'], check=True)
+
+
+def rule(uid):
+    if uid <= 0:
+        raise ValueError('Use the account that owns the desktop session')
+    return (ASSETS/'71-mothership-trackpad.rules.in').read_text().replace('@UID@',str(uid))
+
+
+def main():
+    options = ['dolphin','desktop','swipe','height','pinch']
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('feature', choices=options + [n+'-off' for n in options] + ['trackpad-rule', 'panels'])
+    action = p.parse_args().feature
+    if os.geteuid() == 0:
+        p.error('Run as the desktop user')
+    off = action.endswith('-off')
+    name = action.removesuffix('-off')
+    if name == 'panels':
+        subprocess.run(['qdbus6','org.kde.plasmashell','/PlasmaShell',
+                        'org.kde.PlasmaShell.evaluateScript', (ASSETS/'panels.js').read_text()],check=True)
+    elif name == 'dolphin':
+        dolphin(off)
+    elif name == 'desktop':
+        desktop(off)
+    elif name == 'trackpad-rule':
+        print(rule(os.getuid()), end='')
+    elif name == 'pinch':
+        if not off:
+            import runpy
+            mod = runpy.run_path(str(ASSETS/'pinch.py'))
+            if not any(os.access(path, os.R_OK) for path in mod['candidates']()):
+                raise RuntimeError('No readable Magic Trackpad 2. See the trackpad setup in README.md.')
+        subprocess.run(['systemctl','--user','disable' if off else 'enable','--now',
+                        'mothership-pinch.service'],check=True)
+    else:
+        kwin('mothership-trackpad' if name=='swipe' else 'mothership-window-height', off)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+        sys.exit(str(error))

@@ -1,0 +1,18 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Vince Liuice"
+            }
+        ],
+        "Category": "Plasma 6.0 theme",
+        "Description": "Translucent midnight panels with a silver-blue bevel and lilac glints",
+        "EnabledByDefault": true,
+        "Id": "MothershipGlass",
+        "License": "GPL-3.0",
+        "Name": "Mothership Glass",
+        "Version": "1.0.0",
+        "Website": "https://github.com/jess309/mothership-glass"
+    },
+    "X-Plasma-API": "5.0"
+}
