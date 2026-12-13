@@ -79,7 +79,7 @@ Open **System Settings → Colors & Themes → Mothership Glass** or search for 
 | Menu bar & clock | Change the top panel height, floating behavior, date position and seconds. |
 | Dock | Choose Liquid Glass or Snow Leopard Glass. Set transparency, dock blur, height, floating behavior, visibility, grouping, spacing, window filters and thumbnails. |
 | Stacks | Toggle the Downloads fan, desktop file grouping, native Trash and quiet hover independently. |
-| Desktop | Configure KRunner, Overview, click behavior, keyboard shortcuts, animation duration and window borders and buttons. |
+| Desktop | Configure KRunner, Overview, desktop reordering, click behavior, keyboard shortcuts, animation duration and window borders and buttons. |
 | Control Center | Keep tray icons inside the popup or show the panel tray too. Choose the column count and toggle labels, media and system tools. |
 | Screenshots | Add or remove three macOS-style Spectacle shortcuts without replacing your existing bindings. |
 | Personalize | Choose a wallpaper, installed icons and cursors, arrange workspaces and pin installed apps. |
@@ -165,7 +165,7 @@ For a centered time and date, enable **Show date** in Digital Clock settings and
 
 ## Optional desktop features
 
-Enable only the pieces you want as your desktop user. Each feature except the panel layout has a matching disable command, such as `mothership-ux swipe-off`.
+Enable only the pieces you want as your desktop user. Each command except the panel layout has a matching disable command, such as `mothership-ux swipe-off`.
 
 | Command | Behavior |
 | --- | --- |
@@ -180,6 +180,12 @@ Enable only the pieces you want as your desktop user. Each feature except the pa
 The optional top panel puts the ringed-planet application launcher and Global Menu on the left, the time and date in the center and Control Center on the right. It includes the tray host and clear-bar widget. The dock uses Icons-only Task Manager and Application Dashboard. On a desktop with an existing bottom panel, configure that panel manually or add an **Application Dashboard** widget to it. You can remove new panels in Plasma Edit Mode. No personal launchers, account settings, wallpapers or shortcuts are imported.
 
 Existing launchers keep their icon. To use the planet on an existing panel, right-click **Application Launcher**, choose **Configure Application Launcher**, click the icon and search for `mothership-menu-symbolic`. Use the icon picker’s reset action to return to the default.
+
+### Rearrange desktops in Overview
+
+Source builds on KWin 6.8 with Qt 6.12 or newer include **Mothership Overview Reorder**. In **Mothership Glass → Desktop**, check **Enable KWin Overview** and **Rearrange desktops in Overview**, then click **Apply**. Open Overview with **Meta+W** or your usual gesture. Drag a desktop thumbnail in the top strip and release it over the desired position. The other desktops slide aside. Release outside the strip to cancel.
+
+Names and windows stay with their desktop. Clicking a thumbnail still switches desktops, and clicking its name lets you rename it. Clear the reordering checkbox and click **Apply** to turn off dragging and keep the current order.
 
 ### File previews
 

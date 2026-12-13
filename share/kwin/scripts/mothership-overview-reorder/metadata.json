@@ -1,0 +1,12 @@
+{
+  "KPackageStructure": "KWin/Script",
+  "KPlugin": {
+    "Id": "mothership-overview-reorder",
+    "Name": "Mothership Overview Reorder",
+    "Description": "Drag a desktop thumbnail to another position in the Overview strip.",
+    "Version": "1.0",
+    "License": "GPL-2.0-or-later",
+    "EnabledByDefault": false
+  },
+  "X-Plasma-API": "declarativescript"
+}

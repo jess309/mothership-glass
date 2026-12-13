@@ -176,6 +176,48 @@ class Settings(unittest.TestCase):
             self.assertEqual(apply.call_args.args[0]["edits"],{"showDate":True})
             self.assertFalse(backend.UNDO.exists())
 
+    def test_overview_reorder_apply_undo_and_reload(self):
+        key = "overviewReorder"
+        self.assertFalse(backend.DEFAULTS[key])
+        self.assertNotIn(key, backend.GLASS)
+        self.assertEqual(backend.KEYS[key], ("kwinrc", "Plugins", "mothership-overview-reorderEnabled"))
+        raw = self.profile["raw"] | {key: "true"}
+        self.assertTrue(backend.desktop.values(raw)[key])
+        self.assertEqual(backend.desktop.plan({key: False}), {key: "false"})
+        with patch.object(backend, "current", return_value=self.profile), \
+             patch.object(backend, "write") as write, \
+             patch.object(backend, "run", side_effect=["", "false", "true", "", "false"]) as run:
+            backend.save(self.profile, {key: True})
+            write.assert_called_once_with(key, "true")
+            run.assert_called_with("qdbus6", "org.kde.KWin", "/Scripting", "isScriptLoaded",
+                                   "mothership-overview-reorder")
+            backend.restore()
+            write.assert_called_with(key, None)
+            self.assertEqual(write.call_count, 2)
+
+    def test_overview_reorder_needs_compatible_script(self):
+        self.assertFalse(backend.reorder_available())
+        root = self.home / "kwin/scripts" / backend.desktop.REORDER_SCRIPT
+        for name in ("metadata.json", "contents/ui/main.qml", "contents/ui/Strip.qml",
+                     "contents/ui/Reorder.qml", "contents/ui/bridge/qmldir", "contents/ui/bridge/liboverviewbridge.so"):
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        with patch.object(backend, "run", return_value="Version\nKWin version: 6.8.4\n"):
+            self.assertTrue(backend.reorder_available())
+        with patch.object(backend, "run", return_value="KWin version: 6.9.0"):
+            self.assertFalse(backend.reorder_available())
+
+    def test_overview_reorder_failed_load_restores_original_state(self):
+        with patch.object(backend, "current", return_value=self.profile), \
+             patch.object(backend, "write") as write, patch.object(backend.time, "sleep"), \
+             patch.object(backend, "run", return_value="false"):
+            with self.assertRaisesRegex(RuntimeError, "Overview reordering"):
+                backend.save(self.profile, {"overviewReorder": True})
+            write.assert_called_with("overviewReorder", None)
+            self.assertFalse(backend.PENDING.exists())
+            self.assertFalse(backend.UNDO.exists())
+
     def test_apply_failure_rolls_back(self):
         with patch.object(backend,"current",return_value=self.profile), \
              patch.object(backend,"apply_snapshot",side_effect=[RuntimeError("write failed"),None]) as apply:

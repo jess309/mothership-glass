@@ -121,6 +121,10 @@ class Settings(QMainWindow):
         self.check("freeFloating","Open KRunner in the middle of the screen")
         self.check("doubleClick","Double-click to open files and folders")
         self.check("overview","Enable KWin Overview")
+        self.check("overviewReorder","Rearrange desktops in Overview")
+        self.reorderNote = QLabel()
+        self.reorderNote.setWordWrap(True)
+        self.form.addRow(self.reorderNote)
         self.slider("animation","Animation duration","%")
         self.hint("100% is normal speed. Set 80% for faster transitions or 0% for no animation.")
         self.section("Window decorations")
@@ -355,6 +359,14 @@ class Settings(QMainWindow):
             for widget in (control.buttons() if k=="light" else [control]):
                 widget.setEnabled(enabled)
                 widget.setToolTip("Unavailable with the current desktop configuration" if k not in allowed else "")
+        reorder = self.controls["overviewReorder"][0]
+        if "overviewReorder" not in allowed:
+            self.reorderNote.setText("Requires KWin 6.8 and the Mothership Overview Reorder script with its native helper.")
+        elif not self.values["overview"]:
+            reorder.setEnabled(False)
+            self.reorderNote.setText("Enable KWin Overview to use desktop dragging.")
+        else:
+            self.reorderNote.setText("Drag a desktop thumbnail to its new position. Release outside the strip to cancel.")
         self.edits={k:v for k,v in self.values.items() if k in allowed and v!=self.start["values"][k]}
         self.apply.setEnabled(bool(self.edits) and not b.PENDING.exists())
         self.undo.setEnabled(b.PENDING.exists() or b.UNDO.exists())
@@ -400,7 +412,7 @@ class Settings(QMainWindow):
             note="Settings applied."
             if b.APPS.intersection(self.edits):
                 note+=" Reopen applications to refresh Kvantum."
-            if b.desktop.DEFAULTS.keys() & self.edits.keys():
+            if (b.desktop.DEFAULTS.keys() & self.edits.keys()) - {"overview", "overviewReorder"}:
                 note+=" Some apps and KRunner may need a new session."
             self.execute(lambda:b.save(self.start,self.edits),note)
 

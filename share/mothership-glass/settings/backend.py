@@ -106,11 +106,28 @@ def validate(edits):
             raise ValueError("Unsupported dock visibility")
 
 
+def reorder_available():
+    metadata = locate("kwin/scripts/" + desktop.REORDER_SCRIPT + "/metadata.json")
+    if not metadata:
+        return False
+    ui = metadata.parent / "contents/ui"
+    if not all((ui / name).is_file() for name in
+               ("main.qml", "Reorder.qml", "Strip.qml", "bridge/qmldir", "bridge/liboverviewbridge.so")):
+        return False
+    try:
+        info = run("qdbus6", "org.kde.KWin", "/KWin", "supportInformation")
+    except (OSError, RuntimeError, subprocess.TimeoutExpired):
+        return False
+    return bool(re.search(r"^KWin version: 6\.8\.", info, re.MULTILINE))
+
+
 def current():
     raw = {k:raw_value(k) for k in KEYS}
     v = DEFAULTS.copy()
     available = set(desktop.DEFAULTS)
     v.update(desktop.values(raw))
+    if not reorder_available():
+        available.discard("overviewReorder")
     keys = desktop.inspect()
     for key, (managed, present) in keys.items():
         v[key] = managed or present
@@ -217,6 +234,15 @@ def apply_snapshot(snapshot):
         run("plasma-apply-desktoptheme",raw["plasma"] or "default")
     if any(k in desktop.KEYS and desktop.KEYS[k][0] == "kwinrc" for k in raw):
         run("qdbus6","org.kde.KWin","/KWin","reconfigure")
+    if "overviewReorder" in raw:
+        # Reconfiguration is asynchronous. Check the result before committing Undo.
+        expected = "true" if (raw["overviewReorder"] or "").lower() == "true" else "false"
+        for delay in (0, .05, .1, .2, .4, .8):
+            time.sleep(delay)
+            if run("qdbus6", "org.kde.KWin", "/Scripting", "isScriptLoaded", desktop.REORDER_SCRIPT) == expected:
+                break
+        else:
+            raise RuntimeError("KWin could not update Overview reordering. Check KWin Scripts.")
     if GLASS.intersection(raw):
         run("qdbus6","org.kde.KWin","/Effects",EFFECTS+".reconfigureEffect","glass")
     if snapshot["edits"]:

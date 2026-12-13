@@ -44,12 +44,22 @@ optdepends=('kwin-effects-glass-git: enable refraction instead of KDE Blur'
             'qt6-multimedia-ffmpeg: audio and video playback')
 options=('!debug')
 
+# The optional Overview helper uses KWin's version-specific scene API.
+_supports_overview_reorder() {
+    grep -q '^#define KWIN_PLUGIN_VERSION_STRING "6\.8\.' /usr/include/kwin/config-kwin.h &&
+        pkg-config --atleast-version=6.12 Qt6Qml
+}
+
 build() {
     cd "$startdir"
     CXXFLAGS="$CXXFLAGS -ffile-prefix-map=$startdir=. -ffile-prefix-map=$srcdir=." \
         src-files/build.sh "$srcdir/mothership-files"
     CXXFLAGS="$CXXFLAGS -ffile-prefix-map=$startdir=. -ffile-prefix-map=$srcdir=." \
         src-viewer/build-portal.sh "$srcdir/libmothershippreview.so"
+    if _supports_overview_reorder; then
+        CXXFLAGS="$CXXFLAGS -ffile-prefix-map=$startdir=. -ffile-prefix-map=$srcdir=." \
+            src-overview/build.sh "$srcdir/liboverviewbridge.so"
+    fi
     g++ $CPPFLAGS $CXXFLAGS -fPIC -std=c++20 -Wall -Wextra \
         -ffile-prefix-map="$startdir"=. -ffile-prefix-map="$srcdir"=. \
         src-viewer/quicklook.cpp -o "$srcdir/mothership-quicklook" $LDFLAGS \
@@ -70,7 +80,16 @@ package() {
     install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" README.md CREDITS.md
     install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" docs/clipboard.md docs/dependencies.md docs/release-1.5.1.md
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    local reorder=share/kwin/scripts/mothership-overview-reorder
+    if _supports_overview_reorder; then
+        install -Dm755 "$srcdir/liboverviewbridge.so" "$pkgdir/usr/lib/mothership-glass/overview/liboverviewbridge.so"
+        mkdir -p "$pkgdir/usr/$reorder/contents/ui/bridge"
+        ln -sr "$pkgdir/usr/lib/mothership-glass/overview/liboverviewbridge.so" "$pkgdir/usr/$reorder/contents/ui/bridge/"
+    fi
     while IFS= read -r -d '' asset; do
+        if [[ $asset == "$reorder/"* && ! -d "$pkgdir/usr/$reorder" ]]; then
+            continue
+        fi
         install -Dm644 "$asset" "$pkgdir/usr/$asset"
     done < <(find share -type f -print0)
 }

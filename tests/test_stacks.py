@@ -37,7 +37,8 @@ class DesktopSettings(unittest.TestCase):
         self.assertEqual(desktop.plan(dict(quietHover=True)), {})
         self.assertEqual(desktop.plan(dict(animation=80)), {"animation":"0.8"})
         merged = raw | desktop.plan(desktop.SHELF)
-        self.assertEqual(desktop.values(merged), {k:desktop.SHELF[k] for k in desktop.DEFAULTS})
+        self.assertNotIn("overviewReorder", desktop.SHELF)
+        self.assertEqual(desktop.values(merged), {k:desktop.SHELF.get(k, v) for k,v in desktop.DEFAULTS.items()})
 
     def test_wait_for_trash_and_fan_position(self):
         targets = [1, 2, 3, 4, 5, 6]

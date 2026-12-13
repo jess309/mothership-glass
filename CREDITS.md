@@ -10,4 +10,6 @@ The 2026 Mothership Glass adaptations include the dark color scheme, toolbar and
 
 Mothership Files and its launcher artwork ship under GPL-3.0-only. The browser uses Qt 6 and KDE Frameworks 6 provided by the distribution. Files and folders use the active system icon theme.
 
+Mothership Overview Reorder is an optional KWin script and Qt Quick helper under GPL-2.0-or-later. It uses the system KWin libraries and the built-in Overview effect.
+
 Mothership Glass Settings uses PyQt6. Light mode generates local variants from the installed KvMojaveLight theme by Tsu Jan and the KDE Breeze Light palette. These light theme assets are supplied by the desktop distribution.

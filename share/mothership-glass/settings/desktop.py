@@ -6,12 +6,14 @@ from PyQt6.QtGui import QKeySequence
 from themes import STATE
 import screenshots as accel
 
+REORDER_SCRIPT = "mothership-overview-reorder"
 DECOR = "org.kde.kdecoration2"
 KEYS = {
     "singleClick": ("kdeglobals", "KDE", "SingleClick"),
     "animation": ("kdeglobals", "KDE", "AnimationDurationFactor"),
     "freeFloating": ("krunnerrc", "General", "FreeFloating"),
     "overview": ("kwinrc", "Plugins", "overviewEnabled"),
+    "overviewReorder": ("kwinrc", "Plugins", REORDER_SCRIPT + "Enabled"),
     "left": ("kwinrc", DECOR, "ButtonsOnLeft"),
     "right": ("kwinrc", DECOR, "ButtonsOnRight"),
     "border": ("kwinrc", DECOR, "BorderSize"),
@@ -20,7 +22,7 @@ KEYS = {
     "cursor": ("kcminputrc", "Mouse", "cursorTheme"),
 }
 DEFAULTS = dict(doubleClick=True, animation=100, freeFloating=False, overview=True,
-                leftButtons=False, borderless=False)
+                overviewReorder=False, leftButtons=False, borderless=False)
 SHELF = dict(light=False, windows=60, menus=60, clear=True, dockStyle="snow",
              popups=65, dockGlass=65, dockheight=66, dockfloating=True,
              dockhiding="dodgewindows", topheight=32, topfloating=False,
@@ -47,14 +49,15 @@ def values(raw):
     except (ValueError, OverflowError):
         speed = 100
     return dict(doubleClick=not flag("singleClick"), animation=speed,
-                overview=flag("overview", True), freeFloating=flag("freeFloating"),
+                overview=flag("overview", True), overviewReorder=flag("overviewReorder"),
+                freeFloating=flag("freeFloating"),
                 leftButtons=raw["left"] == "XIA" and raw["right"] == "",
                 borderless=raw["border"] == "None" and not flag("autoBorder", True))
 
 
 def plan(edits):
     raw = {}
-    for key in ("overview", "freeFloating"):
+    for key in ("overview", "overviewReorder", "freeFloating"):
         if key in edits:
             raw[key] = str(edits[key]).lower()
     if "doubleClick" in edits:
