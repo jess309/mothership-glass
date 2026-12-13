@@ -22,6 +22,10 @@ The Linux client lives in `share/mothership-glass/clipboard`. Run all clipboard 
 
 ## Releasing
 
-Run `tools/preview.sh` on Arch with GCC, pkgconf, Python, Qt 6.9 or newer (including Qt Quick and Qt SVG), KSvg, libwebp and Noto Sans installed. It renders the README animation, still image and dock comparison offscreen using sample data. Check both color modes, the notification gesture and the reduced-motion fallback before committing the files in `docs/`.
+Run `tools/preview.sh` from the repository root to regenerate `docs/effects.webp`, `docs/preview.png` and `docs/docks.png` for the README. The renderer uses a temporary home, generated travel prints and offscreen Qt windows. It does not need a running Plasma session or a paired device.
+
+On Arch, install the [Files and Quick Look build dependencies](docs/dependencies.md), GCC, pkgconf, Python, Qt 6.9 or newer with Qt Quick, Qt Test and Qt SVG, Kirigami, KSvg, Breeze icons, libwebp and Noto Sans. For a separate 1080p review copy, install FFmpeg with libx264 and run `tools/preview.sh --video /path/to/new-demo.mp4`. Choose an unused output path outside the checkout.
+
+Check both fan drops, the Files views, Overview reordering, the theme transition and the loop point. Verify that the still matches the first frame and update the README chapter times and branch notes if the demo changes.
 
 Build in a clean checkout with `tools/release.sh /path/to/empty-output-directory`. The public package omits the builder's local package inventory and paths, recomputes the file manifest and ships a SHA-256 digest. Inspect all archive entries, review the staged changes and verify the install and rollback in a disposable user session before releasing. Use a GitHub no-reply email for public commits.

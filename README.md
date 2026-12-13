@@ -1,27 +1,43 @@
 # Mothership Glass
 
-A glass desktop for KDE Plasma 6. Let your wallpaper show through the menu bar, keep tray apps in Control Center and choose a rounded dock or a reflective glass shelf. Use KDE Blur or add the [Glass KWin effect](https://github.com/4v3ngR/kwin-effects-glass) for refraction.
+A glass desktop for KDE Plasma 6. Fan out a stack, drag a photo into Mothership Files and press **Space** for a full preview. Choose a reflective shelf or a rounded dock, with a clear menu bar and Control Center above.
 
-**[1.5.2 release notes](docs/release-1.5.2.md)** · [Download the latest release](https://github.com/jess309/mothership-glass/releases/latest)
-
-**New in 1.5.2** · Apps, Application Dashboard, Downloads and Trash now grow by the same 8% on hover. Trash keeps a smaller resting size and its full drop target.
-
-[Downloads fan, desktop stacks, Trash and quiet hover](#stacks-and-the-snow-leopard-preset) · [Desktop and app integrations](#personalize-and-integrations) · [All dependencies by feature](docs/dependencies.md)
-
-The [Snow Leopard Glass dock](#dock-styles) uses a soft blue glow that follows each icon’s outline. New docks start with window thumbnails turned off.
-
-**Copy across Linux and Mac.** The [optional clipboard bridge](docs/clipboard.md) shares text between paired computers on your LAN. If your Mac already uses Universal Clipboard with an iPhone or iPad, it can bridge that text too. It is disabled by default, uses your own locally generated credentials, and needs an awake, unlocked Mac.
+**[Download the latest release](https://github.com/jess309/mothership-glass/releases/latest)** · [1.5.2 release notes](docs/release-1.5.2.md) · [Dependencies by feature](docs/dependencies.md)
 
 <picture>
   <source media="(prefers-reduced-motion: no-preference)" srcset="docs/effects.webp">
-  <img src="docs/preview.png" alt="Mothership Glass in dark mode with a clear menu bar, centered clock, translucent Control Center and Snow Leopard Glass dock with reflections and blue running lights">
+  <img src="docs/preview.png" alt="Mothership Glass on KDE Plasma 6 with desktop stacks grouped by file type, a fan of image previews and the reflective Snow Leopard Glass dock">
 </picture>
 
-[Watch the 10-second preview](docs/effects.webp) · [Compare the docks](#dock-styles) · [Open the settings guide](#mothership-settings)
+[Watch the 38-second tour](docs/effects.webp) · [View the still](docs/preview.png) · [Compare the docks](#dock-styles) · [Open the settings guide](#mothership-settings)
 
-*The demo switches between dark and light themes and illustrates the two-finger swipe for notification history. It uses the theme’s own frames and Control Center components with sample data. Live blur, refraction and animations depend on your compositor.*
+The tour combines **two development branches**. [`release/v1.5.2`](https://github.com/jess309/mothership-glass/tree/release/v1.5.2) includes paged desktop fans and drag and drop from both fans. [`main`](https://github.com/jess309/mothership-glass/tree/main#rearrange-desktops-in-overview) adds optional desktop reordering in Overview on KWin 6.8 with Qt 6.12 or newer. Check the [release notes](https://github.com/jess309/mothership-glass/releases) for features in a packaged build.
 
-The source build includes [Mothership settings](#mothership-settings), [Control Center](#control-center), [Mothership Files](#mothership-files) and [optional gestures, window placement, a panel layout and Spacebar file previews](#optional-desktop-features). The appearance and desktop integrations can be used independently.
+<details>
+<summary>Tour chapters and setup guides</summary>
+
+| Time | Try it |
+| --- | --- |
+| 0:02 | Page through [desktop stacks](#stacks-and-the-snow-leopard-preset) and drag a photo into a folder. |
+| 0:07 | Open the [Downloads fan](#stacks-and-the-snow-leopard-preset) from the dock and drag a second photo into the folder. |
+| 0:10 | Switch between Icons, List, Columns and Gallery in [Mothership Files](#mothership-files). |
+| 0:15 | Press **Space** for [Quick Look](#file-previews), then use the arrow keys to browse. |
+| 0:18 | Capture a region with the optional [Spectacle shortcuts](#screenshot-shortcuts). |
+| 0:21 | Drag a desktop thumbnail in [KWin Overview](https://github.com/jess309/mothership-glass/tree/main#rearrange-desktops-in-overview). |
+| 0:25 | Drop a file into a compatible text field to insert its path. |
+| 0:27 | Copy text from Linux to a paired Mac with the [optional clipboard bridge](docs/clipboard.md). |
+| 0:30 | [Swipe inward with two fingers](#magic-trackpad-setup) to open notification history. |
+| 0:33 | Adjust sound in [Control Center](#control-center) and compare [Snow Leopard Glass and Liquid Glass](#dock-styles). |
+
+The tour uses sample files, the project's QML components and offscreen renders of Files and Quick Look. Gestures, window movement and clipboard transfers are illustrated. Live blur and refraction depend on your compositor.
+
+</details>
+
+**New in 1.5.2** · On the [Snow Leopard Glass dock](#dock-styles), a soft blue glow follows each icon's outline. Apps, Application Dashboard, Downloads and Trash grow by 8% on hover. Trash keeps a smaller resting size and its full drop target. New docks start with window thumbnails turned off.
+
+**Copy across Linux and Mac.** The [optional clipboard bridge](docs/clipboard.md) shares text between paired computers on your LAN. If your Mac already uses Universal Clipboard with an iPhone or iPad, it can bridge that text too. It is disabled by default, uses your own locally generated credentials, and needs an awake, unlocked Mac.
+
+Use [KDE Blur](#refraction-and-compatibility) or add the [Glass KWin effect](https://github.com/4v3ngR/kwin-effects-glass) for refraction. Choose your [desktop and app integrations](#personalize-and-integrations) independently. [Window placement, gestures and a panel layout](#optional-desktop-features) are optional.
 
 ## Arch Linux · x86_64
 

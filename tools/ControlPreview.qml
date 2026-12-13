@@ -4,6 +4,8 @@ import QtQuick
 import "controls"
 
 Column {
+    id: panel
+    property int volume: 52
     width: 396
     height: 556
     spacing: 10
@@ -45,7 +47,7 @@ Column {
         }
     }
     Level { width: parent.width; glyph: "sun"; title: "Display"; hint: "78%"; fraction: .78 }
-    Level { width: parent.width; glyph: "volume"; title: "Sound"; hint: "Speakers  ·  52%"; fraction: .52 }
+    Level { width: parent.width; glyph: "volume"; title: "Sound"; hint: "Speakers  ·  " + panel.volume + "%"; fraction: panel.volume / 100 }
     Surface {
         width: parent.width; height: 76
         Rectangle {
