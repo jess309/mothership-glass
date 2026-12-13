@@ -316,11 +316,10 @@ QImage desktop(bool day) {
     for(int i=0;i<tiles;++i) {
         QImage tile=i<11?icon(i):themed(i==11?"folder-downloads":"user-trash");
         int x=slotX(i),y=day?657:650;
-        double scale=i==12?.75:1.;
         if(!day) {
             QImage mirror=layer(60,20);
             QPainter m(&mirror);setup(m);
-            m.drawImage(Rect(30-30*scale,-2,60*scale,36*scale),tile.flipped(Qt::Vertical));
+            m.drawImage(Rect(0,-2,60,36),tile.flipped(Qt::Vertical));
             m.setCompositionMode(QPainter::CompositionMode_DestinationIn);
             QLinearGradient fade(0,0,0,19);
             fade.setColorAt(0,Color(255,255,255,136));fade.setColorAt(1,Qt::transparent);
@@ -331,7 +330,7 @@ QImage desktop(bool day) {
             if(day)box(p,x-3,690,6,5,2.5,Color("#334672"));
             else put(p,lamp,x-35,619);
         }
-        put(p,tile,x-30*scale,y-30*scale,scale);
+        put(p,tile,x-30,y-30);
     }
     return img;
 }
@@ -342,7 +341,7 @@ void hover(QPainter &p,Point tip) {
         double a=ease((54-std::abs(x-tip.x()))/36.)*ease((tip.y()-602)/38.);
         if(a==0)continue;
         auto tile=i<11?icon(i):themed(i==11?"folder-downloads":"user-trash");
-        double s=(1+.08*a)*(i==12?.75:1.);
+        double s=1+.08*a;
         QImage halo=tile.convertToFormat(QImage::Format_ARGB32_Premultiplied);
         QPainter mask(&halo);mask.setCompositionMode(QPainter::CompositionMode_SourceIn);
         mask.fillRect(halo.rect(),Color("#62c6ff"));mask.end();

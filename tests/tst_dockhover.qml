@@ -26,6 +26,8 @@ Item {
         readonly property Item taskList: tasks
         Item {
             anchors.fill: parent
+            id: delegateItem
+            property string appId: "test"
             readonly property bool isIcon: true
             readonly property bool inPopup: false
             Item {
@@ -37,7 +39,7 @@ Item {
                 id: box
                 anchors.fill: parent
                 function adjustMargin() {}
-                K.Icon { anchors.fill: parent }
+                K.Icon { id: appIcon; anchors.fill: parent; source: "preferences-system" }
             }
             MouseArea { id: pointer; anchors.fill: parent; hoverEnabled: true }
         }
@@ -72,28 +74,60 @@ Item {
             anchors.fill: parent
             // Model KDE's first pointer event reaching only the tooltip.
             hoverEnabled: false
+            DropArea {
+                id: dropTarget
+                anchors.fill: parent
+                property int drops: 0
+                onDropped: event => { ++drops; event.acceptProposedAction() }
+            }
             K.Icon { id: can; anchors.fill: parent }
             PlasmaCore.ToolTipArea { anchors.fill: parent }
         }
     }
+    Item { id: dragSource; width: 1; height: 1; Drag.supportedActions: Qt.CopyAction }
     Loader { id: effects; sourceComponent: Shelf.Contours { icons: tasks } }
     TestCase {
         name: "DockHover"
         when: windowShown
+        function test_settings_icon() {
+            const gear = "mothership-gear"
+            effects.item.settingsIcon = gear
+            for (let app of ["systemsettings", "org.kde.systemsettings", "kdesystemsettings"]) {
+                delegateItem.appId = app
+                tryVerify(() => appIcon.source.toString() === gear.toString())
+                compare(appIcon.isMask, false)
+                delegateItem.appId = "test"
+                tryCompare(appIcon, "source", "preferences-system")
+            }
+            effects.item.settingsIcon = ""
+            delegateItem.appId = "systemsettings"
+            compare(appIcon.source, "preferences-system")
+        }
+        function test_trash_drop_area() {
+            // Exercise both ends of the slot with a synthetic, file-free drag.
+            for (const edge of [1, bin.width - 2]) {
+                dragSource.x = bin.x + edge
+                dragSource.y = bin.y + edge
+                const count = dropTarget.drops
+                dragSource.Drag.active = true
+                tryCompare(dropTarget, "containsDrag", true)
+                dragSource.Drag.drop()
+                compare(dropTarget.drops, count + 1)
+            }
+        }
         function test_zoom() {
             const folder = downloads.item.children.find(c => c instanceof K.Icon)
             const artwork = [box, launcher, folder, can]
             const slots = [tasks, dash, stack, bin]
-            const base = [1, 1, 1, 0.75]
             mouseMove(panel, 340, 80)
-            tryCompare(can, "scale", 0.75)
+            tryCompare(can, "scale", 1)
             for (let i = 0; i < slots.length; ++i) {
                 mouseMove(slots[i], 28, 28)
-                tryVerify(() => Math.abs(artwork[i].scale / base[i] - 1.08) < 0.0001, 1500, slots[i].pluginName || "app")
+                tryVerify(() => Math.abs(artwork[i].scale - 1.08) < 0.0001, 1500, slots[i].pluginName || "app")
                 compare(slots[i].scale, 1)
                 compare(slots[i].width, 56)
                 mouseMove(panel, 340, 80)
-                tryCompare(artwork[i], "scale", base[i])
+                tryCompare(artwork[i], "scale", 1)
             }
             effects.active = false
             tryCompare(can, "scale", 1)

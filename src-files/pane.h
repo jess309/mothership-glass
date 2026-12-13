@@ -41,6 +41,9 @@ struct Pane : QWidget {
     QListView *list=nullptr;
     QTreeView *tree=nullptr;
     QLabel *empty=nullptr;
+    void updateHeadingIcon(){
+        if(heading)heading->setIcon(glyph(url.path()=="/"?"drive":"folder",prefs.colors.heading()));
+    }
     Preview *gallery=nullptr;
     QToolButton *heading=nullptr;
     QUrl wanted;
@@ -68,7 +71,7 @@ struct Pane : QWidget {
             heading->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
             heading->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
             heading->setMinimumWidth(10);heading->setFixedHeight(34);heading->setIconSize({16,16});
-            heading->setIcon(glyph(url.path()=="/"?"drive":"folder","#91b5e4"));
+            updateHeadingIcon();
             heading->setToolTip(pathText(url));heading->setAccessibleName(titleOf(url));
             connect(heading,&QToolButton::clicked,this,[this]{headClick(this);});
             l->addWidget(heading);l->addWidget(line());
@@ -85,7 +88,7 @@ struct Pane : QWidget {
                 list->setFlow(QListView::LeftToRight);list->setWrapping(mode==Icons);
             }
             if(mode==Gallery){
-                gallery=new Preview(true,[this]{quick();});
+                gallery=new Preview(true,prefs.colors,[this]{quick();});
                 l->addWidget(gallery,1);l->addWidget(line());
             }
             if(mode!=Gallery)list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);

@@ -17,6 +17,7 @@ PlasmoidItem {
     fullRepresentation: Item { implicitWidth: 0; implicitHeight: 0 }
 
     property Item icons: null
+    property bool shelf: false
     readonly property var bar: Plasmoid.containment
     readonly property bool onDock: !!bar && bar.location === PlasmaCore.Types.BottomEdge
     readonly property bool gpu: GraphicsInfo.api !== GraphicsInfo.Software
@@ -31,8 +32,9 @@ PlasmoidItem {
         while (host && !(host instanceof ContainmentItem))
             host = host.parent
         const tasks = onDock ? bar.applets.filter(a => a.pluginName === "org.kde.plasma.icontasks") : []
-        const shelf = panel.hasElement("mothership-shelf")
-        icons = (shelf && host && tasks.length === 1) ? (host as ContainmentItem).itemFor(tasks[0]) : null
+        shelf = panel.hasElement("mothership-shelf")
+        const managed = shelf || /^MothershipGlass((Day|Night)(Clear|Tinted)[AB])?$/.test(KSvg.ImageSet.imageSetName)
+        icons = (managed && host && tasks.length === 1) ? (host as ContainmentItem).itemFor(tasks[0]) : null
         console.info("Mothership dock reflection", "shelf", shelf, "gpu", gpu,
                      "source", icons?.width ?? 0, icons?.height ?? 0, "host", !!host)
     }
@@ -44,13 +46,15 @@ PlasmoidItem {
     onOnDockChanged: Qt.callLater(resolve)
     Component.onCompleted: Qt.callLater(resolve)
     Loader {
-        active: root.onDock && root.gpu && !!root.icons
+        active: root.onDock && root.shelf && root.gpu && !!root.icons
         sourceComponent: Reflection { icons: root.icons }
         onLoaded: console.info("Mothership reflection ready", (item as Item).width, (item as Item).height)
     }
     Loader {
-        active: root.onDock && root.gpu && !!root.icons
-        source: "Contours.qml"
-        onLoaded: item.icons = Qt.binding(() => root.icons)
+        active: root.onDock && !!root.icons
+        sourceComponent: Contours {
+            icons: root.icons
+            hoverEffects: root.shelf && root.gpu
+        }
     }
 }

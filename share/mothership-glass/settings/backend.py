@@ -9,15 +9,16 @@ import subprocess
 import tempfile
 import time
 import screenshots
+import solar
 import desktop
-from themes import (CONFIG, DARK_DECORATIONS, DATA, DECORATION, PLASMA, STATE, SVG_PREFIX,
+from themes import (CONFIG, DARK_DECORATIONS, DAY_DECORATIONS, DATA, DECORATION, PLASMA, STATE, SVG_PREFIX,
                     build_decoration, build_kvantum, build_plasma, kv_source, locate, manifest)
 
 HERE = Path(__file__).resolve().parent
 UNDO = STATE / "undo.json"
 PENDING = STATE / "pending.json"
 EFFECTS = "org.kde.kwin.Effects"
-DEFAULTS = dict(screenshotShortcuts=False, light=False, windows=38, menus=32, panels=53, dockGlass=65, dockStyle="glass", popups=41, clear=True,
+DEFAULTS = dict(screenshotShortcuts=False, light=False, automatic=False, windows=38, menus=32, panels=53, dockGlass=65, dockStyle="glass", popups=41, clear=True,
                 topheight=32, topfloating=False, dockheight=66, dockfloating=True,
                 dockhiding="dodgewindows", showDate=True, showSeconds=1, dateDisplayFormat=1,
                 integrateTray=True, showMedia=True, showLabels=True, showTools=True, trayColumns=6,
@@ -38,18 +39,22 @@ RANGES = dict(animation=(0,400), groupingStrategy=(0,1), windows=(0,60), menus=(
 DOCK = ["none","dodgewindows","autohide"]
 DOCK_STYLES = ["glass","snow"]
 SHELL = {"panels","dockGlass","dockStyle","popups","clear","light"}
+PROFILE = re.compile(r"MothershipGlass(Day|Night)(Clear|Tinted)[AB]")
 APPS = {"windows","menus","light"}
 CC = {"integrateTray","showMedia","showLabels","showTools","trayColumns"}
 PANEL = {"topheight","topfloating","dockheight","dockfloating","dockhiding","showDate",
          "showSeconds","dateDisplayFormat"} | CC | set(TASKS)
-GLASS = set(DEFAULTS) - PANEL - SHELL - APPS - desktop.DEFAULTS.keys() - desktop.SHORTCUTS.keys() - {"screenshotShortcuts"}
+GLASS = set(DEFAULTS) - PANEL - SHELL - APPS - desktop.DEFAULTS.keys() - desktop.SHORTCUTS.keys() - {"screenshotShortcuts","automatic"}
 SCALE = {"Saturation","Brightness","Contrast"}
 KEYS = {"colors": ("kdeglobals","General","ColorScheme"),
         "style": ("kdeglobals","KDE","widgetStyle"),
         "kv": ("Kvantum/kvantum.kvconfig","General","theme"),
         "decoration": ("kwinrc", desktop.DECOR, "theme"),
         "decorationLibrary": ("kwinrc", desktop.DECOR, "library"),
-        "plasma": ("plasmarc","Theme","name")}
+        "plasma": ("plasmarc","Theme","name"),
+        "dockWhenOff": ("mothership-glassrc","Dock","WhenAutoHideOff"),
+        "automatic": ("mothership-glassrc","Appearance","Automatic"),
+        "lastPlasma": ("mothership-glassrc","Appearance","LastPlasmaProfile")}
 KEYS.update(desktop.KEYS)
 KEYS.update({k: ("kwinrc","Effect-blurplus",k) for k in GLASS})
 
@@ -108,6 +113,34 @@ def validate(edits):
             raise ValueError("Unsupported dock visibility")
 
 
+def shell_profile(raw):
+    """A KDE Global Theme can replace plasmarc while leaving our dock intact."""
+    def candidates():
+        yield raw["plasma"]
+        yield raw["lastPlasma"]
+        # Before we recorded the applied profile, the generated Kvantum name
+        # was the remaining indication of which color mode had been active.
+        kv = re.fullmatch(r"Mothership(Day|Night)[AB]", raw["kv"] or "")
+        if kv and not raw["lastPlasma"]:
+            recent = []
+            for path in (DATA / PLASMA).glob("MothershipGlass" + kv[1] + "*"):
+                if PROFILE.fullmatch(path.name):
+                    try:
+                        recent.append((path.stat().st_mtime_ns, path.name))
+                    except OSError:
+                        continue
+            for _, name in sorted(recent, reverse=True):
+                yield name
+
+    for name in candidates():
+        if not PROFILE.fullmatch(name or ""):
+            continue
+        profile = manifest(DATA / PLASMA / name)
+        if profile:
+            return name, profile
+    return None, {}
+
+
 def current():
     raw = {k:raw_value(k) for k in KEYS}
     v = DEFAULTS.copy()
@@ -123,8 +156,17 @@ def current():
     colors = raw["colors"] or "BreezeLight"
     kv = raw["kv"] or ""
     v["light"] = "light" in colors.lower() or shell.startswith("MothershipGlassDay")
-    profile = manifest(DATA/PLASMA/shell) if re.fullmatch(r"MothershipGlass(Day|Night)(Clear|Tinted)[AB]",shell) else {}
-    v.update({k:profile[k] for k in SHELL if k in profile})
+    v["automatic"] = (raw["automatic"] or "").lower() == "true"
+    profile_name, profile = shell_profile(raw)
+    # A saved Night shelf can also be used in Light, and vice versa.
+    for k in SHELL & profile.keys():
+        if k == "light" and profile_name != shell:
+            continue
+        try:
+            validate({k:profile[k]})
+        except ValueError:
+            continue
+        v[k] = profile[k]
     if locate(PLASMA/"MothershipGlass") and shutil.which("plasma-apply-desktoptheme"):
         available |= SHELL
     else:
@@ -138,12 +180,21 @@ def current():
         ini.read(source.with_suffix(".kvconfig"))
         for k,item in [("windows","window"),("menus","menu")]:
             v[k] = ini.getint("%General","reduce_"+item+"_opacity",fallback=v[k])
+        if kv in ("MothershipDayA", "MothershipDayB") and v["windows"] == 0:
+            # The Light gradient applies the saved reduction only below the title.
+            saved = manifest(source.parent).get("reduce_window_opacity")
+            if type(saved) is int and 0 <= saved <= RANGES["windows"][1]:
+                v["windows"] = saved
     if not (kv_source(True) and kv_source(False) and locate("color-schemes/BreezeLight.colors")
             and locate("color-schemes/MothershipGlassDark.colors") and shutil.which("plasma-apply-colorscheme")):
         available.discard("light")
         notes.append("Light and dark modes require both color schemes and Kvantum with KvMojaveLight.")
-    if not shell.startswith("MothershipGlass") or not kv.startswith("Mothership"):
+    if profile_name and profile_name != shell and "light" in available:
+        notes.append("Select Light or Dark and click Apply to restore your saved dock and panel appearance.")
+    elif not shell.startswith("MothershipGlass") or not kv.startswith("Mothership"):
         notes.append("Appearance changes select Mothership styles for the surfaces you edit.")
+    if v["automatic"] or ("light" in available and shutil.which("systemctl")):
+        available.add("automatic")
     for k in GLASS:
         x = raw[k]
         if x is not None:
@@ -182,6 +233,8 @@ def current():
     if not info["hasTray"]:
         available -= {"showTools","showLabels","integrateTray","trayColumns"}
     mirror = info.get("mirror")
+    if mirror and profile.get("dockStyle") not in DOCK_STYLES:
+        v["dockStyle"] = "snow"
     if mirror is False and not locate("plasma/plasmoids/local.mothership.shelf/metadata.json"):
         mirror = None
     if mirror is None and "dockStyle" in available:
@@ -201,6 +254,7 @@ def current():
     except (OSError, RuntimeError, subprocess.SubprocessError, AttributeError) as exc:
         shortcut_note = str(exc)
     return dict(values=v,raw=raw,keys=keys,available=available,targets=info["targets"],notes=notes,mirror=mirror,
+                profile=profile_name,
                 shortcuts=shortcuts,shortcut_note=shortcut_note)
 
 
@@ -236,6 +290,8 @@ def apply_snapshot(snapshot):
             time.sleep(delay)
             result = panel(dict(targets=snapshot["targets"], placeFan=bool(place)))
         raise RuntimeError("Plasma did not accept the requested panel settings.")
+    if "automatic" in raw:
+        solar.configure((raw["automatic"] or "").lower() == "true", CONFIG)
 
 
 def restore():
@@ -252,39 +308,70 @@ def restore():
     path.unlink()
 
 
-def save(start, edits):
+def save(start, edits, *, scheduled=False):
     if not edits:
         return
     if PENDING.exists():
         raise RuntimeError("Restore the interrupted change first.")
     validate(edits)
     live = current()
+    if scheduled:
+        if set(edits) != {"light"} or not live["values"]["automatic"]:
+            raise RuntimeError("Automatic appearance is no longer enabled.")
+    elif edits.get("automatic"):
+        # Recheck at Apply in case the sun crossed the horizon during editing.
+        _, light, _ = solar.schedule()
+        if live["values"]["light"] != light or "light" in edits or live.get("profile") != live["raw"]["plasma"]:
+            edits = edits | {"light": light}
+    elif "light" in edits and live["values"]["automatic"]:
+        edits = edits | {"automatic": False}
     if not set(edits) <= live["available"] or (PANEL.intersection(edits) and live["targets"] != start["targets"]):
         raise RuntimeError("The desktop layout or available controls changed. Reload settings.")
     if any(start["values"][k] != live["values"][k] for k in edits):
         raise RuntimeError("A setting changed elsewhere. Reload settings before applying.")
-    if "dockStyle" in edits and (live["targets"] != start["targets"] or live.get("mirror") != start.get("mirror")):
+    dock_appearance = {"light", "dockStyle"}.intersection(edits)
+    if dock_appearance and (live["targets"] != start["targets"] or live.get("mirror") != start.get("mirror")):
         raise RuntimeError("The dock changed. Reload settings before applying.")
     if "screenshotShortcuts" in edits and start["shortcuts"] != live["shortcuts"]:
         raise RuntimeError("Spectacle shortcuts or keyboard layout changed. Reload settings.")
     merged = live["values"] | edits
     raw = desktop.plan(edits)
+    if "automatic" in edits:
+        raw["automatic"] = str(edits["automatic"]).lower()
+    # Remember the last applied non-hiding mode across restarts and Undo.
+    if edits.get("dockhiding") == "autohide" and live["values"]["dockhiding"] in ("none","dodgewindows"):
+        raw["dockWhenOff"] = live["values"]["dockhiding"]
     if any(start["raw"][k] != live["raw"][k] for k in raw):
         raise RuntimeError("Desktop preferences changed. Reload first.")
+    # Scheduled changes should not overwrite the last manual Undo or its
+    # inactive A/B theme files. A day/night change targets the other family.
+    keep = json.loads(UNDO.read_text()).get("raw", {}) if scheduled and UNDO.exists() else {}
+    def slot(key, current, target):
+        previous = keep.get(key) or ""
+        if previous.startswith(target) and not current.startswith(target):
+            return previous
+        return current
+    mode = "Day" if merged["light"] else "Night"
     if SHELL.intersection(edits):
-        raw["plasma"] = build_plasma(merged,live["raw"]["plasma"] or "")
+        # Alternate A/B against the last managed profile even if KDE has
+        # switched away from it, so Undo can still reuse the original files.
+        previous = live.get("profile") or live["raw"]["plasma"] or ""
+        raw["plasma"] = raw["lastPlasma"] = build_plasma(merged, slot("plasma", previous, "MothershipGlass" + mode))
     if APPS.intersection(edits):
-        raw["kv"] = build_kvantum(merged,live["raw"]["kv"] or "")
+        raw["kv"] = build_kvantum(merged, slot("kv", live["raw"]["kv"] or "", "Mothership" + mode))
         raw["style"] = "kvantum" if merged["light"] else "kvantum-dark"
         current_decor = live["raw"]["decoration"]
         if (live["raw"]["decorationLibrary"] == "org.kde.kwin.aurorae.v2"
-                and current_decor in DARK_DECORATIONS
+                and current_decor in DARK_DECORATIONS | DAY_DECORATIONS
                 and {"windows", "light"}.intersection(edits)):
             if any(start["raw"][k] != live["raw"][k] for k in ("decoration", "decorationLibrary")):
                 raise RuntimeError("Window decorations changed. Reload settings before applying.")
+            previous = slot("decoration", current_decor, SVG_PREFIX + "MothershipGlass" + mode)
             decor = SVG_PREFIX + DECORATION
-            if not merged["light"] and merged["windows"] != DEFAULTS["windows"]:
-                decor = build_decoration(current_decor, raw["kv"], merged["windows"])
+            if merged["light"]:
+                decor = build_decoration(previous, raw["kv"], merged["windows"], light=True)
+            elif merged["windows"] != DEFAULTS["windows"]:
+                decor = build_decoration(previous, raw["kv"], merged["windows"])
             if decor != current_decor:
                 raw["decoration"] = decor
     if "light" in edits:
@@ -295,11 +382,14 @@ def save(start, edits):
     change = dict(raw=raw,edits={k:edits[k] for k in PANEL.intersection(edits)},targets=live["targets"])
     before = dict(raw={k:live["raw"][k] for k in raw},
                   edits={k:live["values"][k] for k in change["edits"]},targets=live["targets"])
-    if "dockStyle" in edits and live.get("mirror") is not None:
-        want = merged["dockStyle"] == "snow"
-        if live["mirror"] != want:
-            change["edits"]["dockMirror"] = want
-            before["edits"]["dockMirror"] = live["mirror"]
+    if "lastPlasma" in raw and not before["raw"]["lastPlasma"] and live.get("profile"):
+        # Remember the pre-upgrade choice on Undo, not the newest generated files.
+        before["raw"]["lastPlasma"] = live["profile"]
+    # The zero-width helper adjusts icon contrast on both docks. The panel
+    # artwork enables reflections and hover zoom only on Snow Leopard.
+    if dock_appearance and live.get("mirror") is False:
+        change["edits"]["dockMirror"] = True
+        before["edits"]["dockMirror"] = False
     if "screenshotShortcuts" in edits:
         change["shortcuts"], before["shortcuts"] = screenshots.plan(
             live["shortcuts"], edits["screenshotShortcuts"])
@@ -318,4 +408,7 @@ def save(start, edits):
         except Exception as rollback:
             raise RuntimeError(f"{exc}\nRestore incomplete. {rollback}") from exc
         raise
-    os.replace(PENDING,UNDO)
+    if scheduled:
+        PENDING.unlink()
+    else:
+        os.replace(PENDING,UNDO)

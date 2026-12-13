@@ -2,6 +2,8 @@
 """Exercise settings transactions in a private tree, without touching a desktop."""
 import gzip
 import json
+import os
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -26,7 +28,7 @@ class Settings(unittest.TestCase):
         self.profile["raw"]["Saturation"] = "1.26"
         for mod, key, value in [
             (themes, "ROOTS", [self.home, SHARE]), (themes, "CONFIG", self.home/"config"),
-            (themes, "DATA", self.home), (backend, "CONFIG", self.home/"config"),
+            (themes, "DATA", self.home), (backend, "DATA", self.home), (backend, "CONFIG", self.home/"config"),
             (backend, "UNDO", self.home/"previous.json"), (backend, "PENDING", self.home/"pending.json")
         ]:
             self.enterContext(patch.object(mod,key,value))
@@ -86,13 +88,13 @@ class Settings(unittest.TestCase):
                 for scale in (1, 1.15, 1.25, 1.5, 1.75, 2):
                     with self.subTest(transparency=transparency, state=suffix, scale=scale):
                         prefix = "decoration" + suffix + "-"
-                        top = render(title, prefix + "top", round(145*scale), round(51*scale))
+                        top = render(title, prefix + "top", round(145*scale), round(60*scale))
                         end = top.pixelColor(top.width()//2, top.height()-1).getRgb()
                         self.assertGreater(end[3], 0)
                         self.assertNotEqual(top.pixelColor(5, round(25*scale)).getRgb(), end)
                         pixels = [render(title, prefix+"center", 20, 20).pixelColor(10, 10)]
-                        for side, x in (("topleft", 60), ("topright", 10)):
-                            cap = render(title, prefix+side, round(70*scale), top.height())
+                        for side, x in (("topleft", 50), ("topright", 10)):
+                            cap = render(title, prefix+side, round(60*scale), top.height())
                             pixels.append(cap.pixelColor(round(x*scale), cap.height()-1))
                         maximized = render(title, "decoration-maximized"+suffix+"-center",
                                            round(32*scale), round(64*scale))
@@ -204,12 +206,128 @@ class Settings(unittest.TestCase):
                  patch.object(backend, "panel", return_value=profile):
                 backend.save(profile, {"dockStyle":"snow"})
                 change = apply.call_args.args[0]
-                self.assertEqual(set(change["raw"]), {"plasma"})
+                self.assertEqual(set(change["raw"]), {"plasma","lastPlasma"})
+                self.assertEqual(change["raw"]["lastPlasma"], change["raw"]["plasma"])
                 self.assertEqual(change["edits"], {} if mirror is None else {"dockMirror":True})
                 backend.restore()
                 undo = apply.call_args.args[0]
-                self.assertEqual(undo["raw"], {"plasma":"MothershipGlass"})
+                self.assertEqual(undo["raw"], {"plasma":"MothershipGlass", "lastPlasma":None})
                 self.assertEqual(undo["edits"], {} if mirror is None else {"dockMirror":False})
+
+    def test_auto_hide_widget(self):
+        env = dict(os.environ, HOME=str(self.home), XDG_CONFIG_HOME=str(self.home),
+                   XDG_DATA_HOME=str(self.home), XDG_STATE_HOME=str(self.home),
+                   QT_QPA_PLATFORM="offscreen", DBUS_SESSION_BUS_ADDRESS="unix:path=/dev/null")
+        subprocess.run([sys.executable, "-B", str(ROOT/"tests/check_dock_toggle.py")],
+                       env=env, check=True, timeout=15)
+
+    def test_auto_hide_remembers_previous_mode_and_undo(self):
+        for mode in ("none","dodgewindows"):
+            self.profile["values"]["dockhiding"] = mode
+            with patch.object(backend, "current", return_value=self.profile), \
+                 patch.object(backend, "panel", return_value=self.profile), \
+                 patch.object(backend, "apply_snapshot") as apply:
+                backend.save(self.profile, {"dockhiding":"autohide"})
+                change = apply.call_args.args[0]
+                self.assertEqual(change["raw"], {"dockWhenOff":mode})
+                self.assertEqual(change["edits"], {"dockhiding":"autohide"})
+                backend.restore()
+                self.assertEqual(apply.call_args.args[0]["edits"], {"dockhiding":mode})
+                self.assertEqual(apply.call_args.args[0]["raw"], {"dockWhenOff":None})
+
+    def test_liquid_glass_keeps_adaptive_ink(self):
+        for present in (True, False, None):
+            profile = self.profile | dict(mirror=present)
+            profile["values"]["dockStyle"] = "snow"
+            profile["raw"]["plasma"] = "MothershipGlass"
+            with patch.object(backend, "current", return_value=profile), \
+                 patch.object(backend, "apply_snapshot") as apply:
+                backend.save(profile, {"dockStyle":"glass"})
+                self.assertEqual(apply.call_args.args[0]["edits"], {"dockMirror":True} if present is False else {})
+
+    def mock_appearance(self):
+        # Exercise current() and save() together with a synthetic Plasma session.
+        raw = self.profile["raw"]
+        info = dict(values={}, mirror=None, clearBar=True, hasTray=True,
+                    version="1.5", targets=self.profile["targets"])
+        scheme = self.home / "color-schemes/BreezeLight.colors"
+        scheme.parent.mkdir()
+        scheme.write_text("[General]\nName=Breeze Light\n")
+        self.enterContext(patch.object(backend, "raw_value", side_effect=raw.get))
+        self.enterContext(patch.object(backend.desktop, "inspect", return_value={}))
+        self.enterContext(patch.object(backend.screenshots, "inspect", side_effect=OSError))
+        self.enterContext(patch.object(backend, "run", return_value="false"))
+        self.enterContext(patch.object(backend.shutil, "which", return_value="installed"))
+        self.enterContext(patch.object(backend, "panel", return_value=info))
+        self.enterContext(patch.object(backend, "kv_source", return_value=self.home / "test"))
+        self.enterContext(patch.object(backend, "build_kvantum", side_effect=lambda v,_:
+                                       "MothershipDayA" if v["light"] else "MothershipNightA"))
+        self.enterContext(patch.object(backend, "apply_snapshot", side_effect=lambda s: raw.update(s["raw"])))
+        return raw, info
+
+    def test_light_window_slider_survives_reopening_settings(self):
+        raw, _ = self.mock_appearance()
+        raw.update(kv="MothershipDayB", colors="BreezeLight")
+        folder = backend.CONFIG / "Kvantum" / raw["kv"]
+        folder.mkdir(parents=True)
+        config = folder / (raw["kv"] + ".kvconfig")
+        for saved in (0, 38, 60):
+            (folder / themes.STAMP).write_text(json.dumps({"reduce_window_opacity": saved}))
+            config.write_text("[%General]\nreduce_window_opacity=0\nreduce_menu_opacity=32\n")
+            values = backend.current()["values"]
+            self.assertEqual((values["windows"], values["menus"]), (saved, 32))
+        # Older variants still use Kvantum's own opacity setting.
+        config.write_text("[%General]\nreduce_window_opacity=25\n")
+        self.assertEqual(backend.current()["values"]["windows"], 25)
+
+    def test_dock_survives_color_switch_and_kde_global_theme(self):
+        raw, _ = self.mock_appearance()
+        for style in ("snow", "glass"):
+            with self.subTest(style=style):
+                opts = backend.DEFAULTS | dict(dockStyle=style, dockGlass=72, clear=False, popups=28)
+                raw.update(plasma=themes.build_plasma(opts, ""), colors="MothershipGlassDark")
+                for light in (True, False):
+                    backend.save(backend.current(), {"light":light})
+                    live = backend.current()
+                    for key in ("dockStyle","dockGlass","clear","popups"):
+                        self.assertEqual(live["values"][key], opts[key])
+                    self.assertEqual(live["values"]["light"], light)
+                    art = self.home / themes.PLASMA / raw["plasma"] / "widgets/panel-background.svg"
+                    self.assertEqual("mothership-shelf" in art.read_text(), style=="snow")
+                raw.update(plasma=None, colors="BreezeLight", kv=None)
+                live = backend.current()
+                self.assertTrue(live["values"]["light"])
+                self.assertEqual(live["values"]["dockStyle"], style)
+                backend.save(live, {"dockStyle":"glass" if style=="snow" else "snow"})
+                backend.restore()
+                self.assertIsNone(raw["plasma"])
+                self.assertEqual(backend.current()["values"]["dockStyle"], style)
+
+    def test_legacy_profile_after_external_switch_and_matching_decoration(self):
+        raw, info = self.mock_appearance()
+        opts = backend.DEFAULTS | dict(dockStyle="snow", dockGlass=78, windows=38)
+        night = themes.build_plasma(opts, "")
+        raw.update(kv="MothershipNightB", colors="BreezeLight", decorationLibrary="org.kde.kwin.aurorae.v2",
+                   decoration=themes.SVG_PREFIX + themes.DECORATION)
+        live = backend.current()
+        self.assertEqual(live["profile"], night)
+        self.assertTrue(live["values"]["light"])
+        self.assertEqual(live["values"]["dockGlass"],78)
+        day = next(iter(themes.DAY_DECORATIONS))
+        with patch.object(backend, "build_decoration", return_value=day) as build:
+            backend.save(live, {"light":True})
+            build.assert_called_once_with(themes.SVG_PREFIX + themes.DECORATION, raw["kv"],38,light=True)
+            self.assertEqual(raw["decoration"],day)
+            backend.save(backend.current(), {"light":False})
+            self.assertEqual(raw["decoration"],themes.SVG_PREFIX + themes.DECORATION)
+            backend.restore()
+            self.assertEqual(raw["decoration"],day)
+            raw.update(decoration="Breeze",kv=None,plasma=None,lastPlasma=None)
+            info["mirror"] = True
+            self.assertEqual(backend.current()["values"]["dockStyle"],"snow")
+            backend.save(backend.current(), {"light":True})
+            self.assertEqual(raw["decoration"],"Breeze")
+            self.assertEqual(build.call_count,1)
 
     def test_delayed_helper_removal_and_stale_layout(self):
         with patch.object(backend, "panel", side_effect=[dict(values={},mirror=True),dict(values={},mirror=False)]) as query:

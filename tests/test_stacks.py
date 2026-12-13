@@ -19,6 +19,9 @@ import integrations as extra
 
 
 class DesktopSettings(unittest.TestCase):
+    def test_dock_contrast(self):
+        self.run_qml("tst_dockcontrast.qml")
+
     def test_dock_hover(self):
         self.run_qml("tst_dockhover.qml")
 

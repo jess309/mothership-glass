@@ -106,6 +106,7 @@ static QIcon glyph(const QString &id, QString color="#e3ebfa") {
 static QToolButton *tool(const QString &icon,const QString &tip,std::function<void()> f={}) {
     auto *b=new QToolButton;
     b->setToolTip(tip); b->setAccessibleName(tip);
+    b->setProperty("fileGlyph",icon);
     b->setAutoRaise(true);b->setIcon(glyph(icon));b->setIconSize({20,20});b->setFixedSize(34,32);
     if(f) QObject::connect(b,&QToolButton::clicked,b,[f]{f();});
     return b;
@@ -129,6 +130,7 @@ static QIcon fileIcon(const KFileItem &f) {
     return ico;
 }
 
+#include "style.h"
 #include "artwork.h"
 #include "pane.h"
 #include "browser.h"

@@ -1,14 +1,62 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: GPL-3.0-only
 import sys
-from PyQt6.QtCore import Qt, QLockFile, QSize
-from PyQt6.QtGui import QIcon, QKeySequence, QShortcut
+from PyQt6.QtCore import QTimer, QLocale, QTime, Qt, QLockFile, QSize, QRectF, QVariantAnimation
+from PyQt6.QtGui import QIcon, QKeySequence, QShortcut, QColor, QPainter
 from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox,
     QFormLayout, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton,
     QRadioButton, QScrollArea, QSlider, QStackedWidget, QInputDialog, QListWidget, QVBoxLayout, QWidget)
 import backend as b
+import solar
 import integrations as extra
 from preview import Preview
+
+
+class DockSwitch(QCheckBox):
+    """A keyboard-accessible switch that uses the desktop accent."""
+    def __init__(self):
+        super().__init__()
+        self.setAccessibleName("Auto-hide Dock")
+        self.setFixedSize(50, 30)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.motion = QVariantAnimation(self)
+        self.motion.valueChanged.connect(lambda _: self.update())
+        self.toggled.connect(self.slide)
+
+    def slide(self, checked):
+        start = self.motion.currentValue() if self.motion.state() == self.motion.State.Running else float(not checked)
+        self.motion.stop()
+        self.motion.setDuration(125 if self.isVisible() else 0)
+        self.motion.setStartValue(start)
+        self.motion.setEndValue(float(checked))
+        self.motion.start()
+
+    def hitButton(self, point):
+        return self.rect().contains(point)
+
+    def paintEvent(self, event):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(Qt.PenStyle.NoPen)
+        palette = self.palette()
+        accent = palette.highlight().color()
+        if not self.isEnabled():
+            p.setOpacity(.5)
+        if self.hasFocus():
+            p.setBrush(accent)
+            p.drawRoundedRect(QRectF(0,0,50,30),15,15)
+            p.setBrush(palette.window())
+            p.drawRoundedRect(QRectF(2,2,46,26),13,13)
+        track = palette.windowText().color()
+        track.setAlpha(88)
+        p.setBrush(accent if self.isChecked() else track)
+        p.drawRoundedRect(QRectF(4,4,42,22),11,11)
+        progress = self.motion.currentValue() if self.motion.state() == self.motion.State.Running else float(self.isChecked())
+        x = 6 + 20 * (1-progress if self.isRightToLeft() else progress)
+        p.setBrush(QColor(0,0,0,48))
+        p.drawEllipse(QRectF(x-0.5,6.5,19,19))
+        p.setBrush(Qt.GlobalColor.white)
+        p.drawEllipse(QRectF(x,6,18,18))
 
 
 class Settings(QMainWindow):
@@ -47,14 +95,21 @@ class Settings(QMainWindow):
         self.page("Appearance","Choose app and Plasma colors. Higher transparency reveals more of the desktop.")
         box = QHBoxLayout()
         self.mode = QButtonGroup(self)
-        for n, title in enumerate(("Dark","Light")):
+        for n, title in enumerate(("Dark","Light","Automatic")):
             button = QRadioButton(title)
             self.mode.addButton(button,n)
             box.addWidget(button)
         box.addStretch()
         self.form.addRow("Theme",box)
-        self.mode.idClicked.connect(lambda n:self.change("light",bool(n)))
-        self.controls["light"] = (self.mode,lambda v:self.mode.button(int(v)).setChecked(True))
+        self.mode.idClicked.connect(self.choose_theme)
+        self.controls["light"] = (self.mode, lambda v: self.mode.button(2 if self.values["automatic"] else int(v)).setChecked(True))
+        self.sun = QLabel()
+        self.sun.setWordWrap(True)
+        self.sun.setTextFormat(Qt.TextFormat.PlainText)
+        self.form.addRow(self.sun)
+        self.sun_timer = QTimer(self, interval=60000)
+        self.sun_timer.timeout.connect(self.tick_sun)
+        self.sun_timer.start()
         self.section("Transparency")
         for k,label in [("windows","Kvantum windows"),("menus","Kvantum menus"),
                         ("panels","Top bar"),("popups","Plasma popups")]:
@@ -84,12 +139,13 @@ class Settings(QMainWindow):
         self.check("showDate","Show the date with the time")
         self.combo("dateDisplayFormat","Date position",["Automatic","Beside time","Below time"])
         self.combo("showSeconds","Seconds",["Never","On hover","Always"])
-        self.page("Dock","Choose a style for bottom panels. The preview changes immediately. Use Apply to switch.")
+        self.page("Dock","Choose a style for bottom panels. The same dock style is used in Light and Dark.")
         self.combo("dockStyle","Dock style",["Liquid Glass", "Snow Leopard Glass"],b.DOCK_STYLES)
         self.controls["dockStyle"][0].setAccessibleName("Dock style")
         self.dockNote = QLabel()
         self.dockNote.setWordWrap(True)
         self.form.addRow(self.dockNote)
+        self.dock_visibility()
         self.section("Glass")
         self.slider("dockGlass","Transparency","%")
         self.check("BlurDocks","Blur dock backgrounds")
@@ -97,7 +153,6 @@ class Settings(QMainWindow):
         self.section("Layout")
         self.slider("dockheight","Dock height"," px")
         self.check("dockfloating","Float the dock")
-        self.combo("dockhiding","Visibility",["Always visible","Dodge windows","Auto-hide"],b.DOCK)
         self.section("Task Manager")
         self.combo("groupingStrategy","Grouping",["Do not group","Group by application"])
         self.check("onlyGroupWhenFull","Group only when the dock is full")
@@ -199,8 +254,40 @@ class Settings(QMainWindow):
         QShortcut(QKeySequence.StandardKey.Close,self,activated=self.close)
         self.reload()
 
+    def choose_theme(self, index):
+        self.values["automatic"] = index == 2
+        self.change("light", self.sunlight if index == 2 else bool(index))
+
+    def tick_sun(self):
+        self.refresh_sun()
+        if self.values["automatic"] and self.sunlight is not None and self.values["light"] != self.sunlight:
+            if not self.edits:
+                # The background service may still be applying the transition.
+                # Reload at most once per tick without losing a manual edit.
+                self.reload()
+            elif not self.start["values"]["automatic"]:
+                self.change("light", self.sunlight)
+
+    def refresh_sun(self):
+        self.sunlight = None
+        try:
+            place, self.sunlight, events = solar.schedule()
+            def clock(instant):
+                value = QTime(instant.hour, instant.minute).addSecs(60 if instant.second >= 30 else 0)
+                return QLocale().toString(value, QLocale.FormatType.ShortFormat)
+            times = [("Sunrise " if rising else "Sunset ") + clock(t) for rising, t in events]
+            if not times:
+                times = ["Light all day" if self.sunlight else "Dark all day"]
+            self.sun.setText("  ·  ".join([place.city, *times]) +
+                             "\nLight at sunrise, Dark at sunset. Times use your time zone’s reference city.")
+        except (ValueError, OSError) as exc:
+            self.sun.setText(str(exc))
+        self.refresh()
+
     def preset(self):
         edits = {k:v for k,v in b.desktop.SHELF.items() if k in self.start["available"]}
+        if "light" in edits:
+            edits["automatic"] = False
         self.fill(self.values | edits)
         self.notice("Snow Leopard preset staged for available controls. Review the Dock, Stacks and Desktop pages before applying.")
 
@@ -285,6 +372,35 @@ class Settings(QMainWindow):
         label.setStyleSheet("font-weight:600; padding-top:4px;")
         self.form.addRow(label)
 
+    def dock_visibility(self):
+        row = QWidget()
+        layout = QHBoxLayout(row)
+        layout.setContentsMargins(0, 0, 0, 0)
+        toggle = self.autoHide = DockSwitch()
+        choice = self.whenOff = QComboBox()
+        choice.setAccessibleName("Dock visibility when auto-hide is off")
+        choice.addItem("Always visible", "none")
+        choice.addItem("Dodge windows", "dodgewindows")
+        layout.addWidget(toggle)
+        layout.addSpacing(10)
+        label = QLabel("When off")
+        label.setBuddy(choice)
+        layout.addWidget(label)
+        layout.addWidget(choice)
+        layout.addStretch()
+        self.form.addRow("Auto-hide Dock", row)
+
+        def display(value):
+            off = self.start["raw"].get("dockWhenOff") if value == "autohide" else value
+            choice.setCurrentIndex(choice.findData(off if off in ("none","dodgewindows") else "dodgewindows"))
+            toggle.setChecked(value == "autohide")
+
+        toggle.toggled.connect(choice.setDisabled)
+        toggle.toggled.connect(label.setDisabled)
+        toggle.clicked.connect(lambda on: self.change("dockhiding", "autohide" if on else choice.currentData()))
+        choice.activated.connect(lambda i: self.change("dockhiding", choice.itemData(i)))
+        self.controls["dockhiding"] = (row, display)
+
     def check(self,key,text):
         c=QCheckBox(text)
         self.form.addRow(c)
@@ -330,6 +446,7 @@ class Settings(QMainWindow):
         self.shortcutNote.setText(self.start.get("shortcut_note", ""))
         self.shortcutNote.setVisible(bool(self.shortcutNote.text()))
         self.fill(self.start["values"])
+        self.refresh_sun()
         self.notice(" ".join(self.start["notes"]))
 
     def notice(self,text):
@@ -338,6 +455,7 @@ class Settings(QMainWindow):
 
     def fill(self,values):
         self.loading=True
+        self.reapply=set()
         self.values=values.copy()
         for k,(control,setter) in self.controls.items():
             setter(values[k])
@@ -346,6 +464,10 @@ class Settings(QMainWindow):
 
     def change(self,key,value):
         self.values[key]=value
+        # KDE can already be light while using Breeze instead of Mothership.
+        # Explicitly choosing the current mode or dock should restore our style.
+        if key in ("light", "dockStyle") and self.start["profile"] != (self.start["raw"]["plasma"] or "default"):
+            self.reapply.add(key)
         self.refresh()
 
     def refresh(self):
@@ -355,7 +477,12 @@ class Settings(QMainWindow):
             for widget in (control.buttons() if k=="light" else [control]):
                 widget.setEnabled(enabled)
                 widget.setToolTip("Unavailable with the current desktop configuration" if k not in allowed else "")
-        self.edits={k:v for k,v in self.values.items() if k in allowed and v!=self.start["values"][k]}
+        auto = self.mode.button(2)
+        auto.setEnabled("automatic" in allowed and "light" in allowed and getattr(self, "sunlight", None) is not None)
+        auto.setToolTip("Approximate local times. Updates when your time zone changes." if auto.isEnabled()
+                        else "Requires a city-based time zone, both Mothership themes and a systemd user session.")
+        self.edits={k:v for k,v in self.values.items() if k in allowed and
+                    (v!=self.start["values"][k] or k in self.reapply)}
         self.apply.setEnabled(bool(self.edits) and not b.PENDING.exists())
         self.undo.setEnabled(b.PENDING.exists() or b.UNDO.exists())
         self.undo.setText("Restore interrupted change" if b.PENDING.exists() else "Undo last apply")

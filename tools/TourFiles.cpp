@@ -161,6 +161,9 @@ int main(int argc,char **argv) {
     cfg.setValue("view",int(Icons));cfg.setValue("size",QSize(966,516));
     cfg.setValue("sideWidth",168);cfg.setValue("sizeIcons",148);cfg.setValue("font",15);
     cfg.setValue("sizeColumns",28);cfg.setValue("sizeGallery",74);cfg.sync();
+    // Keep the tour's night scenes independent of the host Qt palette.
+    QPalette night=app.palette();
+    night.setColor(QPalette::Window,QColor("#171f30"));app.setPalette(night);
     auto *b=new Browser(local(folder));
     b->menuBar()->hide();
     // Keep only the synthetic home locations, regardless of mounted volumes.

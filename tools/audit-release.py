@@ -27,6 +27,7 @@ def audit(directory):
                          'usr/share/mothership-glass/settings/integrations.py',
                          'usr/share/mothership-glass/settings/steam-games-menu.py',
                          'usr/share/mothership-glass/settings/desktop.py',
+                         'usr/share/mothership-glass/settings/solar.py',
                          'usr/share/mothership-glass/wallpapers/Orbit-Night.jpg',
                          'usr/share/mothership-glass/wallpapers/Orbit-Day.jpg')
             required += tuple('usr/share/plasma/plasmoids/local.mothership.stacks/' + path

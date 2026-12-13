@@ -57,6 +57,17 @@ int main(int argc,char **argv){
         }
         painter.end();VERIFY(im.save(folder+QString("/Study %1.png").arg(i+1)));
     }
+    // Pin the test appearance independently of the machine running the suite.
+    // Include the case where Breeze defaults have no General/ColorScheme key.
+    auto changeScheme=[&](bool day){
+        QSettings kde(temp.path()+"/config/kdeglobals",QSettings::IniFormat);
+        kde.setValue("Colors:Window/BackgroundNormal",day?QStringList{"239","240","241"}:QStringList{"23","28","37"});
+        kde.setValue("Colors:Header/BackgroundNormal",QStringList{"222","224","226"});
+        kde.setValue("Colors:Header][Inactive/BackgroundNormal",QStringList{"239","240","241"});
+        kde.sync();
+    };
+    const bool day=qEnvironmentVariableIsSet("TEST_LIGHT");
+    changeScheme(day);
     auto *b=new Browser(local(folder));b->show();b->activateWindow();QTest::qWait(350);
     auto snap=[&](QString name){
         QTest::qWait(250);
@@ -76,8 +87,8 @@ int main(int argc,char **argv){
     };
     VERIFY(acceptsFile());
     // Match the decoration across the sidebar, its splitter, and the toolbar.
-    const auto edge=b->isActiveWindow()?b->edge.active:b->edge.inactive;
     auto checkEdge=[&]{
+        const auto edge=b->isActiveWindow()?b->edge.active:b->edge.inactive;
         const auto image=b->grab().toImage();
         for(int x=0;x<image.width();++x){
             const auto c=image.pixelColor(x,0);
@@ -87,6 +98,13 @@ int main(int argc,char **argv){
         return true;
     };
     VERIFY(checkEdge());
+    VERIFY(b->prefs.colors.light==day);
+    if(day){
+        VERIFY(b->edge.active==QColor(222,224,226)&&b->edge.inactive==QColor(239,240,241));
+        VERIFY(b->caption->text()=="Coast");
+        VERIFY(b->caption->palette().color(QPalette::WindowText)==QColor(Qt::black));
+        VERIFY(b->menuBar()->styleSheet().contains("color:#000000"));
+    }
     if(b->prefs.sidebar){
         b->toggleSidebar();QTest::qWait(50);VERIFY(checkEdge());
         b->toggleSidebar();QTest::qWait(50);VERIFY(checkEdge());
@@ -107,6 +125,22 @@ int main(int argc,char **argv){
     VERIFY(b->mode()==Details&&b->dir()==local(folder));
     b->filter->setFocus();QTest::keyClicks(b->filter,"Study");QTest::qWait(100);
     VERIFY(b->active->proxy->rowCount()==4);
+    // A live switch must repaint, not rebuild the KIO models or drop edits.
+    auto *pane=b->active;
+    const auto selected=b->selection();
+    const auto icon=b->eye->icon().cacheKey();
+    for(bool light:{!day,day}){
+        changeScheme(light);
+        VERIFY(QTest::qWaitFor([&]{return b->prefs.colors.light==light;},1600));
+        VERIFY(checkEdge());
+        VERIFY(b->active==pane && b->filter->text()=="Study" && b->selection()==selected);
+        VERIFY((b->filter->palette().text().color().lightness()<128)==light);
+        VERIFY((b->caption->palette().windowText().color().lightness()<128)==light);
+        VERIFY((b->eye->icon().cacheKey()==icon)==(light==day));
+        const auto surface=b->grab().toImage();
+        const auto pixel=surface.pixelColor(surface.width()-15,surface.height()-56);
+        VERIFY((pixel.lightness()>128)==light);
+    }
     QTest::keyClick(b->filter,Qt::Key_Escape);VERIFY(b->active->proxy->rowCount()==13);
     b->toggleHidden();VERIFY(loaded(b)&&b->active->proxy->rowCount()==14);
     b->toggleHidden();b->changeView(Columns);VERIFY(loaded(b));

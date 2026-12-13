@@ -33,7 +33,7 @@ The tour uses sample files, the project's QML components and offscreen renders o
 
 </details>
 
-**New in 1.5.2** · On the [Snow Leopard Glass dock](#dock-styles), a soft blue glow follows each icon's outline. Apps, Application Dashboard, Downloads and Trash grow by 8% on hover. Trash keeps a smaller resting size and its full drop target. New docks start with window thumbnails turned off.
+**New in 1.5.2** · On the [Snow Leopard Glass dock](#dock-styles), a soft blue glow follows each icon's outline. Apps, Application Dashboard, Downloads and Trash grow by 8% on hover. Trash uses the same scale as the other dock icons and keeps its full drop target. New docks start with window thumbnails turned off.
 
 **Copy across Linux and Mac.** The [optional clipboard bridge](docs/clipboard.md) shares text between paired computers on your LAN. If your Mac already uses Universal Clipboard with an iPhone or iPad, it can bridge that text too. It is disabled by default, uses your own locally generated credentials, and needs an awake, unlocked Mac.
 
@@ -90,10 +90,10 @@ Open **System Settings → Colors & Themes → Mothership Glass** or search for 
 
 | Page | Controls |
 | --- | --- |
-| Appearance | Choose light or dark colors. Adjust transparency separately for Kvantum windows, Kvantum menus, the top bar and Plasma popups. Turn off the fully clear bar to adjust its tint. |
+| Appearance | Choose Light, Dark or Automatic. Adjust transparency separately for Kvantum windows, Kvantum menus, the top bar and Plasma popups. Turn off the fully clear bar to adjust its tint. |
 | Liquid Glass | Adjust blur, refraction, brightness, saturation, contrast, edge lighting and highlights when the compatible Glass effect is loaded. |
 | Menu bar & clock | Change the top panel height, floating behavior, date position and seconds. |
-| Dock | Choose Liquid Glass or Snow Leopard Glass. Set transparency, dock blur, height, floating behavior, visibility, grouping, spacing, window filters and thumbnails. |
+| Dock | Choose Liquid Glass or Snow Leopard Glass. Set transparency, dock blur, height, floating behavior, auto-hide, grouping, spacing, window filters and thumbnails. |
 | Stacks | Toggle the Downloads fan, desktop file grouping, native Trash and quiet hover independently. |
 | Desktop | Configure KRunner, Overview, click behavior, keyboard shortcuts, animation duration and window borders and buttons. |
 | Control Center | Keep tray icons inside the popup or show the panel tray too. Choose the column count and toggle labels, media and system tools. |
@@ -114,11 +114,17 @@ The user installer adds the settings window, menu entries, ringed-planet icon, O
 
 Light mode uses Breeze Light and the installed KvMojaveLight Kvantum theme. Dark mode uses the Mothership Glass styles. The module generates user-owned variants under the XDG Plasma theme and Kvantum directories and leaves the source themes untouched. The last change is saved privately under `$XDG_STATE_HOME/mothership-glass/settings` (normally `~/.local/state/mothership-glass/settings`). Undo restores named styles and changed settings. Save custom palette edits as a named scheme first.
 
-The dark Mothership title bar fades into the top Kvantum toolbar. Mothership Files uses the same transition across its sidebar and toolbar, including when the menu is inside the window. If you change window transparency while using this decoration, Settings also saves a matching Aurorae variant under `$XDG_DATA_HOME/aurorae/themes` (normally `~/.local/share/aurorae/themes`). Reopen running Qt apps to refresh their toolbars. Other window decorations and apps that draw their own headers can look different.
+**Automatic appearance.** In **Appearance → Theme**, select **Automatic** and click **Apply**. Mothership switches to Light at sunrise and Dark at sunset, checks again after login or sleep, and follows changes to your time zone. Select Light or Dark and apply to stop automatic switching. The schedule is off by default and applies only to your desktop account.
+
+The settings page shows the reference city and today’s estimated times. Mothership looks up the session’s named time zone in the local IANA time-zone database, then uses [NOAA’s solar equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) offline. Times can differ from your location within the same zone. If your time zone has no reference city, choose a city-based time zone in KDE. During polar day or night, the current mode stays in effect until the sun crosses the horizon.
+
+**Switching appearance.** Choose Light or Dark in Mothership settings to keep your dock style, transparency and panel layout. Applying a KDE Global Theme can replace the active Plasma style. To bring back the saved dock and panels, select Light or Dark again in Mothership settings and click **Apply**, even if that mode is already selected.
+
+Mothership Files follows the desktop colors across all four views. Light mode uses a tinted sidebar and a brighter surface behind filenames. Mothership window decorations align the title bar, sides and corner mask in both modes. In Light mode, Files and standard Kvantum windows continue the title gradient beneath menus and toolbars. Apps that paint their own backgrounds control that transition. If you change window transparency while using this decoration, Settings also saves a matching Aurorae variant under `$XDG_DATA_HOME/aurorae/themes` (normally `~/.local/share/aurorae/themes`). Reopen running Qt apps to refresh their toolbars. In Light mode, window titles and the Files toolbar title use black text. Plasma’s Global Menu shows menus from apps that export them. Apps that draw their own headers may keep their menus and window buttons inside the window.
 
 Controls are disabled when their dependencies are missing. The module looks for a single top panel containing Control Center or a single top panel, then a corresponding dock. Ambiguous panels are skipped. No panels are created by the settings window. Clear-bar support requires the Mothership Clear Menu Bar widget. The Control Center page requires widget 1.3 or newer.
 
-To remove a user-only installation, turn off screenshot shortcut management, select Liquid Glass, apply the changes and close the settings window. Reset the launcher icon if you selected the planet. Remove `icons/hicolor/scalable/apps/mothership-menu-symbolic.svg`, `plasma/plasmoids/local.mothership.shelf`, `mothership-glass/settings`, `applications/local.mothership.settings.desktop` and `plasma/systemsettings/externalmodules/kcm_mothership.desktop` under your XDG data home (normally `~/.local/share`). Select other styles before removing any generated themes.
+To remove a user-only installation, turn off screenshot shortcut management, select Liquid Glass, apply the changes and close the settings window. In Plasma Edit Mode, remove Mothership Dock Reflections from the dock. Reset the launcher icon if you selected the planet. Remove `icons/hicolor/scalable/apps/mothership-menu-symbolic.svg`, `plasma/plasmoids/local.mothership.shelf`, `mothership-glass/settings`, `applications/local.mothership.settings.desktop` and `plasma/systemsettings/externalmodules/kcm_mothership.desktop` under your XDG data home (normally `~/.local/share`). Select other styles before removing any generated themes.
 
 ### Stacks and the Snow Leopard preset
 
@@ -164,9 +170,15 @@ To restore the previous shortcuts, clear the checkbox and select **Apply**. This
 
 In **Dock → Dock style**, choose **Snow Leopard Glass** for a sloped glass shelf with a polished front lip and blue running lights. **Liquid Glass** is the default rounded dock. Select **Apply** to switch or **Undo last apply** to revert. For the full effect, use a translucent floating bottom panel and enable KWin Glass. The shelf also works with KDE Blur. Like other Plasma styles, the artwork applies to all bottom panels.
 
+Turn on **Dock → Auto-hide Dock** and click **Apply** to hide the dock until the pointer reaches the screen edge. With the switch off, choose **Always visible** or **Dodge windows**. The switch remembers the last applied off mode when you reopen Settings.
+
 ![Snow Leopard Glass with the glow following the Files folder tab and the rounded compass icon](docs/dock-glow.png)
 
-With one Icons-Only Task Manager on the dock, selecting the shelf adds the zero-width **Mothership Dock Reflections** widget. It mirrors the icons on the glass. Hovering over an app, Application Dashboard, Downloads or Trash adds a blue glow and enlarges the artwork by 8% over 130 milliseconds. Icon spacing and drop targets stay fixed. An app requesting attention glows without enlarging. Badges and running lights remain separate. Switching back removes the widget and leaves your launchers in place.
+With one Icons-Only Task Manager on the dock, applying a dock style or changing appearance adds the zero-width **Mothership Dock Reflections** widget. Both styles use it to adjust icon contrast. The widget samples the configured local wallpaper behind each icon and blends it with the panel artwork. Simple symbols can switch between light and dark. Dark, detailed icons get a subtle lift on dark backgrounds. The original icon files stay untouched. Animated wallpapers and windows behind the dock can differ from the sampled background.
+
+To keep a custom System Settings icon in its original colors, place your SVG at `~/.local/share/icons/hicolor/scalable/apps/mothership-gear.svg` and start a new Plasma session. The dock uses it for both the pinned launcher and the running app. Other apps keep their theme icons.
+
+On Snow Leopard Glass the widget also mirrors the icons on the shelf. Hovering over an app, Application Dashboard, Downloads or Trash adds a blue glow and enlarges the artwork by 8% over 130 milliseconds. Icon spacing and drop targets stay fixed. An app requesting attention glows without enlarging. Badges and running lights remain separate. Liquid Glass turns off reflections and hover zoom while retaining automatic contrast.
 
 New docks created by `mothership-ux panels` hide window thumbnails on hover. Existing docks keep their settings. To change this on any dock, open **Configure Icons-Only Task Manager → Appearance** and toggle **Show small window previews when hovering over tasks**. Text labels, media controls and clicks on grouped apps still work.
 

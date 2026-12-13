@@ -3,7 +3,7 @@
     "KPlugin": {
         "Id": "local.mothership.shelf",
         "Name": "Mothership Dock Reflections",
-        "Description": "Add reflections, blue highlights and matching hover zoom to the Snow Leopard glass shelf",
+        "Description": "Adjust icon contrast on both docks and add reflections, blue highlights and hover zoom to Snow Leopard Glass",
         "Category": "Utilities",
         "Icon": "preferences-desktop-theme",
         "Authors": [{"Name": "Mothership"}],

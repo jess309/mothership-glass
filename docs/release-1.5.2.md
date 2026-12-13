@@ -2,9 +2,13 @@
 
 On the Snow Leopard Glass dock, apps, Application Dashboard, Downloads and Trash now grow by **8% over 130 milliseconds** when the pointer enters. A soft blue glow follows the outline of each icon. Moving the pointer away restores its resting size.
 
-- Trash starts 25% smaller to match the proportions of Downloads. Its entire original area still accepts clicks and file drops. Hover works even when KDE sends the first pointer event to the tooltip.
+- Trash uses the same scale as the other dock icons. Its entire original area still accepts clicks and file drops. Hover works even when KDE sends the first pointer event to the tooltip.
 - Downloads keeps its own animation, including while the fan is open. The shelf applies no second zoom.
 - App icons stay in their slots. An app that needs attention glows without growing until you hover over it.
+
+## Automatic appearance
+
+Choose **Appearance → Theme → Automatic** to switch at sunrise and sunset. The schedule uses the reference city for each user’s time zone. The optional feature uses local time-zone data and a systemd user service.
 
 ## Upgrading from 1.5.1
 

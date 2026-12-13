@@ -69,6 +69,7 @@ static ThumbCache *thumbs(){
     return tc;
 }
 struct Preferences {
+    FileColors colors;
     int icon=80, list=22, col=24, gallery=84, font=14, count=3;
     bool foldersFirst=true, thumbnails=true, preview=false, hidden=false, sidebar=true, perFolder=false;
     int sort=0;
@@ -111,13 +112,15 @@ public:
         if(mode==Details){bg=rect; bg.adjust(0,1,0,-1);}
         if(grid)bg=rect.adjusted(3,3,-3,-3);
         p->setClipRect(rect);
-        QColor text(238,243,252),secondary(166,182,204);
+        const auto &ink=prefs.colors;
+        const bool reverse=selected&&(focused||!ink.light);
+        QColor text=ink.light?QColor("#172438"):QColor(238,243,252);
+        QColor secondary=ink.light?QColor("#475b74"):QColor(166,182,204);
         if(selected || hover || (mode==Details && idx.row()%2)){
-            auto color=selected?(focused?QColor(28,114,225,226):QColor(105,145,205,90)):
-                hover?QColor(184,209,255,29):QColor(151,173,225,11);
+            auto color=selected?ink.selection(focused):hover?ink.hover():ink.alternate();
             p->setPen(Qt::NoPen);p->setBrush(color);
             if(mode==Details)p->drawRect(bg);else p->drawRoundedRect(bg,grid?10:6,grid?10:6);
-            if(selected)text=secondary=Qt::white;
+            if(reverse)text=secondary=Qt::white;
         }
         auto font=op.font;font.setPixelSize(prefs.font);font.setWeight(QFont::Normal);
         p->setFont(font);
@@ -152,7 +155,7 @@ public:
         if(name.isEmpty())name=idx.data().toString();
         p->setPen(text);
         if(mode==Columns && f.isDir()){
-            glyph("right",selected?"#ffffff":"#95a5bd").paint(p,QRect(bg.right()-19,rect.center().y()-6,13,13));
+            glyph("right",reverse?"#ffffff":ink.light?"#667a94":"#95a5bd").paint(p,QRect(bg.right()-19,rect.center().y()-6,13,13));
         }
         if(mode==Icons){
             QRect tr=bg.adjusted(4,n+11,-4,-2);
@@ -198,7 +201,7 @@ class Preview : public QWidget {
     quint64 serial=0;
 public:
     QToolButton *quick;
-    Preview(bool gallery,std::function<void()> action) {
+    Preview(bool gallery,const FileColors &ink,std::function<void()> action) {
         setObjectName("previewPane");setMinimumWidth(154);
         auto *l=new QVBoxLayout(this);margins(l,14,6);
         text->setReadOnly(true);text->setFrameStyle(QFrame::NoFrame);
@@ -210,6 +213,7 @@ public:
             l->addWidget(b);
         }
         quick=tool("eye","Quick Look (Space)",action);
+        quick->setIcon(glyph("eye",ink.tool()));
         quick->setText("Quick Look");quick->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         quick->setFixedSize(128,31);quick->setObjectName("pill");
         if(!gallery)l->addWidget(quick,0,Qt::AlignHCenter);else {quick->setParent(this);quick->hide();}

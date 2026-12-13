@@ -33,7 +33,7 @@ def install():
             sys.exit("Missing program " + name)
     target = DATA/UI
     target.mkdir(parents=True,exist_ok=True)
-    for name in ("main.py","preview.py","backend.py","screenshots.py","themes.py","shelf.py","panel.js","desktop.py","integrations.py","steam-games-menu.py"):
+    for name in ("main.py","preview.py","backend.py","screenshots.py","themes.py","solar.py","shelf.py","panel.js","desktop.py","integrations.py","steam-games-menu.py"):
         shutil.copyfile(ROOT/UI/name, target/name)
     shutil.copytree(ROOT/UI.parent/"wallpapers", DATA/UI.parent/"wallpapers", dirs_exist_ok=True)
     icon = Path("icons/hicolor/scalable/apps/mothership-menu-symbolic.svg")
