@@ -1,17 +1,21 @@
 # Mothership Glass
 
+**[▶ Watch the 38-second tour with sound](https://cdn.jsdelivr.net/gh/jess309/mothership-glass@01257067f42e12ea923ef17802cbf8cc74f49b9d/docs/mothership-glass.mp4)** · [Download MP4](https://raw.githubusercontent.com/jess309/mothership-glass/01257067f42e12ea923ef17802cbf8cc74f49b9d/docs/mothership-glass.mp4) · 1080p · Original piano jazz
+
+<a href="https://cdn.jsdelivr.net/gh/jess309/mothership-glass@01257067f42e12ea923ef17802cbf8cc74f49b9d/docs/mothership-glass.mp4">
+<picture>
+  <source media="(prefers-reduced-motion: no-preference)" srcset="docs/effects.webp">
+  <img src="docs/preview.png" alt="Play the Mothership Glass tour with sound. An open desktop stack sits above the reflective Snow Leopard Glass dock.">
+</picture>
+</a>
+
 A glass desktop for KDE Plasma 6. Fan out a stack, drag a photo into Mothership Files and press **Space** for a full preview. Choose a reflective shelf or a rounded dock, with a clear menu bar and Control Center above.
 
 **[Download the latest release](https://github.com/jess309/mothership-glass/releases/latest)** · [1.5.2 release notes](docs/release-1.5.2.md) · [Dependencies by feature](docs/dependencies.md)
 
-<picture>
-  <source media="(prefers-reduced-motion: no-preference)" srcset="docs/effects.webp">
-  <img src="docs/preview.png" alt="Mothership Glass on KDE Plasma 6 with desktop stacks grouped by file type, a fan of image previews and the reflective Snow Leopard Glass dock">
-</picture>
+[View the still](docs/preview.png) · [Compare the docks](#dock-styles) · [Open the settings guide](#mothership-settings)
 
-[Watch the 38-second tour](docs/effects.webp) · [View the still](docs/preview.png) · [Compare the docks](#dock-styles) · [Open the settings guide](#mothership-settings)
-
-The tour combines **two development branches**. [`release/v1.5.2`](https://github.com/jess309/mothership-glass/tree/release/v1.5.2) includes paged desktop fans and drag and drop from both fans. [`main`](https://github.com/jess309/mothership-glass/tree/main#rearrange-desktops-in-overview) adds optional desktop reordering in Overview on KWin 6.8 with Qt 6.12 or newer. Check the [release notes](https://github.com/jess309/mothership-glass/releases) for features in a packaged build.
+The tour shows features from this branch and optional [desktop reordering on main](https://github.com/jess309/mothership-glass/tree/main#rearrange-desktops-in-overview). Check the [release notes](https://github.com/jess309/mothership-glass/releases) for the features in a packaged build.
 
 <details>
 <summary>Tour chapters and setup guides</summary>
