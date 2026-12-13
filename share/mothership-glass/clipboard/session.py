@@ -23,17 +23,18 @@ def session_snapshot():
 class SessionGuard:
     def __init__(self):
         import dbus
-        from dbus.mainloop.glib import DBusGMainLoop
+        from dbus.mainloop.glib import DBusGMainLoop, threads_init
         from gi.repository import GLib
+        threads_init()
         DBusGMainLoop(set_as_default=True)
         self.epoch = 0
         self.sleeping = False
         self.session_id = None
         self.bus = dbus.SessionBus()
         self.system = dbus.SystemBus()
-        self.bus.add_signal_receiver(self.transition, signal_name='ActiveChanged', dbus_interface='org.freedesktop.ScreenSaver')
-        self.system.add_signal_receiver(self.sleep_transition, signal_name='PrepareForSleep', dbus_interface='org.freedesktop.login1.Manager')
-        self.system.add_signal_receiver(self.properties_changed, signal_name='PropertiesChanged', dbus_interface='org.freedesktop.DBus.Properties')
+        self.bus.add_signal_receiver(self.transition, signal_name='ActiveChanged', dbus_interface='org.freedesktop.ScreenSaver', bus_name='org.freedesktop.ScreenSaver')
+        self.system.add_signal_receiver(self.sleep_transition, signal_name='PrepareForSleep', dbus_interface='org.freedesktop.login1.Manager', bus_name='org.freedesktop.login1')
+        self.system.add_signal_receiver(self.properties_changed, signal_name='PropertiesChanged', dbus_interface='org.freedesktop.DBus.Properties', bus_name='org.freedesktop.login1')
         self.loop = GLib.MainLoop()
         self.thread = threading.Thread(target=self.loop.run, daemon=True)
         self.thread.start()

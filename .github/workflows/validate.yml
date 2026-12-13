@@ -27,6 +27,11 @@ jobs:
           set -euo pipefail
           source PKGBUILD
           pacman -S --needed --noconfirm "${depends[@]}" "${makedepends[@]}" git fakeroot python-dbus python-gobject wl-clipboard openssl mesa
+          # The virtual test compositor needs no real-time capability. Docker
+          # refuses to execute Arch's capability-bearing KWin binary otherwise.
+          if [[ -n "$(getcap /usr/bin/kwin_wayland)" ]]; then
+            setcap -r /usr/bin/kwin_wayland
+          fi
           useradd --create-home builder
           chown -R builder:builder "$GITHUB_WORKSPACE"
       - name: Test and build sanitized package

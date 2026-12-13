@@ -21,4 +21,5 @@ for attempt in {1..100}; do
 done
 test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" || { tail -n 30 "$XDG_RUNTIME_DIR/compositor.log"; exit 1; }
 python -B tests/wayland_clipboard_smoke.py
+python -B tests/session_signal_smoke.py
 '
