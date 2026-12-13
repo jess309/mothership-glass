@@ -40,6 +40,35 @@ class Integrations(unittest.TestCase):
         ux.STOCK = Path(tmp.name)/'stock'
         self.ux = ux
 
+    def test_only_new_docks_disable_hover_previews(self):
+        from PyQt6.QtCore import QCoreApplication
+        from PyQt6.QtQml import QJSEngine
+
+        app = QCoreApplication.instance() or QCoreApplication([])
+        engine = QJSEngine()
+        script = (ROOT / 'share/mothership-glass/panels.js').read_text()
+        engine.evaluate("""
+            var layout = [], edits = [];
+            function print() {}
+            function panels() { return layout; }
+            function Panel() {
+                layout.push(this);
+                this.addWidget = type => ({
+                    type,
+                    writeConfig(key, value) {
+                        edits.push([type, this.currentConfigGroup, key, value]);
+                    },
+                    reloadConfig() {}
+                });
+            }
+        """)
+        for attempt in range(2):
+            result = engine.evaluate(script)
+            self.assertFalse(result.isError(), result.toString())
+            writes = engine.evaluate('edits.filter(e => e[2] === "showToolTips")').toVariant()
+            self.assertEqual(writes, [['org.kde.plasma.icontasks', ['General'], 'showToolTips', False]])
+            self.assertEqual(engine.evaluate('layout.length').toInt(), 2)
+
     def test_pinch_rejects_other_motion_and_rearms(self):
         for n in range(1,7):
             p=Pinch(0,40,55)

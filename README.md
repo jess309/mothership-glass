@@ -115,6 +115,8 @@ In **Dock → Dock style**, choose **Snow Leopard Glass** for a sloped glass she
 
 With one Icons-Only Task Manager on the dock, selecting the shelf adds the zero-width **Mothership Dock Reflections** widget. It mirrors the icons on the glass and traces their outlines with a soft blue glow when you hover or an app needs attention. Badges and running lights remain separate. Switching back removes the widget and leaves your launchers in place.
 
+New docks created by `mothership-ux panels` hide window thumbnails on hover. Existing docks keep their settings. To change this on any dock, open **Configure Icons-Only Task Manager → Appearance** and toggle **Show small window previews when hovering over tasks**. Text labels, media controls and clicks on grouped apps still work.
+
 Without a compatible task manager or GPU rendering, the shelf uses a soft radial highlight and skips live reflections. If you already use the shelf, apply **Liquid Glass** and then **Snow Leopard Glass** after upgrading to regenerate the artwork.
 
 ## Control Center

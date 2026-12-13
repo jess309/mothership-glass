@@ -25,6 +25,10 @@
                 item.currentConfigGroup = ["General"];
                 item.writeConfig("icon", "mothership-menu-symbolic");
                 item.reloadConfig();
+            } else if (id === "org.kde.plasma.icontasks") {
+                item.currentConfigGroup = ["General"];
+                item.writeConfig("showToolTips", false);
+                item.reloadConfig();
             } else if (id === "org.kde.plasma.panelspacer") {
                 item.currentConfigGroup = ["General"];
                 item.writeConfig("expanding", true);
