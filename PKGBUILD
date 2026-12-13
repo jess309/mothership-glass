@@ -1,14 +1,15 @@
 # Local source build. Run makepkg from a complete checkout of this repository.
 # Maintainer: Mothership Glass contributors
 pkgname=mothership-glass
-pkgver=1.0.0
+pkgver=1.1.0
 pkgrel=1
-pkgdesc='Plasma 6 glass theme, clear menu bar, trackpad gestures and Spacebar file previews'
+pkgdesc='Plasma 6 glass theme, column file manager, trackpad gestures and Spacebar previews'
 arch=('x86_64')
 url='https://github.com/jess309/mothership-glass'
 license=('GPL-3.0-only')
 depends=('plasma-workspace>=6' 'kwin' 'aurorae' 'kvantum' 'kconfig' 'qt6-tools'
-         'python' 'qt6-base' 'qt6-webengine' 'qt6-multimedia' 'libarchive' 'gcc-libs' 'glibc')
+         'kio' 'kio-extras' 'kcoreaddons' 'kwidgetsaddons' 'kwindowsystem' 'kitemviews' 'kjobwidgets'
+         'python' 'qt6-base' 'qt6-svg' 'qt6-webengine' 'qt6-multimedia' 'libarchive' 'gcc-libs' 'glibc')
 makedepends=('pkgconf' 'gcc')
 optdepends=('kwin-effects-glass-git: enable refraction instead of KDE Blur'
             'dolphin: file manager shortcuts'
@@ -22,6 +23,8 @@ options=('!debug')
 
 build() {
     cd "$startdir"
+    CXXFLAGS="$CXXFLAGS -ffile-prefix-map=$startdir=. -ffile-prefix-map=$srcdir=." \
+        src-files/build.sh "$srcdir/mothership-files"
     g++ $CPPFLAGS $CXXFLAGS -fPIC -std=c++20 -Wall -Wextra \
         -ffile-prefix-map="$startdir"=. -ffile-prefix-map="$srcdir"=. \
         src-viewer/quicklook.cpp -o "$srcdir/mothership-quicklook" $LDFLAGS \
@@ -36,7 +39,7 @@ check() {
 
 package() {
     cd "$startdir"
-    install -Dm755 -t "$pkgdir/usr/bin" bin/mothership-glass bin/mothership-ux "$srcdir/mothership-quicklook"
+    install -Dm755 -t "$pkgdir/usr/bin" bin/mothership-glass bin/mothership-ux "$srcdir/mothership-quicklook" "$srcdir/mothership-files"
     install -Dm644 -t "$pkgdir/usr/lib/systemd/user" systemd/mothership-pinch.service
     install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" README.md CREDITS.md
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"

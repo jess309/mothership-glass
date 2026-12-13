@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Compile with SOURCE=tests.cpp TEST_MODULE=Qt6Test ./build.sh /tmp/files-test.
+// Requires an isolated D-Bus session with a throwaway HOME and a display.
+#define FILES_TEST
+#include "main.cpp"
+#include <QtTest>
+#define VERIFY(x) do {if(!(x)){qCritical()<<"Check failed on line"<<__LINE__<<#x;return 1;}}while(0)
+static bool loaded(Browser *b){
+    return QTest::qWaitFor([b]{
+        for(auto *p:b->panes)if(p->busy)return false;
+        return true;
+    },4000);
+}
+static bool click(Browser *b,Pane *p,QString name){
+    for(int i=0;i<p->proxy->rowCount();++i){
+        auto idx=p->proxy->index(i,0);
+        if(idx.data().toString()!=name)continue;
+        p->view->scrollTo(idx);QTest::qWait(20);
+        auto r=p->view->visualRect(idx);
+        if(r.isEmpty())return false;
+        QTest::mouseClick(p->view->viewport(),Qt::LeftButton,{},r.center());
+        QTest::qWait(60);return loaded(b);
+    }
+    return false;
+}
+int main(int argc,char **argv){
+    QTemporaryDir temp;
+    if(!temp.isValid())return 2;
+    qputenv("XDG_CONFIG_HOME",QFile::encodeName(temp.path()+"/config"));
+    QApplication app(argc,argv);
+    app.setQuitOnLastWindowClosed(false);
+    if(qEnvironmentVariableIsSet("TEST_ICON_PATH"))QIcon::setThemeSearchPaths(QStringList{qEnvironmentVariable("TEST_ICON_PATH")}+QIcon::themeSearchPaths());
+    QIcon::setThemeName(qEnvironmentVariable("TEST_ICON_THEME","breeze-dark"));
+    QString root=temp.path()+"/Documents/Studio",work=root+"/Projects",folder=work+"/Coast";
+    QDir fs;
+    for(auto n:{"Archive","Collections","Projects","Research","Shared","Templates","Work in Progress"})fs.mkpath(root+"/"+n);
+    for(auto n:{"Atlas","Brand Guides","Coast","Editorial","Exhibitions","Films","Mockups","Studio Notes","Wildflowers"})fs.mkpath(work+"/"+n);
+    for(auto n:{"Artwork","Exports","References","Source Files"})fs.mkpath(folder+"/"+n);
+    for(auto n:{"Brief.txt","Credits.txt","Launch checklist.md","Palette.csv","Shot list.txt",".hidden"}){
+        QFile f(folder+"/"+n);VERIFY(f.open(QIODevice::WriteOnly));
+        f.write("Coast\n\nField notes from the Pacific.\n\nA study in light, color and the horizon.\n");
+    }
+    for(int i=0;i<4;++i){
+        QImage im(840,600,QImage::Format_RGB32);
+        QPainter painter(&im);
+        QLinearGradient grad(0,0,0,600);
+        grad.setColorAt(0,QColor::fromHsv(205+i*23,196,194));
+        grad.setColorAt(0.6,QColor::fromHsv(34+i*7,94,254));
+        grad.setColorAt(1,QColor::fromHsv(210+i*18,231,118));
+        painter.fillRect(im.rect(),grad);painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(Qt::NoPen);painter.setBrush(QColor(255,241,197,220));
+        painter.drawEllipse(QPointF(255+100*i,270),99,99);
+        for(int j=0;j<5;++j){
+            QPainterPath path;path.moveTo(0,600);path.lineTo(0,390+j*40);
+            path.cubicTo(285,200+j*90,470,607-j*12,850,290+j*60);path.lineTo(850,600);
+            painter.fillPath(path,QColor::fromHsv(202+6*j+i*17,140+j*18,192-j*20));
+        }
+        painter.end();VERIFY(im.save(folder+QString("/Study %1.png").arg(i+1)));
+    }
+    auto *b=new Browser(local(folder));b->show();b->activateWindow();QTest::qWait(350);
+    auto snap=[&](QString name){
+        QTest::qWait(250);
+        if(argc>1)b->grab().save(QString::fromLocal8Bit(argv[1])+"/"+name+".png");
+    };
+    snap("columns");VERIFY(loaded(b));
+    VERIFY(b->mode()==Columns&&b->panes.size()==3);
+    VERIFY(b->panes[0]->selected().count()==1 && b->panes[1]->selected().count()==1);
+    VERIFY(b->panes.last()->proxy->rowCount()==13);
+    VERIFY(click(b,b->panes.last(),"Study 2.png"));snap("preview");
+    VERIFY(b->preview&&b->body->count()==3&&b->selection().count()==1);
+    QTest::mouseClick(b->modes[Gallery],Qt::LeftButton);VERIFY(loaded(b));snap("gallery");
+    VERIFY(b->mode()==Gallery&&b->selection().size()==1&&b->selection().first().name()=="Study 2.png");
+    QTest::keyClick(b->active->view,Qt::Key_1,Qt::ControlModifier);VERIFY(loaded(b));snap("icons");
+    VERIFY(b->mode()==Icons&&b->dir()==local(folder));
+    QTest::mouseClick(b->modes[Details],Qt::LeftButton);VERIFY(loaded(b));snap("list");
+    VERIFY(b->mode()==Details&&b->dir()==local(folder));
+    b->filter->setFocus();QTest::keyClicks(b->filter,"Study");QTest::qWait(100);
+    VERIFY(b->active->proxy->rowCount()==4);
+    QTest::keyClick(b->filter,Qt::Key_Escape);VERIFY(b->active->proxy->rowCount()==13);
+    b->toggleHidden();VERIFY(loaded(b)&&b->active->proxy->rowCount()==14);
+    b->toggleHidden();b->changeView(Columns);VERIFY(loaded(b));
+    VERIFY(click(b,b->panes.last(),"Artwork"));VERIFY(b->dir()==local(folder+"/Artwork"));
+    VERIFY(b->panes.count()==3&&b->panes.last()->proxy->rowCount()==0);
+    b->history(false);VERIFY(loaded(b));VERIFY(b->dir()==local(folder));
+    VERIFY(click(b,b->panes[1],"Atlas"));VERIFY(b->dir()==local(work+"/Atlas"));
+    VERIFY(click(b,b->panes[1],"Coast"));VERIFY(b->dir()==local(folder));
+    QTest::keyClick(b->panes[1]->view,Qt::Key_Right);QTest::qWait(75);
+    VERIFY(loaded(b));VERIFY(b->dir()==local(folder+"/Artwork"));
+    QTest::keyClick(b->active->view,Qt::Key_Left);QTest::qWait(75);
+    VERIFY(loaded(b));VERIFY(b->dir()==local(folder));
+    b->changeView(Icons);VERIFY(loaded(b));
+    VERIFY(click(b,b->active,"Brief.txt"));
+    auto bin=temp.path()+"/bin";VERIFY(fs.mkpath(bin));
+    QFile stub(bin+"/mothership-quicklook");VERIFY(stub.open(QIODevice::WriteOnly));
+    stub.write("#!/bin/sh\nprintf '%s' \"$1\" > \"$TEST_QUICKLOOK\"\n");
+    stub.close();VERIFY(stub.setPermissions(QFileDevice::ReadOwner|QFileDevice::ExeOwner));
+    qputenv("PATH",QFile::encodeName(bin)+":"+qgetenv("PATH"));
+    qputenv("TEST_QUICKLOOK",QFile::encodeName(temp.path()+"/seen"));
+    QTest::keyClick(b->active->view,Qt::Key_Space);
+    QFile seen(temp.path()+"/seen");
+    VERIFY(QTest::qWaitFor([&]{return seen.size()>0;},2000));
+    VERIFY(seen.open(QIODevice::ReadOnly)&&seen.readAll()==QFile::encodeName(folder+"/Brief.txt"));
+    QTest::keyClick(b->active->view,Qt::Key_C,Qt::ControlModifier);
+    b->paste(local(folder+"/Exports"));
+    VERIFY(QTest::qWaitFor([&]{return QFileInfo::exists(folder+"/Exports/Brief.txt");},3000));
+    b->go(local(folder+"/Exports"));VERIFY(loaded(b));VERIFY(click(b,b->active,"Brief.txt"));
+    b->copyFiles(true);b->paste(local(folder+"/Artwork"));
+    VERIFY(QTest::qWaitFor([&]{return QFileInfo::exists(folder+"/Artwork/Brief.txt")&&!QFileInfo::exists(folder+"/Exports/Brief.txt");},3000));
+    b->go(local(folder));VERIFY(loaded(b));
+    b->addTab(local(root));VERIFY(loaded(b));VERIFY(b->dir()==local(root)&&b->tabs.size()==2);
+    b->closeTab(1);VERIFY(loaded(b));VERIFY(b->dir()==local(folder));
+    b->prefs.perFolder=true;b->changeView(Details);VERIFY(loaded(b));
+    b->go(local(work));b->changeView(Columns);VERIFY(loaded(b));b->go(local(folder));
+    VERIFY(loaded(b)&&b->mode()==Details);
+    b->adjustZoom(1);int z=b->prefs.list;b->close();QTest::qWait(90);
+    auto *other=new Browser(local(folder));other->show();VERIFY(loaded(other));
+    VERIFY(other->prefs.list==z&&other->mode()==Details);
+    other->close();QTest::qWait(100);
+    auto *home=new Browser(local(QDir::homePath()));home->show();VERIFY(loaded(home));
+    home->changeView(Columns);VERIFY(loaded(home));QTest::qWait(250);if(argc>1)home->grab().save(QString::fromLocal8Bit(argv[1])+"/home.png");
+    VERIFY(home->body->count()==3&&home->panes.size()==1);
+    home->close();QTest::qWait(100);
+    fprintf(stderr,"PASS: four views, columns, preview, selection, filter, hidden files, history, arrows, Spacebar dispatch, copy and move, tabs and saved settings\n");
+    return 0;
+}

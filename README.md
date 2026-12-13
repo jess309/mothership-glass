@@ -6,26 +6,35 @@ A dark theme for KDE Plasma 6. The top menu bar lets the wallpaper show through.
 
 *Preview rendered from the theme's Plasma frames. The live refraction depends on your compositor.*
 
-The package also includes [optional gestures, window placement, a panel layout and Spacebar file previews](#optional-desktop-features). The appearance and desktop integrations can be used independently.
+The package includes [Mothership Files](#mothership-files) and [optional gestures, window placement, a panel layout and Spacebar file previews](#optional-desktop-features). The appearance and desktop integrations can be used independently.
 
 ## Arch Linux · x86_64
 
-Download the `.pkg.tar.zst` file and `SHA256SUMS` from the [latest release](https://github.com/jess309/mothership-glass/releases/latest) into the same directory. Check the SHA-256 digest and install with Pacman.
+Use the package and checksum file from the same build. The [GitHub releases](https://github.com/jess309/mothership-glass/releases) list the features in each published build. Mothership Files requires version 1.1.0 or later.
 
 ```sh
 sha256sum --check SHA256SUMS
-sudo pacman -U ./mothership-glass-1.0.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./mothership-glass-1.1.0-1-x86_64.pkg.tar.zst
 ```
 
-Alternatively, with Git and base-devel installed, review the [PKGBUILD](PKGBUILD) and build directly from the checkout as a regular user.
+To build from a complete source archive or checkout with base-devel installed, review [PKGBUILD](PKGBUILD) and run `makepkg -si` in the project directory as a regular user.
 
-```sh
-git clone --branch v1.0.0 --depth 1 https://github.com/jess309/mothership-glass.git
-cd mothership-glass
-makepkg -si
-```
+Installation adds Mothership Files, theme assets, disabled KWin scripts, a Quick Look service menu in Dolphin and the commands below. It leaves your default file manager, gestures, device permissions and panels unchanged.
 
-Installation adds theme files, disabled KWin scripts, a Quick Look service menu in Dolphin and the commands below. It does not enable gestures, change device permissions or rearrange panels.
+## Mothership Files
+
+Open **Mothership Files** from the application launcher. You can also run `mothership-files` with a folder to browse or a filename to reveal. The browser uses Qt 6 and KDE KIO. It requests blur behind its translucent window from the compositor. Its file and folder icons come from your current KDE theme.
+
+| Shortcut | View |
+| --- | --- |
+| Ctrl+1 | Icons with adjustable thumbnails |
+| Ctrl+2 | List with sortable fields. Right-click a header to choose size, modification date and kind. |
+| Ctrl+3 | Columns. Single-click a folder to show the next level, or a file to see a preview. Use the arrows to navigate. |
+| Ctrl+4 | Gallery with a large preview and filmstrip |
+
+**Ctrl+J** opens View Options. Choose two to five columns, drag the dividers to resize them and use the bottom slider to zoom. Turn on **Remember View per Folder** for separate view choices. The browser saves settings and pinned local folders in `$XDG_CONFIG_HOME/mothership-files.conf` (normally `~/.config/mothership-files.conf`). Per-folder views use a hash of the folder URL. Favorites store their paths locally.
+
+**Space** opens Quick Look on selected local items. **Ctrl+F** filters names in the current folder. **Ctrl+L** edits the location, **Ctrl+H** shows hidden files, **Ctrl+T** opens a tab and **Ctrl+Shift+N** creates a folder. Use the context menu for Favorites, Get Info, Rename, copy and move operations, or Move to Trash. Delete requests confirmation before moving local items to Trash.
 
 ## Apply the theme
 

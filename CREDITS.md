@@ -7,3 +7,5 @@ The Plasma, Kvantum and Aurorae components derive from [WhiteSur KDE](https://gi
 The 2026 Mothership Glass adaptations include the dark color scheme, toolbar and title bar treatments, generated nine-slice panel and popup artwork, the clear menu bar widget, the Glass preset, the controller and packaging. The editable sources are included here. Run `python tools/frames.py` to regenerate the custom Plasma frames.
 
 [Glass](https://github.com/4v3ngR/kwin-effects-glass) is a separate KWin effect, maintained by its upstream authors. Its native code is not bundled. KDE, Plasma, KWin, Kvantum and Arch Linux are projects of their respective contributors. Mothership Glass is an independent community theme.
+
+Mothership Files and its launcher artwork ship under GPL-3.0-only. The browser uses Qt 6 and KDE Frameworks 6 provided by the distribution. Files and folders use the active system icon theme.

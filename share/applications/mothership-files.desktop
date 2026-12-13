@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Mothership Files
+GenericName=File Manager
+Comment=Browse folders in columns, lists, icons and galleries
+Exec=/usr/bin/mothership-files %u
+Icon=mothership-files
+Terminal=false
+StartupNotify=true
+Categories=System;FileTools;FileManager;
+Keywords=Finder;Files;Columns;Gallery;Quick Look;Folders;
