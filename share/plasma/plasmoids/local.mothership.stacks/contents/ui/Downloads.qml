@@ -81,8 +81,13 @@ Item {
         id: popup
         visible: false
         visualParent: button
+        transientParent: button.Window.window
         location: PlasmaCore.Types.BottomEdge
         type: PlasmaCore.Dialog.PopupMenu
+        // Keep this a native popup. KWin Glass can blur the entire surface of
+        // a regular Wayland dialog even when Plasma draws no background.
+        flags: Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint
+        color: "transparent"
         hideOnWindowDeactivate: true
         backgroundHints: PlasmaCore.Dialog.NoBackground
         onVisibleChanged: if (visible) {

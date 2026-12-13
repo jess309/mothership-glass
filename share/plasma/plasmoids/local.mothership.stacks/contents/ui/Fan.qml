@@ -26,7 +26,14 @@ FocusScope {
     Keys.onUpPressed: current = (current + 1) % rows.length
     Keys.onDownPressed: current = current <= 0 ? rows.length-1 : current-1
     Keys.onTabPressed: current = (current + 1) % rows.length
-    MouseArea { anchors.fill: parent; onClicked: fan.dismiss() }
+    // A native popup can receive clicks on other Plasma surfaces in its own
+    // coordinates, outside its visible bounds. Only the input area extends.
+    MouseArea {
+        anchors.fill: parent
+        anchors.margins: -Math.max(Screen.desktopAvailableWidth, Screen.desktopAvailableHeight,
+                                  Screen.width, Screen.height)
+        onPressed: fan.dismiss()
+    }
     Repeater {
         model: fan.rows
         delegate: Item {

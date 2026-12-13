@@ -2,9 +2,11 @@
 
 A glass desktop for KDE Plasma 6. Let your wallpaper show through the menu bar, keep tray apps in Control Center and choose a rounded dock or a reflective glass shelf. Use KDE Blur or add the [Glass KWin effect](https://github.com/4v3ngR/kwin-effects-glass) for refraction.
 
-**[1.5.0 release notes](docs/release-1.5.0.md)** · [Download the latest release](https://github.com/jess309/mothership-glass/releases/latest)
+**[1.5.1 release notes](docs/release-1.5.1.md)** · [Download the latest release](https://github.com/jess309/mothership-glass/releases/latest)
 
-**New in 1.5.0** · [Downloads fan, desktop stacks, Trash and quiet hover](#stacks-and-the-snow-leopard-preset) · [Desktop and app integrations](#personalize-and-integrations) · [All dependencies by feature](docs/dependencies.md)
+**New in 1.5.1** · The Downloads fan opens over the desktop with clear space between the icons and filename labels. Click outside the fan or press Escape to close it.
+
+[Downloads fan, desktop stacks, Trash and quiet hover](#stacks-and-the-snow-leopard-preset) · [Desktop and app integrations](#personalize-and-integrations) · [All dependencies by feature](docs/dependencies.md)
 
 The [Snow Leopard Glass dock](#dock-styles) now glows around each icon when you hover or an app needs attention. New docks start with window thumbnails turned off.
 
@@ -26,7 +28,7 @@ The source build includes [Mothership settings](#mothership-settings), [Control 
 See the [dependency guide](docs/dependencies.md) for required packages, optional services, hardware and source builds. Use the package and checksum file from the same build. Substitute the filename you downloaded in the example below. The [GitHub releases](https://github.com/jess309/mothership-glass/releases) list the features in each published build. Mothership Files requires version 1.1.0 or later. Control Center requires 1.2.0 or later. For the settings, dock styles and notification gesture shown here, build from this checkout or use version 1.3.0 or later. [Screenshot shortcuts](#screenshot-shortcuts) require 1.3.1 or later.
 
 ```sh
-sha256sum --check --ignore-missing SHA256SUMS && sudo pacman -U ./mothership-glass-1.5.0-1-x86_64.pkg.tar.zst
+sha256sum --check --ignore-missing SHA256SUMS && sudo pacman -U ./mothership-glass-1.5.1-1-x86_64.pkg.tar.zst
 ```
 
 To build from a complete source archive or checkout with base-devel installed, review [PKGBUILD](PKGBUILD) and run `makepkg -si` in the project directory as a regular user.

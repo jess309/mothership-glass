@@ -1,6 +1,6 @@
 # Mothership Glass dependencies
 
-The 1.5.0 binary targets **Arch Linux and compatible x86_64 systems**. It was tested with KDE Plasma 6.8.4 on Wayland. Use a fully updated system. Pacman resolves the required packages and their dependencies when installing the release with `pacman -U`. A working Plasma graphical session and user D-Bus are needed for live controls. Other distributions may split Qt, KDE libraries, development headers and QML modules differently.
+The 1.5.1 binary targets **Arch Linux and compatible x86_64 systems**. It was tested with KDE Plasma 6.8.4 on Wayland. Use a fully updated system. Pacman resolves the required packages and their dependencies when installing the release with `pacman -U`. A working Plasma graphical session and user D-Bus are needed for live controls. Other distributions may split Qt, KDE libraries, development headers and QML modules differently.
 
 ## Required by the complete Arch package
 
@@ -12,7 +12,7 @@ The 1.5.0 binary targets **Arch Linux and compatible x86_64 systems**. It was te
 | Files and Quick Look | `kio`, `kio-extras`, `kcoreaddons`, `kwidgetsaddons`, `kwindowsystem`, `kitemviews`, `kjobwidgets`, `qt6-webengine` (Qt PDF and PDF Widgets), `qt6-multimedia`, `libarchive`. |
 | Native runtime | `glibc`, `gcc-libs`. |
 
-The [package recipe](../PKGBUILD) lists the direct dependencies. For a downloaded package, `pacman -Qip ./mothership-glass-1.5.0-1-x86_64.pkg.tar.zst` shows the actual metadata. The installed guide lives at `/usr/share/doc/mothership-glass/dependencies.md`.
+The [package recipe](../PKGBUILD) lists the direct dependencies. For a downloaded package, `pacman -Qip ./mothership-glass-1.5.1-1-x86_64.pkg.tar.zst` shows the actual metadata. The installed guide lives at `/usr/share/doc/mothership-glass/dependencies.md`.
 
 ## Optional features
 
