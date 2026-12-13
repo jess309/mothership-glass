@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import time
 import screenshots
+import desktop
 from themes import (CONFIG, DATA, PLASMA, STATE, build_kvantum, build_plasma,
                     kv_source, locate, manifest)
 
@@ -23,7 +24,13 @@ DEFAULTS = dict(screenshotShortcuts=False, light=False, windows=38, menus=32, pa
                 BlurStrength=5, DockBlurStrength=3, RefractionStrength=9, BodyRefractionStrength=16,
                 Saturation=126, Brightness=103, Contrast=103, RimGlow=True, EdgeLighting=True,
                 BodyRefraction=True, RimSpecular=True, BlurDocks=True, BlurMenus=True)
-RANGES = dict(windows=(0,60), menus=(0,60), panels=(0,80), dockGlass=(0,80), popups=(0,65),
+TASKS = dict(downloadsFan=False, quietHover=False, desktopStacks=False, trash=False,
+             groupingStrategy=1, onlyGroupWhenFull=False, iconSpacing=1, showToolTips=True,
+             showOnlyCurrentDesktop=False, showOnlyCurrentScreen=False, fill=False)
+DEFAULTS.update(TASKS)
+DEFAULTS.update(desktop.DEFAULTS)
+DEFAULTS.update(dict.fromkeys(desktop.SHORTCUTS, False))
+RANGES = dict(animation=(0,400), groupingStrategy=(0,1), windows=(0,60), menus=(0,60), panels=(0,80), dockGlass=(0,80), popups=(0,65),
               topheight=(22,64), dockheight=(32,110), trayColumns=(4,8),
               showSeconds=(0,2), dateDisplayFormat=(0,2), BlurStrength=(1,15),
               DockBlurStrength=(1,15), RefractionStrength=(0,20), BodyRefractionStrength=(0,40),
@@ -34,13 +41,14 @@ SHELL = {"panels","dockGlass","dockStyle","popups","clear","light"}
 APPS = {"windows","menus","light"}
 CC = {"integrateTray","showMedia","showLabels","showTools","trayColumns"}
 PANEL = {"topheight","topfloating","dockheight","dockfloating","dockhiding","showDate",
-         "showSeconds","dateDisplayFormat"} | CC
-GLASS = set(DEFAULTS) - PANEL - SHELL - APPS - {"screenshotShortcuts"}
+         "showSeconds","dateDisplayFormat"} | CC | set(TASKS)
+GLASS = set(DEFAULTS) - PANEL - SHELL - APPS - desktop.DEFAULTS.keys() - desktop.SHORTCUTS.keys() - {"screenshotShortcuts"}
 SCALE = {"Saturation","Brightness","Contrast"}
 KEYS = {"colors": ("kdeglobals","General","ColorScheme"),
         "style": ("kdeglobals","KDE","widgetStyle"),
         "kv": ("Kvantum/kvantum.kvconfig","General","theme"),
         "plasma": ("plasmarc","Theme","name")}
+KEYS.update(desktop.KEYS)
 KEYS.update({k: ("kwinrc","Effect-blurplus",k) for k in GLASS})
 
 
@@ -73,7 +81,7 @@ def raw_value(key):
 
 def write(key, value):
     file, group, name = KEYS[key]
-    run("kwriteconfig6","--file",str(CONFIG/file),"--group",group,"--key",name,
+    run("kwriteconfig6","--notify","--file",str(CONFIG/file),"--group",group,"--key",name,
         "--delete" if value is None else value)
 
 
@@ -90,6 +98,8 @@ def validate(edits):
             raise ValueError("Invalid setting " + k)
         if k in RANGES and not RANGES[k][0] <= v <= RANGES[k][1]:
             raise ValueError("Out of range value for " + k)
+        if k == "iconSpacing" and v not in (0,1,3):
+            raise ValueError("Invalid task spacing")
         if k == "dockStyle" and v not in DOCK_STYLES:
             raise ValueError("Unsupported dock style")
         if k == "dockhiding" and v not in DOCK:
@@ -99,7 +109,13 @@ def validate(edits):
 def current():
     raw = {k:raw_value(k) for k in KEYS}
     v = DEFAULTS.copy()
-    available = set()
+    available = set(desktop.DEFAULTS)
+    v.update(desktop.values(raw))
+    keys = desktop.inspect()
+    for key, (managed, present) in keys.items():
+        v[key] = managed or present
+        if managed or not present:
+            available.add(key)
     notes = []
     shell = raw["plasma"] or "default"
     colors = raw["colors"] or "BreezeLight"
@@ -147,6 +163,10 @@ def current():
         notes.append("No Plasma panel connection. Panel controls are disabled.")
     v.update(info["values"])
     available.update(info["values"])
+    if not locate("plasma/plasmoids/local.mothership.stacks/metadata.json"):
+        available -= {"downloadsFan", "quietHover", "desktopStacks"}
+    if v["iconSpacing"] not in (0, 1, 3):
+        available.discard("iconSpacing")
     if v["dockhiding"] not in DOCK:
         available.discard("dockhiding")
         notes.append("This dock uses a custom visibility mode.")
@@ -178,13 +198,15 @@ def current():
             shortcut_note = "All three shortcuts are already assigned outside Mothership. They will stay active when this is off."
     except (OSError, RuntimeError, subprocess.SubprocessError, AttributeError) as exc:
         shortcut_note = str(exc)
-    return dict(values=v,raw=raw,available=available,targets=info["targets"],notes=notes,mirror=mirror,
+    return dict(values=v,raw=raw,keys=keys,available=available,targets=info["targets"],notes=notes,mirror=mirror,
                 shortcuts=shortcuts,shortcut_note=shortcut_note)
 
 
 def apply_snapshot(snapshot):
     if "shortcuts" in snapshot:
         screenshots.apply(snapshot["shortcuts"], atomic_json)
+    if "keys" in snapshot:
+        desktop.apply_keys(snapshot["keys"], atomic_json)
     raw = snapshot["raw"]
     for k,value in raw.items():
         if k not in ("colors","plasma"):
@@ -193,27 +215,35 @@ def apply_snapshot(snapshot):
         run("plasma-apply-colorscheme",raw["colors"] or "BreezeLight")
     if "plasma" in raw:
         run("plasma-apply-desktoptheme",raw["plasma"] or "default")
+    if any(k in desktop.KEYS and desktop.KEYS[k][0] == "kwinrc" for k in raw):
+        run("qdbus6","org.kde.KWin","/KWin","reconfigure")
     if GLASS.intersection(raw):
         run("qdbus6","org.kde.KWin","/Effects",EFFECTS+".reconfigureEffect","glass")
     if snapshot["edits"]:
         if not set(snapshot["edits"]) <= PANEL | {"dockMirror"}:
             raise ValueError("Invalid panel edits")
         result = panel(dict(targets=snapshot["targets"],edits=snapshot["edits"]))
-        if "dockMirror" in snapshot["edits"]:
-            # Widget removal is deferred until Plasma returns to the event loop.
-            for delay in (0, .05, .15, .3):
-                if result.get("mirror") == snapshot["edits"]["dockMirror"]:
-                    break
-                time.sleep(delay)
-                result = panel(dict(targets=snapshot["targets"]))
-            result["values"]["dockMirror"] = result.get("mirror")
-        if any(result["values"].get(k) != v for k,v in snapshot["edits"].items()):
-            raise RuntimeError("Plasma did not accept the requested panel settings.")
+        # Plasma defers removals and assigns indices after returning to its event loop.
+        edits = snapshot["edits"]
+        place = edits.get("downloadsFan") or edits.get("trash")
+        for delay in (0, .05, .15, .3, .5, .6):
+            values = result["values"] | {"dockMirror":result.get("mirror")}
+            if all(values.get(k) == v for k,v in edits.items()):
+                if not place or not (values.get("downloadsFan") and values.get("trash")) or result.get("placed"):
+                    return
+            time.sleep(delay)
+            result = panel(dict(targets=snapshot["targets"], placeFan=bool(place)))
+        raise RuntimeError("Plasma did not accept the requested panel settings.")
 
 
 def restore():
     path = PENDING if PENDING.exists() else UNDO
     data = json.loads(path.read_text())
+    if data["edits"] and len(data["targets"]) == 4:
+        # Upgrade pre-1.5 undo snapshots after checking their four original IDs.
+        now = panel({})["targets"]
+        if now[:4] == data["targets"]:
+            data["targets"] = now
     if data["edits"] and panel({})["targets"] != data["targets"]:
         raise RuntimeError("The original panels have changed. Cannot restore settings to different widgets.")
     apply_snapshot(data)
@@ -236,7 +266,9 @@ def save(start, edits):
     if "screenshotShortcuts" in edits and start["shortcuts"] != live["shortcuts"]:
         raise RuntimeError("Spectacle shortcuts or keyboard layout changed. Reload settings.")
     merged = live["values"] | edits
-    raw = {}
+    raw = desktop.plan(edits)
+    if any(start["raw"][k] != live["raw"][k] for k in raw):
+        raise RuntimeError("Desktop preferences changed. Reload first.")
     if SHELL.intersection(edits):
         raw["plasma"] = build_plasma(merged,live["raw"]["plasma"] or "")
     if APPS.intersection(edits):
@@ -258,6 +290,12 @@ def save(start, edits):
     if "screenshotShortcuts" in edits:
         change["shortcuts"], before["shortcuts"] = screenshots.plan(
             live["shortcuts"], edits["screenshotShortcuts"])
+    hotkeys = desktop.SHORTCUTS.keys() & edits.keys()
+    if hotkeys:
+        if start["keys"] != live["keys"]:
+            raise RuntimeError("Keyboard shortcuts changed. Reload first.")
+        change["keys"] = {k: edits[k] for k in hotkeys}
+        before["keys"] = {k: live["values"][k] for k in hotkeys}
     atomic_json(PENDING,before)
     try:
         apply_snapshot(change)

@@ -22,8 +22,19 @@ def audit(directory):
                 raise ValueError('Private configuration, credential, bytecode or builder inventory found in archive.')
         if archive == packages[0]:
             required = ('usr/bin/mothership-clipboard', 'usr/lib/systemd/user/mothership-clipboard.service', 'usr/share/mothership-glass/clipboard/client.py', 'usr/share/doc/mothership-glass/clipboard.md')
+            required += ('usr/lib/mothership-glass/portal/generic/libmothershippreview.so',
+                         'usr/share/doc/mothership-glass/dependencies.md',
+                         'usr/share/mothership-glass/settings/integrations.py',
+                         'usr/share/mothership-glass/settings/steam-games-menu.py',
+                         'usr/share/mothership-glass/settings/desktop.py',
+                         'usr/share/mothership-glass/wallpapers/Orbit-Night.jpg',
+                         'usr/share/mothership-glass/wallpapers/Orbit-Day.jpg')
+            required += tuple('usr/share/plasma/plasmoids/local.mothership.stacks/' + path
+                              for path in ('metadata.json', 'contents/config/main.xml', 'contents/ui/Files.js',
+                                           'contents/ui/main.qml', 'contents/ui/Fan.qml', 'contents/ui/Downloads.qml',
+                                           'contents/ui/Desktop.qml'))
             if any(name not in names for name in required):
-                raise ValueError('Clipboard package contents are incomplete.')
+                raise ValueError('Required package contents are incomplete.')
             if any('graphical-session.target.wants/' in name for name in names):
                 raise ValueError('Package must not enable clipboard startup.')
             metadata = subprocess.check_output(['bsdtar', '-xOf', str(archive), '.PKGINFO'], text=True)

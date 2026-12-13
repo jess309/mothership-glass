@@ -108,5 +108,5 @@ class Artwork(unittest.TestCase):
         for file in SHARE.rglob('*'):
             self.assertFalse(file.is_symlink())
             if file.is_file():
-                data = file.read_text()
+                data = file.read_bytes().decode("utf-8", errors="replace")
                 self.assertNotRegex(data, r'(?i)/home/|/Users/|file://|BEGIN \w+ PRIVATE KEY|ssh-ed25519 ')

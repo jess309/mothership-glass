@@ -33,14 +33,17 @@ def install():
             sys.exit("Missing program " + name)
     target = DATA/UI
     target.mkdir(parents=True,exist_ok=True)
-    for name in ("main.py","preview.py","backend.py","screenshots.py","themes.py","shelf.py","panel.js"):
+    for name in ("main.py","preview.py","backend.py","screenshots.py","themes.py","shelf.py","panel.js","desktop.py","integrations.py","steam-games-menu.py"):
         shutil.copyfile(ROOT/UI/name, target/name)
+    shutil.copytree(ROOT/UI.parent/"wallpapers", DATA/UI.parent/"wallpapers", dirs_exist_ok=True)
     icon = Path("icons/hicolor/scalable/apps/mothership-menu-symbolic.svg")
     (DATA/icon).parent.mkdir(parents=True,exist_ok=True)
     if not (DATA/icon).is_symlink():
         shutil.copyfile(ROOT/icon, DATA/icon)
     helper = Path("plasma/plasmoids/local.mothership.shelf")
     shutil.copytree(ROOT/helper, DATA/helper, dirs_exist_ok=True)
+    stacks = Path("plasma/plasmoids/local.mothership.stacks")
+    shutil.copytree(ROOT/stacks, DATA/stacks, dirs_exist_ok=True)
     for rel in ENTRIES:
         file = DATA/rel
         file.parent.mkdir(parents=True,exist_ok=True)

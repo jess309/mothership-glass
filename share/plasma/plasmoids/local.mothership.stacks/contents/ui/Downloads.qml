@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-3.0-only
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtCore
+import Qt.labs.folderlistmodel
+import org.kde.plasma.core as PlasmaCore
+import org.kde.kirigami as K
+import "Files.js" as Files
+
+Item {
+    id: button
+    readonly property url downloads: StandardPaths.writableLocation(StandardPaths.DownloadLocation)
+    readonly property real available: Math.max(220, Screen.desktopAvailableHeight - height - 48)
+    readonly property int limit: Math.min(8, Math.floor((available - 22) / 66) - 1)
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: "Downloads"
+    Accessible.onPressAction: toggle()
+    Keys.onSpacePressed: toggle()
+    Keys.onReturnPressed: toggle()
+    Keys.onEnterPressed: toggle()
+    Keys.onEscapePressed: popup.visible = false
+
+    function toggle() {
+        if (!popup.visible) {
+            updateRows()
+            popup.visible = true
+        } else popup.visible = false
+    }
+    function updateRows() {
+        let items = []
+        for (let i=0; i<folder.count && items.length<button.limit; i++) {
+            const name = folder.get(i, "fileName")
+            if (!name || /\.(part|crdownload|download|tmp)$/i.test(name)) continue
+            const type = Files.kind(name, folder.get(i, "fileIsDir"))
+            items.push({name, path: folder.get(i, "fileUrl"), icon: Files.icon(type),
+                image: type !== "Folders" && /\.(png|jpe?g|webp|bmp|avif)$/i.test(name)})
+        }
+        items.push({name: items.length ? "Open Downloads" : "Open Downloads folder",
+                    icon: "folder-downloads", path: button.downloads, image: false})
+        fan.rows = items
+    }
+    FolderListModel {
+        id: folder
+        folder: button.downloads
+        sortField: FolderListModel.Time
+        showDirsFirst: false
+        showHidden: false
+        onStatusChanged: if (popup.visible) Qt.callLater(button.updateRows)
+        onCountChanged: if (popup.visible) Qt.callLater(button.updateRows)
+    }
+    Connections {
+        target: folder
+        function onDataChanged() { if (popup.visible) Qt.callLater(button.updateRows) }
+        function onModelReset() { if (popup.visible) Qt.callLater(button.updateRows) }
+        function onLayoutChanged() { if (popup.visible) Qt.callLater(button.updateRows) }
+    }
+    Rectangle {
+        x: -4; width: 1; height: parent.height * 0.65
+        anchors.verticalCenter: parent.verticalCenter
+        color: "#68ffffff"
+    }
+    K.Icon {
+        source: "folder-downloads"
+        width: Math.min(button.width, button.height)
+        height: width
+        anchors.centerIn: parent
+        scale: mouse.containsMouse || button.activeFocus || popup.visible ? 1.08 : 1
+        Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutQuad } }
+    }
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        property bool wasOpen
+        onPressed: wasOpen = popup.visible
+        onClicked: if (wasOpen) popup.visible = false; else button.toggle()
+    }
+    PlasmaCore.Dialog {
+        id: popup
+        visible: false
+        visualParent: button
+        location: PlasmaCore.Types.BottomEdge
+        type: PlasmaCore.Dialog.PopupMenu
+        hideOnWindowDeactivate: true
+        backgroundHints: PlasmaCore.Dialog.NoBackground
+        onVisibleChanged: if (visible) {
+            fan.reveal()
+            popup.requestActivate()
+        } else fan.shown = false
+        mainItem: Fan {
+            id: fan
+            onChosen: path => {
+                popup.visible = false
+                Qt.openUrlExternally(path)
+            }
+            onDismiss: popup.visible = false
+        }
+    }
+}

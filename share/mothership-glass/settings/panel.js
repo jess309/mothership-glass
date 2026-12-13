@@ -15,7 +15,11 @@
     const canMirror = dock && widgets(dock,"org.kde.plasma.icontasks").length === 1 && mirrors.length <= 1;
     const center = top && one(widgets(top, cc));
     const time = top && one(widgets(top, clock));
-    const state = {targets: [top?.id || 0, dock?.id || 0, time?.id || 0, center?.id || 0],
+    const tasks = dock && one(widgets(dock, "org.kde.plasma.icontasks"));
+    const screen = dock || top;
+    const folder = one(desktops().filter(d => (!screen || d.screen === screen.screen) &&
+                                          d.type === "org.kde.plasma.folder"));
+    const state = {targets: [top?.id || 0, dock?.id || 0, time?.id || 0, center?.id || 0, tasks?.id || 0, folder?.id || 0],
                    mirror: canMirror ? mirrors.length === 1 : null,
                    clearBar: !!top && !!widgets(top,"local.mothership.clearbar").length,
                    hasTray: !!top && !!widgets(top,"org.kde.plasma.systemtray").length,
@@ -58,9 +62,68 @@
                 a.writeConfig(k, edits[k]);
                 changed = true;
             }
-            state.values[k] = a.readConfig(k, defaults[k]);
+            const v = a.readConfig(k, defaults[k]);
+            state.values[k] = typeof defaults[k] === "boolean" ? String(v) === "true" : Number(v);
         }
         if (changed) a.reloadConfig();
+    }
+    // Contain changes to the dock and its matching Folder View. Neither surface
+    // is created here. Hidden helpers retain their configuration for Undo.
+    const plugin = "local.mothership.stacks";
+    const waste = "org.kde.plasma.trash";
+    function helper(surface, defaults) {
+        if (!surface) return null;
+        const matches = widgets(surface, plugin);
+        if (matches.length > 1) return null;
+        let a = one(matches);
+        if (!a && Object.keys(defaults).some(k => edits[k])) {
+            a = surface.addWidget(plugin);
+            if (!a || a.type !== plugin) throw Error("Install the Mothership Stacks widget first.");
+            a.currentConfigGroup = ["General"];
+            // The standalone widget defaults to showing a fan. Quiet hover
+            // alone must never turn the fan on.
+            for (const k of Object.keys(defaults)) a.writeConfig(k, !!edits[k]);
+            a.reloadConfig();
+        }
+        if (a) widget(a, "General", defaults);
+        else for (const k of Object.keys(defaults)) state.values[k] = false;
+        return a;
+    }
+    helper(folder, {desktopStacks:true});
+    if (tasks) {
+        widget(tasks, "General", {groupingStrategy:1, onlyGroupWhenFull:false, iconSpacing:1,
+               showToolTips:true, fill:false, showOnlyCurrentDesktop:false, showOnlyCurrentScreen:false});
+        // Add only ordinary application IDs. Never reserialize URLs, activity
+        // filters or other custom launcher entries whose escaping may differ.
+        if (request.pin && /^[a-zA-Z0-9._+-]+\.desktop$/.test(request.pin)) {
+            const read = () => String(tasks.readConfig("launchers", "")).split(",").filter(Boolean);
+            const pins = read();
+            const value = "applications:" + request.pin;
+            if (pins.length && pins.every(id => /^preferred:\/\/[a-zA-Z0-9._+-]+$/.test(id) || /^applications:[a-zA-Z0-9._+-]+\.desktop$/.test(id))) {
+                if (!pins.includes(value)) {
+                    tasks.writeConfig("launchers", pins.concat(value));
+                    tasks.reloadConfig();
+                }
+                state.pinned = JSON.stringify(read()) === JSON.stringify(pins.includes(value) ? pins : pins.concat(value));
+            }
+        }
+        const stack = helper(dock, {downloadsFan:true, quietHover:false});
+        const bins = widgets(dock, waste);
+        if (bins.length <= 1) {
+            let trash = one(bins);
+            if (edits.trash === true && !trash) {
+                trash = dock.addWidget(waste);
+                if (!trash || trash.type !== waste) throw Error("Install the Plasma Trash widget first.");
+            } else if (edits.trash === false && trash) {
+                trash.remove();
+            }
+            state.values.trash = !!widgets(dock, waste).length;
+            if (request.placeFan && stack && trash && state.values.downloadsFan) {
+                state.placed = stack.index >= 0 && trash.index >= 0;
+                if (state.placed && stack.index !== trash.index - 1)
+                    stack.index = trash.index - (stack.index < trash.index ? 1 : 0);
+            }
+        }
     }
     panel(top,"top",["height","floating"]);
     panel(dock,"dock",["height","floating","hiding"]);

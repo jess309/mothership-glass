@@ -11,7 +11,7 @@ export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}"
 export PACKAGER="Mothership Glass contributors <mothership-glass@users.noreply.github.com>"
 git diff --quiet
 git diff --cached --quiet
-git archive HEAD -- PKGBUILD LICENSE README.md CREDITS.md share bin tests tools src-files src-viewer systemd macos docs/clipboard.md | bsdtar -xf - -C "$stage"
+git archive HEAD -- PKGBUILD LICENSE README.md CREDITS.md share bin tests tools src-files src-viewer systemd macos docs/clipboard.md docs/dependencies.md docs/release-1.5.0.md | bsdtar -xf - -C "$stage"
 cd "$stage"
 PKGDEST="$stage" makepkg --cleanbuild --clean --noconfirm
 pkg=(mothership-glass-*-x86_64.pkg.tar.zst)

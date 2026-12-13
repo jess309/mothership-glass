@@ -2,7 +2,9 @@
 
 A glass desktop for KDE Plasma 6. Let your wallpaper show through the menu bar, keep tray apps in Control Center and choose a rounded dock or a reflective glass shelf. Use KDE Blur or add the [Glass KWin effect](https://github.com/4v3ngR/kwin-effects-glass) for refraction.
 
-**[1.4.1 release notes](docs/release-1.4.1.md)** · [Download the latest release](https://github.com/jess309/mothership-glass/releases/latest)
+**[1.5.0 release notes](docs/release-1.5.0.md)** · [Download the latest release](https://github.com/jess309/mothership-glass/releases/latest)
+
+**New in 1.5.0** · [Downloads fan, desktop stacks, Trash and quiet hover](#stacks-and-the-snow-leopard-preset) · [Desktop and app integrations](#personalize-and-integrations) · [All dependencies by feature](docs/dependencies.md)
 
 The [Snow Leopard Glass dock](#dock-styles) now glows around each icon when you hover or an app needs attention. New docks start with window thumbnails turned off.
 
@@ -21,10 +23,10 @@ The source build includes [Mothership settings](#mothership-settings), [Control 
 
 ## Arch Linux · x86_64
 
-Use the package and checksum file from the same build. Substitute the filename you downloaded in the example below. The [GitHub releases](https://github.com/jess309/mothership-glass/releases) list the features in each published build. Mothership Files requires version 1.1.0 or later. Control Center requires 1.2.0 or later. For the settings, dock styles and notification gesture shown here, build from this checkout or use version 1.3.0 or later. [Screenshot shortcuts](#screenshot-shortcuts) require 1.3.1 or later.
+See the [dependency guide](docs/dependencies.md) for required packages, optional services, hardware and source builds. Use the package and checksum file from the same build. Substitute the filename you downloaded in the example below. The [GitHub releases](https://github.com/jess309/mothership-glass/releases) list the features in each published build. Mothership Files requires version 1.1.0 or later. Control Center requires 1.2.0 or later. For the settings, dock styles and notification gesture shown here, build from this checkout or use version 1.3.0 or later. [Screenshot shortcuts](#screenshot-shortcuts) require 1.3.1 or later.
 
 ```sh
-sha256sum --check --ignore-missing SHA256SUMS && sudo pacman -U ./mothership-glass-1.4.1-1-x86_64.pkg.tar.zst
+sha256sum --check --ignore-missing SHA256SUMS && sudo pacman -U ./mothership-glass-1.5.0-1-x86_64.pkg.tar.zst
 ```
 
 To build from a complete source archive or checkout with base-devel installed, review [PKGBUILD](PKGBUILD) and run `makepkg -si` in the project directory as a regular user.
@@ -73,11 +75,15 @@ Open **System Settings → Colors & Themes → Mothership Glass** or search for 
 | Appearance | Choose light or dark colors. Adjust transparency separately for Kvantum windows, Kvantum menus, the top bar and Plasma popups. Turn off the fully clear bar to adjust its tint. |
 | Liquid Glass | Adjust blur, refraction, brightness, saturation, contrast, edge lighting and highlights when the compatible Glass effect is loaded. |
 | Menu bar & clock | Change the top panel height, floating behavior, date position and seconds. |
-| Dock | Choose Liquid Glass or Snow Leopard Glass. Set transparency, dock blur, height, floating behavior and visibility. |
+| Dock | Choose Liquid Glass or Snow Leopard Glass. Set transparency, dock blur, height, floating behavior, visibility, grouping, spacing, window filters and thumbnails. |
+| Stacks | Toggle the Downloads fan, desktop file grouping, native Trash and quiet hover independently. |
+| Desktop | Configure KRunner, Overview, click behavior, keyboard shortcuts, animation duration and window borders and buttons. |
 | Control Center | Keep tray icons inside the popup or show the panel tray too. Choose the column count and toggle labels, media and system tools. |
 | Screenshots | Add or remove three macOS-style Spectacle shortcuts without replacing your existing bindings. |
+| Personalize | Choose a wallpaper, installed icons and cursors, arrange workspaces and pin installed apps. |
+| Integrations | Add or remove optional app launchers, the Files icon override, Steam Games watcher, Guake shortcut and AirPlay discovery. |
 
-The preview is an illustration. **Apply** saves changes. **Reset** discards pending edits. **Defaults** stages the Mothership defaults. **Undo last apply** restores the settings touched by the last successful change. Reopen running apps to refresh Kvantum. Applications that draw their own backgrounds may ignore transparency. These settings leave wallpaper, window decorations and icon themes alone.
+The preview is an illustration. **Apply** saves changes. **Reset** discards pending edits. **Defaults** stages the Mothership defaults. **Undo last apply** restores the settings touched by the last successful change. Reopen running apps to refresh Kvantum. Applications that draw their own backgrounds may ignore transparency. Personalize and Integrations run separate confirmed actions outside Apply and Undo. Finish any pending edits before using those pages.
 
 The settings module is included in the package. For a user-only install on an existing Mothership desktop, run the following from the checkout.
 
@@ -86,13 +92,36 @@ python3 tools/install-settings.py
 systemsettings kcm_mothership
 ```
 
-The user installer adds the settings window, menu entries, ringed-planet icon and Dock Reflections widget. It leaves the active desktop unchanged. It requires Python 3 with PyQt6 (Qt Widgets and Qt SVG), KDE System Settings, Qt 6 D-Bus tools and KDE Frameworks 6 configuration tools. The full package also installs the assets and widgets. For manual installs, update the Mothership widgets you use from `share/plasma/plasmoids` and log out and back in if Plasma has cached an older copy. A user-installed widget takes precedence over its system package. Close and reopen System Settings after installation.
+The user installer adds the settings window, menu entries, ringed-planet icon, Orbit wallpapers, Dock Reflections and Stacks widgets. It leaves the active desktop unchanged. It requires Python 3 with PyQt6 (Qt Widgets and Qt SVG), KDE System Settings, Qt 6 D-Bus tools and KDE Frameworks 6 configuration tools. The full package also installs the assets and widgets. For manual installs, update the Mothership widgets you use from `share/plasma/plasmoids` and log out and back in if Plasma has cached an older copy. A user-installed widget takes precedence over its system package. Close and reopen System Settings after installation.
 
 Light mode uses Breeze Light and the installed KvMojaveLight Kvantum theme. Dark mode uses the Mothership Glass styles. The module generates user-owned variants under the XDG Plasma theme and Kvantum directories and leaves the source themes untouched. The last change is saved privately under `$XDG_STATE_HOME/mothership-glass/settings` (normally `~/.local/state/mothership-glass/settings`). Undo restores named styles and changed settings. Save custom palette edits as a named scheme first.
 
 Controls are disabled when their dependencies are missing. The module looks for a single top panel containing Control Center or a single top panel, then a corresponding dock. Ambiguous panels are skipped. No panels are created by the settings window. Clear-bar support requires the Mothership Clear Menu Bar widget. The Control Center page requires widget 1.3 or newer.
 
 To remove a user-only installation, turn off screenshot shortcut management, select Liquid Glass, apply the changes and close the settings window. Reset the launcher icon if you selected the planet. Remove `icons/hicolor/scalable/apps/mothership-menu-symbolic.svg`, `plasma/plasmoids/local.mothership.shelf`, `mothership-glass/settings`, `applications/local.mothership.settings.desktop` and `plasma/systemsettings/externalmodules/kcm_mothership.desktop` under your XDG data home (normally `~/.local/share`). Select other styles before removing any generated themes.
+
+### Stacks and the Snow Leopard preset
+
+In **Stacks**, start with a bottom panel that has one **Icons-Only Task Manager**. Desktop stacks use the matching screen’s **Folder View**. If your layout is ambiguous the corresponding controls are unavailable. Changes affect that panel and desktop only.
+
+- **Downloads fan** shows up to eight recent items, newest nearest the dock. Click an item, or use the arrows and Enter. Escape closes the fan. Hidden and incomplete downloads are skipped.
+- **Desktop stacks** groups files by kind. Click a stack to expand it. Click to open a file or right-click for file actions. Turn grouping off to restore individual draggable icons. The original folder, files and icon positions are retained.
+- **Trash** adds or removes Plasma’s native dock widget. Removing the widget never empties Trash. The fan sits beside Trash when both are enabled.
+- **Quiet hover** suppresses automatic task labels and popups while preserving click actions and highlighting. The Dock page controls window thumbnails separately.
+
+For the complete visual preset, choose **Appearance → Preview Snow Leopard setup**. Review the staged options, then Apply. It chooses dark glass, 60% window and menu transparency, 65% dock and popup transparency, a clear top bar where supported, a 66-pixel floating shelf, Stacks, grouping by app, quiet hover, floating KRunner, double-click, Overview, left window controls, no borders and 80% animation duration. It skips unavailable controls. Use the optional [panel layout](#optional-desktop-features) for a centered clock on a new top panel. The preset keeps your shortcuts, launchers, wallpaper and network preferences.
+
+**Desktop** can add Meta+Space for KRunner, Ctrl+Up for Overview and Meta+M for Minimize. Each shortcut preserves existing keys, refuses conflicts and can be disabled separately. Already assigned shortcuts are shown as checked and left under your control in KDE Shortcuts. Some programs read click, icon or KRunner preferences at startup.
+
+### Personalize and integrations
+
+**Personalize** includes two original 4K Orbit wallpapers from the project preview and a chooser for installed icon and cursor themes, including WhiteSur if installed. Wallpaper changes apply to all screens. The workspace action creates enough virtual desktops for a total of four, keeps any additional desktops and sets one row. Pin installed launchers by desktop file name. For custom URL or activity-specific lists, use Plasma’s native pinning menu.
+
+**Integrations** adds optional per-user launchers for Apple Music, iCloud Photos and Nextcloud. Enter only your Nextcloud HTTPS server address. Sign in directly in the browser. Choose **Pin an application** and select `local.mothership.nextcloud.desktop` to add it to your dock. The themed Files icon uses the current theme’s file manager icon. Guake uses F12 when available.
+
+The Steam option mirrors the game shortcuts created by Steam Flatpak into KDE’s Games menu. A systemd user path and service refresh the entries. AirPlay discovery adds a user PipeWire configuration for compatible RAOP speakers such as HomePod on your LAN. Sign out and back in for discovery changes. Select an output in the audio menu. No audio route, firewall or network setting is switched automatically.
+
+To reverse these choices, remove pins from the dock, choose another wallpaper or theme, or adjust virtual desktops in KDE. Use **Remove** on the Integrations page to remove generated files and the optional Steam watcher. The full [dependency and compatibility guide](docs/dependencies.md) lists each prerequisite.
 
 ### Screenshot shortcuts
 
@@ -152,6 +181,10 @@ Existing launchers keep their icon. To use the planet on an existing panel, righ
 
 ### File previews
 
+For **Telegram Flatpak and other KDE portal file pickers**, open **Mothership Glass → Integrations → Add Spacebar Preview in file pickers** and sign out and back in once. Select a local file in an Open or upload dialog with the file list focused. Press **Space** to preview, then **Space** or **Esc** to close Quick Look. This keeps the selection without accepting the upload. Search, file name entry, modified shortcuts and Save dialogs keep their normal keys.
+
+The optional Qt plugin loads only in the KDE portal service through its per-user `80-mothership-preview.conf` drop-in. It has no global shortcut and requires no changes to Telegram or Flatpak permissions. Built-in app pickers, other portal backends and remote URLs are outside its scope. Remove the integration before uninstalling and sign out and back in to release the plugin.
+
 Select a local file and press **Space**. Press **Space** again or **Esc** to close, or use **←** and **→** to browse a selection or nearby files. Preview images, PDFs, plain text, audio, video, directories and archive listings. Several Office and OpenDocument formats show extracted text rather than full document layout. Installed Qt codecs determine media support. The viewer also runs directly as `mothership-quicklook path/to/file`.
 
 Dolphin uses a KIO service menu. The Desktop feature needs `plasma-desktop`, `plasma5support` and `python-pyqt6`. It generates a per-user override of the installed Folder View, checks for existing customizations and leaves the system files alone. It only binds Space when a selection has focus outside the rename editor and quick search. Run `mothership-ux desktop-off` before a Plasma upgrade, then enable it again if the new version is compatible. Existing third-party Folder View overrides must be managed separately.
@@ -192,6 +225,6 @@ kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
 
 The files in [share](share) follow the standard data directories for Plasma, Aurorae and Kvantum. For a manual install, copy the theme folders into the corresponding user data directories and select each component via System Settings and Kvantum Manager. The command-line controller requires Python 3, Qt 6 D-Bus tools, KConfig and the Plasma apply tools.
 
-Before uninstalling, turn off [screenshot shortcut management](#screenshot-shortcuts) and apply the change. If you enabled clipboard sync, run `mothership-clipboard stop` and stop its Mac companion; see the [clipboard removal instructions](docs/clipboard.md). Disable any integrations you enabled with the corresponding `-off` commands. Remove the optional trackpad rule if you installed it. Then run `mothership-glass restore` and remove Control Center and the clear menu bar widget if you added them. On Arch, run `sudo pacman -R mothership-glass`.
+Before uninstalling, remove managed integrations, disable managed Desktop shortcuts and turn off the Stacks options you added. Remove remaining Mothership Stacks helpers in Edit Mode. Keep any native Trash widget you want to retain. Turn off [screenshot shortcut management](#screenshot-shortcuts) and apply the change. If you enabled clipboard sync, run `mothership-clipboard stop` and stop its Mac companion; see the [clipboard removal instructions](docs/clipboard.md). Disable any integrations you enabled with the corresponding `-off` commands. Remove the optional trackpad rule if you installed it. Then run `mothership-glass restore` and remove Control Center and the clear menu bar widget if you added them. On Arch, run `sudo pacman -R mothership-glass`.
 
 See [contributing](CONTRIBUTING.md) for the tests and [credits](CREDITS.md) for the artwork and license. Licensed under [GPL-3.0-only](LICENSE).

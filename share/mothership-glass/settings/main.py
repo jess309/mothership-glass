@@ -1,12 +1,13 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: GPL-3.0-only
 import sys
-from PyQt6.QtCore import Qt, QLockFile
+from PyQt6.QtCore import Qt, QLockFile, QSize
 from PyQt6.QtGui import QIcon, QKeySequence, QShortcut
 from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox,
     QFormLayout, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton,
-    QRadioButton, QScrollArea, QSlider, QTabWidget, QVBoxLayout, QWidget)
+    QRadioButton, QScrollArea, QSlider, QStackedWidget, QInputDialog, QListWidget, QVBoxLayout, QWidget)
 import backend as b
+import integrations as extra
 from preview import Preview
 
 
@@ -15,8 +16,8 @@ class Settings(QMainWindow):
         super().__init__()
         self.setWindowTitle("Mothership Glass")
         self.setWindowIcon(QIcon.fromTheme("preferences-desktop-theme"))
-        self.resize(780,min(785,int(self.screen().availableGeometry().height()*.91)))
-        self.setMinimumSize(550,480)
+        self.resize(870,min(785,int(self.screen().availableGeometry().height()*.91)))
+        self.setMinimumSize(660,495)
         self.controls = {}
         self.setCentralWidget(QWidget())
         root = QVBoxLayout(self.centralWidget())
@@ -33,8 +34,16 @@ class Settings(QMainWindow):
         self.preview = Preview()
         self.preview.setToolTip("Illustration only. Actual refraction depends on KWin. Changes take effect on Apply.")
         root.addWidget(self.preview)
-        self.tabs = QTabWidget()
-        root.addWidget(self.tabs,1)
+        body = QHBoxLayout()
+        self.nav = QListWidget()
+        self.nav.setAccessibleName("Settings pages")
+        self.nav.setFixedWidth(164)
+        self.nav.setSpacing(3)
+        self.tabs = QStackedWidget()
+        self.nav.currentRowChanged.connect(self.tabs.setCurrentIndex)
+        body.addWidget(self.nav)
+        body.addWidget(self.tabs,1)
+        root.addLayout(body,1)
         self.page("Appearance","Choose app and Plasma colors. Higher transparency reveals more of the desktop.")
         box = QHBoxLayout()
         self.mode = QButtonGroup(self)
@@ -52,6 +61,9 @@ class Settings(QMainWindow):
             self.slider(k,label,"%")
         self.check("clear","Make the top menu bar completely clear")
         self.hint("Kvantum changes appear when you reopen apps. The wallpaper and icon theme stay unchanged.")
+        self.section("Preset")
+        self.immediate_button("Preview Snow Leopard setup", self.preset)
+        self.hint("Stage dark glass, a reflective shelf, Stacks, quiet hover, left window buttons and faster animations. Apply saves them.")
         self.page("Liquid Glass","Tune the active Glass effect. The preview illustrates the style. KWin renders the live effect after Apply.")
         self.section("Blur and refraction")
         self.slider("BlurStrength","Window blur")
@@ -86,6 +98,40 @@ class Settings(QMainWindow):
         self.slider("dockheight","Dock height"," px")
         self.check("dockfloating","Float the dock")
         self.combo("dockhiding","Visibility",["Always visible","Dodge windows","Auto-hide"],b.DOCK)
+        self.section("Task Manager")
+        self.combo("groupingStrategy","Grouping",["Do not group","Group by application"])
+        self.check("onlyGroupWhenFull","Group only when the dock is full")
+        self.combo("iconSpacing","Icon spacing",["Small","Normal","Large"],[0,1,3])
+        self.check("fill","Use all available panel space")
+        self.check("showOnlyCurrentDesktop","Show windows on this desktop only")
+        self.check("showOnlyCurrentScreen","Show windows on this screen only")
+        self.check("showToolTips","Show window previews on hover")
+        self.page("Stacks","Dock options need one Icons-Only Task Manager on a bottom panel. Desktop stacks need Folder View.")
+        self.section("Dock")
+        self.check("downloadsFan","Show the Downloads fan")
+        self.hint("Open up to eight recent items. Use the arrow keys and Enter to choose an item or Escape to dismiss.")
+        self.check("trash","Show Trash in the dock")
+        self.hint("Turning this off removes the Plasma widget. Files in Trash stay there.")
+        self.check("quietHover","Quiet hover")
+        self.hint("Hide task labels and previews on hover. Clicking a grouped app still opens its windows.")
+        self.section("Desktop")
+        self.check("desktopStacks","Group desktop files by kind")
+        self.hint("Open a stack to see its files. Switch this off to return to individual draggable icons. Files stay in place.")
+        self.page("Desktop","Customize KRunner, window decorations and how applications open files.")
+        self.check("freeFloating","Open KRunner in the middle of the screen")
+        self.check("doubleClick","Double-click to open files and folders")
+        self.check("overview","Enable KWin Overview")
+        self.slider("animation","Animation duration","%")
+        self.hint("100% is normal speed. Set 80% for faster transitions or 0% for no animation.")
+        self.section("Window decorations")
+        self.check("leftButtons","Place Close, Minimize and Maximize on the left")
+        self.check("borderless","Remove window borders")
+        self.hint("Turning either option off selects KDE defaults. Undo last apply restores your previous layout.")
+        self.section("Keyboard shortcuts")
+        self.check("runnerKey","Meta + Space opens KRunner")
+        self.check("overviewKey","Ctrl + Up opens Overview")
+        self.check("minimizeKey","Meta + M minimizes the active window")
+        self.hint("Checked, unavailable shortcuts are already assigned outside Mothership. Only added keys are removed when you switch them off.")
         self.page("Control Center","Arrange the popup and decide where tray icons appear. The tray host stays available for native app menus.")
         self.check("integrateTray","Show tray icons only inside Control Center")
         self.check("showMedia","Show media playback controls")
@@ -103,6 +149,39 @@ class Settings(QMainWindow):
         self.shortcutNote.setWordWrap(True)
         self.shortcutNote.setTextFormat(Qt.TextFormat.PlainText)
         self.form.addRow(self.shortcutNote)
+        self.page("Personalize","These actions take effect after confirmation. Finish any pending edits first. Use Plasma settings to change them again.")
+        self.section("Orbit wallpapers")
+        for mode in ("Night", "Day"):
+            btn = QPushButton("Use Orbit " + mode)
+            btn.setIcon(QIcon(str(extra.WALLPAPERS / ("Orbit-" + mode + ".jpg"))))
+            btn.setIconSize(QSize(112,63))
+            btn.clicked.connect(lambda _, m=mode: self.immediate(
+                "Apply Orbit " + m + " to all screens?", lambda: extra.wallpaper(m)))
+            self.form.addRow(btn)
+        self.section("Installed themes")
+        self.hint("Install WhiteSur separately to make it available here. Icon changes may need a new session.")
+        self.immediate_button("Choose icon theme", lambda: self.pick_theme("icons"))
+        self.immediate_button("Choose cursor theme", lambda: self.pick_theme("cursor"))
+        self.section("Workspaces and dock")
+        self.immediate_button("Arrange desktops in one row", lambda: self.immediate(
+            "Create enough desktops to reach four and put all desktops in one row? Existing desktops are kept.",
+            extra.four_desktops))
+        self.immediate_button("Pin an application", self.pin_app)
+        self.hint("Choose an installed launcher, including your own web apps. Right-click a dock icon to unpin it.")
+        self.page("Integrations","Optional actions run after confirmation and are separate from Apply and Undo. Use the same button again to remove a managed integration.")
+        self.managed = {}
+        for key, title, hint in (
+            ("picker","Spacebar Preview in file pickers","Select local files in a KDE portal Open dialog, including Telegram uploads. Space opens Quick Look. Sign out and back in after changes."),
+            ("music","Apple Music","Add a web launcher for music.apple.com."),
+            ("photos","iCloud Photos","Add a web launcher for iCloud Photos."),
+            ("nextcloud","Nextcloud","Use your own HTTPS server. The address stays in your local launcher."),
+            ("files","Themed Files icon","Use the file manager icon from your current theme for Mothership Files."),
+            ("guake","Guake on F12","Add a Plasma shortcut for Guake. Requires a free F12 key and Guake."),
+            ("steam","Steam Games menu","Mirror Steam Flatpak game shortcuts and watch for changes with a systemd user service."),
+            ("airplay","AirPlay discovery","Enable local network discovery for compatible AirPlay speakers at next login. Requires PipeWire RAOP and Avahi.")):
+            self.managed[key] = (self.immediate_button(title, lambda _, k=key: self.integration(k)), title, hint)
+            self.hint(hint)
+        self.nav.setCurrentRow(0)
         self.message = QLabel()
         self.message.setWordWrap(True)
         self.message.setTextFormat(Qt.TextFormat.PlainText)
@@ -120,6 +199,59 @@ class Settings(QMainWindow):
         QShortcut(QKeySequence.StandardKey.Close,self,activated=self.close)
         self.reload()
 
+    def preset(self):
+        edits = {k:v for k,v in b.desktop.SHELF.items() if k in self.start["available"]}
+        self.fill(self.values | edits)
+        self.notice("Snow Leopard preset staged for available controls. Review the Dock, Stacks and Desktop pages before applying.")
+
+    def immediate_button(self, label, fn):
+        btn = QPushButton(label)
+        btn.clicked.connect(fn)
+        self.form.addRow(btn)
+        return btn
+
+    def immediate(self, question, fn, note="Done."):
+        if self.edits or b.PENDING.exists():
+            self.notice("Apply, reset or restore pending changes first.")
+            return
+        if QMessageBox.question(self,"Mothership Glass",question) == QMessageBox.StandardButton.Yes:
+            self.execute(fn, note)
+
+    def pick_theme(self, kind):
+        names = extra.themes(kind)
+        if not names:
+            self.notice("No installed themes found.")
+            return
+        choice, ok = QInputDialog.getItem(self,"Installed themes","Theme",names,0,False)
+        if ok:
+            self.immediate("Use " + choice + "?", lambda: extra.select_theme(kind, choice))
+
+    def pin_app(self):
+        ids = sorted({p.name for root in extra.ROOTS for p in (root/"applications").glob("*.desktop")
+                      if p.is_file()})
+        if not ids:
+            self.notice("No installed launchers found.")
+            return
+        choice, ok = QInputDialog.getItem(self,"Pin an application","Installed launcher",ids,0,True)
+        if ok and choice in ids:
+            self.immediate("Pin " + choice + " to the dock?", lambda: extra.pin(choice, self.start["targets"]))
+        elif ok:
+            self.notice("Choose a launcher from the list.")
+
+    def integration(self, key):
+        button, title, hint = self.managed[key]
+        enable = button.property("install")
+        site = ""
+        if enable and key == "nextcloud":
+            site, ok = QInputDialog.getText(self, "Nextcloud", "HTTPS server address without credentials")
+            if not ok:
+                return
+        detail = hint if enable else "Only files managed by this integration will be removed."
+        note = "Discovery settings take effect at next login." if key == "airplay" else "Integration updated."
+        if key == "picker":
+            note = "File picker previews will update at your next login."
+        self.immediate(button.text() + "?\n\n" + detail, lambda: extra.configure(key, enable, site), note)
+
     def action(self,layout,label,slot,icon):
         btn = QPushButton(QIcon.fromTheme(icon),label)
         btn.clicked.connect(slot)
@@ -132,9 +264,11 @@ class Settings(QMainWindow):
         scroller.setFrameShape(QScrollArea.Shape.NoFrame)
         content=QWidget()
         scroller.setWidget(content)
-        self.tabs.addTab(scroller,title)
+        self.nav.addItem(title.replace("&&", "&"))
+        self.tabs.addWidget(scroller)
         self.form=QFormLayout(content)
         self.form.setContentsMargins(16,14,18,14)
+        self.form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         self.form.setHorizontalSpacing(22)
         self.form.setVerticalSpacing(11)
         self.form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
@@ -189,6 +323,10 @@ class Settings(QMainWindow):
 
     def reload(self):
         self.start=b.current()
+        for key,(btn,title,hint) in self.managed.items():
+            install = not extra.owned(key)
+            btn.setProperty("install", install)
+            btn.setText(("Add " if install else "Remove ") + title)
         self.shortcutNote.setText(self.start.get("shortcut_note", ""))
         self.shortcutNote.setVisible(bool(self.shortcutNote.text()))
         self.fill(self.start["values"])
@@ -262,6 +400,8 @@ class Settings(QMainWindow):
             note="Settings applied."
             if b.APPS.intersection(self.edits):
                 note+=" Reopen applications to refresh Kvantum."
+            if b.desktop.DEFAULTS.keys() & self.edits.keys():
+                note+=" Some apps and KRunner may need a new session."
             self.execute(lambda:b.save(self.start,self.edits),note)
 
     def revert(self):

@@ -1,0 +1,11 @@
+{
+  "KPackageStructure":"Plasma/Applet",
+  "KPlugin":{
+    "Id":"local.mothership.stacks", "Name":"Mothership Stacks",
+    "Description":"Downloads fan for the dock and optional file stacks on a Folder View desktop",
+    "Category":"Utilities", "Icon":"folder-downloads", "License":"GPL-3.0-only",
+    "Authors":[{"Name":"Mothership Glass contributors"}], "Version":"1.5.0"
+  },
+  "X-Plasma-API-Minimum-Version":"6.0",
+  "X-Plasma-FormFactors":["horizontal","planar"]
+}
