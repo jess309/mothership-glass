@@ -11,3 +11,21 @@ __pycache__/
 *.pfx
 /release-artifacts/
 /macos/clipboard/pasteboard-bridge
+
+# Local web app state and transient credentials
+QtWebEngine/
+Mothership/*/browser/
+Cookies
+Cookies-journal
+Login Data
+Login Data-journal
+Local State
+IndexedDB/
+Session Storage/
+Local Storage/
+Web Data
+Web Data-journal
+*.har
+.env
+.env.local
+peer.json

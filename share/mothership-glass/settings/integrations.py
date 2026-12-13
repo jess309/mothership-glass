@@ -12,10 +12,10 @@ import screenshots as accel
 from themes import CONFIG, DATA, ROOTS
 
 MARK = "# Managed by Mothership Glass"
-WEB = {
-    "music": ("Apple Music", "https://music.apple.com/", "multimedia-player"),
-    "photos": ("iCloud Photos", "https://www.icloud.com/photos/", "folder-pictures"),
-    "nextcloud": ("Nextcloud", "", "folder-cloud"),
+APPLE = {
+    "music": ("Apple Music", "multimedia-player", "AudioVideo;Audio;Music;Player;"),
+    "photos": ("iCloud Photos", "folder-pictures", "Graphics;Photography;"),
+    "notes": ("Apple Notes", "mothership-notes", "Office;"),
 }
 APPS = DATA / "applications"
 FILES = "mothership-files.desktop"
@@ -31,7 +31,7 @@ def path_for(key):
         return CONFIG / "systemd/user/steam-games-menu.path"
     if key == "files":
         return APPS / FILES
-    if key in WEB or key == "guake":
+    if key in APPLE or key in ("nextcloud", "guake"):
         return APPS / ("local.mothership." + key + ".desktop")
     raise ValueError("Unknown integration")
 
@@ -48,16 +48,35 @@ def owned(key):
         return False
 
 
-def web_entry(key, site=""):
-    title, address, icon = WEB[key]
-    if not address:
-        # Only an HTTPS origin and an optional plain deployment path are
-        # accepted. No credentials, shell syntax, Exec field codes or tokens.
-        parts = urlsplit(site)
-        if (not re.fullmatch(r"https://[a-zA-Z0-9.-]+(?::[0-9]{1,5})?(?:/[a-zA-Z0-9._~/-]*)?", site)
-                or not parts.hostname or parts.port == 0):
-            raise ValueError("Use an HTTPS hostname with an optional port and simple path. Leave out sign-in details.")
-        address = site.rstrip("/") + "/"
+def apple_entry(key):
+    title, icon, categories = APPLE[key]
+    helper = next((path for path in (DATA / "mothership-glass/mothership-webapp",
+                                     Path("/usr/bin/mothership-webapp"))
+                   if path.is_file() and os.access(path, os.X_OK)), None)
+    if not helper:
+        raise RuntimeError("Install the current Mothership package or run tools/install-settings.py --web-apps.")
+    if not helper.is_absolute() or any(ord(ch) < 32 for ch in str(helper)):
+        raise ValueError("Invalid application path.")
+    command = str(helper).replace("%", "%%")
+    for ch in ('\\', '"', '`', '$'):
+        command = command.replace(ch, '\\' + ch)
+    command = '"' + command.replace('\\', '\\\\') + '"'
+    # Reuse existing artwork without touching the old launchers or browser data.
+    previous = "org.chromium.Chromium." + title.replace(" ", "")
+    if (DATA / "icons/hicolor/256x256/apps" / (previous + ".png")).is_file():
+        icon = previous
+    return (f"Name={title}\nExec={command} {key}\nIcon={icon}\nCategories={categories}\n"
+            f"StartupWMClass=local.mothership.{key}\nKeywords=Apple;iCloud;{key.title()};\n")
+
+
+def nextcloud_entry(site):
+    # Only an HTTPS origin and an optional plain deployment path are
+    # accepted. No credentials, shell syntax, Exec field codes or tokens.
+    parts = urlsplit(site)
+    if (not re.fullmatch(r"https://[a-zA-Z0-9.-]+(?::[0-9]{1,5})?(?:/[a-zA-Z0-9._~/-]*)?", site)
+            or not parts.hostname or parts.port == 0):
+        raise ValueError("Use an HTTPS hostname with an optional port and simple path. Leave out sign-in details.")
+    address = site.rstrip("/") + "/"
     command = None
     for browser in ("google-chrome-stable", "google-chrome", "chromium", "chromium-browser"):
         if shutil.which(browser):
@@ -72,7 +91,7 @@ def web_entry(key, site=""):
         if not shutil.which("xdg-open"):
             raise RuntimeError("Install xdg-utils or a Chromium browser.")
         command = "xdg-open " + address
-    return f"Name={title}\nExec={command}\nIcon={icon}\nCategories=Network;\n"
+    return f"Name=Nextcloud\nExec={command}\nIcon=folder-cloud\nCategories=Network;\n"
 
 
 def picker_config():
@@ -117,8 +136,12 @@ def entry(key, site):
             raise RuntimeError("F12 is already in use. Check System Settings → Shortcuts.")
         body = ("Name=Guake\nExec=guake --toggle-visibility\nNoDisplay=true\nStartupNotify=false\n"
                 "X-KDE-GlobalAccel-CommandShortcut=true\nX-KDE-Shortcuts=F12\n")
+    elif key in APPLE:
+        body = apple_entry(key)
+    elif key == "nextcloud":
+        body = nextcloud_entry(site)
     else:
-        body = web_entry(key, site)
+        raise ValueError("Unknown integration")
     return f"[Desktop Entry]\n{MARK}\nType=Application\nTerminal=false\n{body}"
 
 

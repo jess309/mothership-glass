@@ -227,8 +227,9 @@ class Settings(QMainWindow):
         self.managed = {}
         for key, title, hint in (
             ("picker","Spacebar Preview in file pickers","Select local files in a KDE portal Open dialog, including Telegram uploads. Space opens Quick Look. Sign out and back in after changes."),
-            ("music","Apple Music","Add a web launcher for music.apple.com."),
-            ("photos","iCloud Photos","Add a web launcher for iCloud Photos."),
+            ("music","Apple Music","Open Music in its own window and dock icon. Full playback may require Widevine and a subscription."),
+            ("photos","iCloud Photos","Browse iCloud Photos in a separate app with its own sign-in."),
+            ("notes","Apple Notes","Open iCloud Notes in a separate app with its own sign-in."),
             ("nextcloud","Nextcloud","Use your own HTTPS server. The address stays in your local launcher."),
             ("files","Themed Files icon","Use the file manager icon from your current theme for Mothership Files."),
             ("guake","Guake on F12","Add a Plasma shortcut for Guake. Requires a free F12 key and Guake."),
@@ -334,6 +335,8 @@ class Settings(QMainWindow):
             if not ok:
                 return
         detail = hint if enable else "Only files managed by this integration will be removed."
+        if key in extra.APPLE and not enable:
+            detail = "Only the launcher will be removed. Sign out in the app first to end its saved session."
         note = "Discovery settings take effect at next login." if key == "airplay" else "Integration updated."
         if key == "picker":
             note = "File picker previews will update at your next login."
