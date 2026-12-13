@@ -9,7 +9,7 @@ stage="$(mktemp -d)"
 trap 'rm -rf -- "$stage"' EXIT
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct)}"
 export PACKAGER="Mothership Glass <264019877+jess309@users.noreply.github.com>"
-cp -r PKGBUILD LICENSE README.md CREDITS.md share bin tests tools src-files src-viewer systemd "$stage/"
+cp -r PKGBUILD LICENSE README.md CREDITS.md share bin tests tools src-files src-viewer systemd macos "$stage/"
 cd "$stage"
 PKGDEST="$stage" makepkg --cleanbuild --clean --noconfirm
 pkg=(mothership-glass-*-x86_64.pkg.tar.zst)

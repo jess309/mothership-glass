@@ -14,6 +14,10 @@ The tests use a simulated KWin session and check the theme assets, preset and ro
 
 Describe dependency and licensing changes. A maintainer may use an automated reviewer to check pull requests. A review approval does not merge or release code.
 
+## Mac clipboard companion
+
+The optional companion source is in `macos/clipboard`; do not commit pairing files or compiled helpers. Its portable tests run with `python -B -m unittest discover -s tests -p 'test_macos_clipboard*.py'`. They use temporary test certificates and loopback TLS sockets with mock clipboards. OpenSSL 3 or newer must be available on `PATH` for these tests. Run the Swift helper's `--self-test` mode after compiling on macOS. Installer smoke tests should prepare only into an isolated temporary directory and must not activate a login agent. Use ping or session-status checks for validation unless a user explicitly agrees to a live clipboard test.
+
 ## Releasing
 
 Run `tools/preview.sh` on Arch with GCC, pkgconf, Python, Qt 6.9 or newer (including Qt Quick and Qt SVG), KSvg, libwebp and Noto Sans installed. It renders the README animation, still image and dock comparison offscreen using sample data. Check both color modes, the notification gesture and the reduced-motion fallback before committing the files in `docs/`.

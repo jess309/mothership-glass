@@ -4,3 +4,8 @@
 *.log
 __pycache__/
 *.pyc
+*.key
+*.pem
+*.der
+*.p12
+*.pfx
