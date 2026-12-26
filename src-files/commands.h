@@ -119,6 +119,13 @@ void sortMenu(QWidget *btn){
     d->setCheckable(true);d->setChecked(prefs.foldersFirst);
     m.exec(below(btn));
 }
+void resetView(){
+    prefs=Preferences{};
+    prefs.colors=edge.colors;
+    cfg.remove("views");sideWidth=198;previewWidth=305;
+    rail->show();showRail->hide();frame->setSizes({sideWidth,width()-sideWidth});
+    changeView(Columns);
+}
 void viewOptions(QWidget *btn=nullptr){
     QMenu m;
     auto check=[](QMenu *menu,QString text,bool on,std::function<void()> run){
@@ -140,12 +147,11 @@ void viewOptions(QWidget *btn=nullptr){
         if(prefs.perFolder)cfg.setValue("views/"+keyFor(dir()),int(mode()));else initialMode=mode();
     });
     m.addSeparator();
-    m.addAction("Reset View Settings",[this]{
-        prefs=Preferences{};initialMode=Columns;cfg.remove("views");sideWidth=198;previewWidth=305;
-        rail->show();showRail->hide();frame->setSizes({sideWidth,width()-sideWidth});changeView(Columns);
-    });
+    m.addAction("Reset View Settings",[this]{resetView();});
     m.exec(btn?below(btn):mapToGlobal(QPoint(width()/2,54)));
 }
+// A global menu can trigger an action without a key event in the editor.
+QLineEdit *activeEditor() const {return qobject_cast<QLineEdit*>(focusWidget());}
 void makeMenus(){
     auto *file=menuBar()->addMenu("&File"),*edit=menuBar()->addMenu("&Edit");
     auto *view=menuBar()->addMenu("&View"),*nav=menuBar()->addMenu("&Go");
@@ -161,7 +167,7 @@ void makeMenus(){
     action(file,"Quick Look","Ctrl+Y",[this]{quickLook();});
     action(file,"Get Info","Ctrl+I",[this]{info();});
     action(file,"Rename…","F2",[this]{renameSelected();});
-    action(file,"Move to Trash…","Del",[this]{if(!qobject_cast<QLineEdit*>(focusWidget()))trashSelected();});
+    action(file,"Move to Trash…","Del",[this]{if(!activeEditor())trashSelected();});
     file->addSeparator();
     action(file,"Close Tab","Ctrl+W",[this]{closeTab(current);});
     action(file,"Quit","Ctrl+Q",[]{QApplication::closeAllWindows();});
@@ -170,10 +176,10 @@ void makeMenus(){
     undo->setEnabled(manager->isUndoAvailable());
     connect(manager,&KIO::FileUndoManager::undoAvailable,undo,&QAction::setEnabled);
     edit->addSeparator();
-    action(edit,"Cut","Ctrl+X",[this]{copyFiles(true);});
-    action(edit,"Copy","Ctrl+C",[this]{copyFiles(false);});
-    action(edit,"Paste","Ctrl+V",[this]{paste(dir());});
-    action(edit,"Select All","Ctrl+A",[this]{if(active)active->view->selectAll();});
+    action(edit,"Cut","Ctrl+X",[this]{if(auto *e=activeEditor())e->cut();else copyFiles(true);});
+    action(edit,"Copy","Ctrl+C",[this]{if(auto *e=activeEditor())e->copy();else copyFiles(false);});
+    action(edit,"Paste","Ctrl+V",[this]{if(auto *e=activeEditor())e->paste();else paste(dir());});
+    action(edit,"Select All","Ctrl+A",[this]{if(auto *e=activeEditor())e->selectAll();else if(active)active->view->selectAll();});
     action(edit,"Filter Folder","Ctrl+F",[this]{filter->setFocus();filter->selectAll();});
     for(int i=0;i<4;++i)action(view,modeTitles[i],QString("Ctrl+%1").arg(i+1),[this,i]{changeView(Mode(i));});
     view->addSeparator();

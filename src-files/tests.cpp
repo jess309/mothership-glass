@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Compile with SOURCE=tests.cpp TEST_MODULE=Qt6Test ./build.sh /tmp/files-test.
-// Requires an isolated D-Bus session with a throwaway HOME and a display.
+// Run with bash tools/test-apps.sh for a disposable home, clipboard and D-Bus.
 #define FILES_TEST
 #include "main.cpp"
 #include <QtTest>
@@ -153,6 +152,12 @@ int main(int argc,char **argv){
     VERIFY(loaded(b));VERIFY(b->dir()==local(folder+"/Artwork"));
     QTest::keyClick(b->active->view,Qt::Key_Left);QTest::qWait(75);
     VERIFY(loaded(b));VERIFY(b->dir()==local(folder));
+    VERIFY(click(b,b->panes.last(),"Brief.txt"));
+    VERIFY(b->preview&&b->preview->quick->isEnabled());
+    b->filter->setText("Study");
+    VERIFY(b->selection().empty());
+    VERIFY(b->preview&&!b->preview->quick->isEnabled());
+    b->filter->clear();
     b->changeView(Icons);VERIFY(loaded(b));
     VERIFY(click(b,b->active,"Brief.txt"));
     auto bin=temp.path()+"/bin";VERIFY(fs.mkpath(bin));
@@ -174,6 +179,28 @@ int main(int argc,char **argv){
     b->go(local(folder));VERIFY(loaded(b));
     b->addTab(local(root));VERIFY(loaded(b));VERIFY(b->dir()==local(root)&&b->tabs.size()==2);
     b->closeTab(1);VERIFY(loaded(b));VERIFY(b->dir()==local(folder));
+    // Closing a tab on either side must leave the active view intact.
+    b->addTab(local(folder));b->addTab(local(root));b->tabbar->setCurrentIndex(1);
+    VERIFY(loaded(b));b->filter->setText("Brief");
+    VERIFY(click(b,b->active,"Brief.txt"));
+    auto *kept=b->active;
+    for(int index:{2,0}){
+        b->closeTab(index);
+        VERIFY(b->active==kept&&b->filter->text()=="Brief"&&b->urls()==QList<QUrl>{local(folder+"/Brief.txt")});
+        VERIFY(b->dir()==local(folder)&&b->current==b->tabbar->currentIndex());
+    }
+    // Edit menu actions in a text field should never operate on selected files.
+    auto trigger=[b](const QString &text){
+        for(auto *action:b->actions())if(action->text()==text){action->trigger();return true;}
+        return false;
+    };
+    b->filter->setFocus();
+    VERIFY(trigger("Select All")&&b->filter->selectedText()=="Brief");
+    VERIFY(trigger("Cut")&&b->filter->text().isEmpty()&&QApplication::clipboard()->text()=="Brief");
+    VERIFY(trigger("Paste")&&b->filter->text()=="Brief");
+    b->showLocation();VERIFY(trigger("Copy")&&QApplication::clipboard()->text()==folder);
+    b->stopEditing();
+    b->resetView();VERIFY(loaded(b)&&b->mode()==Columns&&b->prefs.colors.light==day);
     b->prefs.perFolder=true;b->changeView(Details);VERIFY(loaded(b));
     b->go(local(work));b->changeView(Columns);VERIFY(loaded(b));b->go(local(folder));
     VERIFY(loaded(b)&&b->mode()==Details);

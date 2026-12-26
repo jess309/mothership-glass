@@ -473,14 +473,15 @@ class Settings(QMainWindow):
         self.values[key]=value
         # KDE can already be light while using Breeze instead of Mothership.
         # Explicitly choosing the current mode or dock should restore our style.
-        if key in ("light", "dockStyle") and self.start["profile"] != (self.start["raw"]["plasma"] or "default"):
+        if key in ("light", "dockStyle") and not b.profile_active(self.start):
             self.reapply.add(key)
         self.refresh()
 
     def refresh(self):
         allowed=self.start["available"]
+        clear_active="clear" in allowed and self.values["clear"]
         for k,(control,_) in self.controls.items():
-            enabled=k in allowed and not (k=="panels" and self.values["clear"]) and not (k=="dateDisplayFormat" and not self.values["showDate"]) and not (k=="BodyRefractionStrength" and not self.values["BodyRefraction"])
+            enabled=k in allowed and not (k=="panels" and clear_active) and not (k=="dateDisplayFormat" and not self.values["showDate"]) and not (k=="BodyRefractionStrength" and not self.values["BodyRefraction"])
             for widget in (control.buttons() if k=="light" else [control]):
                 widget.setEnabled(enabled)
                 widget.setToolTip("Unavailable with the current desktop configuration" if k not in allowed else "")
@@ -488,6 +489,10 @@ class Settings(QMainWindow):
         auto.setEnabled("automatic" in allowed and "light" in allowed and getattr(self, "sunlight", None) is not None)
         auto.setToolTip("Approximate local times. Updates when your time zone changes." if auto.isEnabled()
                         else "Requires a city-based time zone, both Mothership themes and a systemd user session.")
+        if "light" not in allowed and "automatic" in allowed and self.start["values"]["automatic"]:
+            manual = self.mode.button(int(self.start["values"]["light"]))
+            manual.setEnabled(True)
+            manual.setToolTip("Stop automatic switching and keep the current appearance.")
         reorder = self.controls["overviewReorder"][0]
         if "overviewReorder" not in allowed:
             self.reorderNote.setText("Requires KWin 6.8 and the Mothership Overview Reorder script with its native helper.")
@@ -498,6 +503,9 @@ class Settings(QMainWindow):
             self.reorderNote.setText("Drag a desktop thumbnail to its new position. Release outside the strip to cancel.")
         self.edits={k:v for k,v in self.values.items() if k in allowed and
                     (v!=self.start["values"][k] or k in self.reapply)}
+        if "light" in self.edits and self.values["automatic"]:
+            # A Light/Dark edit alone means manual override to the backend.
+            self.edits["automatic"] = True
         self.apply.setEnabled(bool(self.edits) and not b.PENDING.exists())
         self.undo.setEnabled(b.PENDING.exists() or b.UNDO.exists())
         self.undo.setText("Restore interrupted change" if b.PENDING.exists() else "Undo last apply")

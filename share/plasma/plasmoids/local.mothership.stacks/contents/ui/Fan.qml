@@ -11,6 +11,7 @@ FocusScope {
     property bool down: false
     property real availableHeight: Screen.desktopAvailableHeight
     property int current: -1
+    property string selectedPath: ""
     property int page: 0
     property bool shown: false
     readonly property int capacity: desktop ? Math.max(1, Math.min(12, Math.floor((availableHeight - 22) / 66))) : rows.length
@@ -19,7 +20,10 @@ FocusScope {
     readonly property int lastPage: paged ? Math.ceil(rows.length / pageSize) - 1 : 0
     readonly property int first: Math.min(page,lastPage) * pageSize
     readonly property int count: Math.min(pageSize, rows.length-first)
-    readonly property real bend: Math.min(128, (count-1)*24, Math.max(0,width-161))
+    // Dock rows start at the popup's midpoint. Leave room for a rotated,
+    // highlighted thumbnail on narrow displays.
+    readonly property real bend: Math.max(0, Math.min(128, (count-1)*24,
+                                              desktop ? width-161 : width/2-44))
     signal chosen(var entry)
     signal menuRequested(var entry, Item target, int modifiers)
     signal dismiss()
@@ -48,6 +52,11 @@ FocusScope {
     }
     onLastPageChanged: if (page > lastPage) page = lastPage
     onCountChanged: if (current >= count) current = -1
+    // A refresh can keep the same delegate count but put a different file
+    // under the selection. Enter must never open that replacement.
+    onCurrentChanged: selectedPath = current < 0 ? "" : rows[first+current]?.path?.toString() ?? ""
+    onFirstChanged: current = -1
+    onRowsChanged: if (current >= 0 && rows[first+current]?.path?.toString() !== selectedPath) current = -1
     Keys.onEscapePressed: dismiss()
     Keys.onReturnPressed: choose()
     Keys.onEnterPressed: choose()
@@ -143,8 +152,8 @@ FocusScope {
         id: pager
         visible: fan.paged
         height: 34
-        width: range.implicitWidth + 80
-        x: Math.max(0,fan.width - fan.bend - width + 16)
+        width: Math.min(fan.width, range.implicitWidth + 80)
+        x: Math.max(0, fan.width - width - Math.max(0, fan.bend - 16))
         y: fan.down ? fan.height - height - 5 : 5
         radius: height/2
         color: "#eb1b202e"
@@ -152,6 +161,9 @@ FocusScope {
         Text {
             id: range
             anchors.centerIn: parent
+            width: parent.width - 68
+            horizontalAlignment: Text.AlignHCenter
+            elide: Text.ElideMiddle
             text: (fan.first+1) + "–" + (fan.first+fan.count) + " of " + fan.rows.length
             font.pixelSize: 13
             color: "white"

@@ -32,16 +32,24 @@ Item {
         }, Qt.size(w, h))
     }
 
+    function clearWallpaper() {
+        wallpaper.source = ""
+        paper = null
+        base = "transparent"
+    }
     function refresh() {
         const request = ++revision
-        if (!ready || display < 0) return
+        if (!ready || display < 0) {
+            clearWallpaper()
+            return
+        }
         DBus.SessionBus.asyncCall({
             service: "org.kde.plasmashell", path: "/PlasmaShell",
             iface: "org.kde.PlasmaShell", member: "wallpaper",
             arguments: [new DBus.uint32(display)]
         }, reply => {
             if (request !== revision) return
-            const config = reply.value
+            const config = reply.value ?? {}
             const color = config.Color?.[0]?.value
             base = color === undefined ? "transparent"
                  : Qt.rgba(((color >> 16)&255)/255, ((color >> 8)&255)/255, (color&255)/255, 1)
@@ -56,10 +64,11 @@ Item {
             const url = Qt.resolvedUrl(path.startsWith("/")
                 ? encodeURI(path).replace(/#/g,"%23").replace(/\?/g,"%3F") : path)
             if (wallpaper.source.toString() === url.toString() && wallpaper.fillMode === mode && paper) return
+            paper = null
             wallpaper.fillMode = mode
             wallpaper.source = url
             if (wallpaper.status === Image.Ready) Qt.callLater(wallpaper.read)
-        }, () => { if (request === revision) { paper = null; base = "transparent" } })
+        }, () => { if (request === revision) clearWallpaper() })
     }
     // Older Plasma versions have SessionBus but no SignalWatcher. They
     // can still update via the shell's configSynced signal in Contours.
@@ -71,7 +80,10 @@ Item {
         })
     }
     onDisplayChanged: Qt.callLater(refresh)
-    onReadyChanged: if (ready) { Qt.callLater(refresh); Qt.callLater(tile.read) }
+    onReadyChanged: {
+        Qt.callLater(refresh)
+        if (ready) Qt.callLater(tile.read)
+    }
     onGeometryChanged: Qt.callLater(refresh)
 
     // Render the configured crop at thumbnail size. Only the bottom strip
@@ -94,6 +106,7 @@ Item {
                 if (status === Image.Error) root.paper = null
             }
             function read() {
+                if (status !== Image.Ready || root.display < 0) return
                 const request = root.revision
                 root.sample(strip, strip.width, strip.height, pixels => {
                     if (request === root.revision) root.paper = pixels
@@ -128,14 +141,16 @@ Item {
             const a = glass[row*4+3] / 255
             for (let dx = -2; dx <= 2; ++dx) {
                 const i = (y*strip.width + Math.min(strip.width-1, Math.max(0, center+dx))) * 4
+                const alpha = paper ? paper[i+3] / 255 : 0
+                if (alpha < 1 && !base.a) continue
                 const mix = (c, fallback) => {
-                    const value = paper && paper[i+3] ? paper[i+c] : 255*fallback
+                    const value = (alpha ? paper[i+c]*alpha : 0) + 255*fallback*(1-alpha)
                     return value*(1-a) + glass[row*4+c]*a
                 }
                 sum += Contrast.luminance(mix(0,base.r), mix(1,base.g), mix(2,base.b))
                 ++n
             }
         }
-        return sum/n
+        return n ? sum/n : -1
     }
 }

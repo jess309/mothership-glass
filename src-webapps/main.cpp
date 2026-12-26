@@ -3,8 +3,7 @@
 #include <KWindowInfo>
 #include <KX11Extras>
 #include <QApplication>
-#include <QDir>
-#include <QFile>
+#include "profile.h"
 #include <QMessageBox>
 #include <QStandardPaths>
 #include <algorithm>
@@ -36,22 +35,6 @@ static QStringList browser()
         }
     }
     return {};
-}
-
-static bool prepareProfile(const QString &path)
-{
-    if (QFileInfo::exists(path))
-        return QFileInfo(path).isDir() && !QFileInfo(path).isSymLink();
-
-    // Seed only a new profile. Never inspect, overwrite or import browser state.
-    if (!QDir::isAbsolutePath(path) || !QDir().mkpath(path) ||
-        !QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner) ||
-        !QDir().mkpath(path + "/Default"))
-        return false;
-    QFile prefs(path + "/Default/Preferences");
-    const QByteArray initial = R"({"browser":{"custom_chrome_frame":false}})";
-    return prefs.open(QIODevice::WriteOnly | QIODevice::NewOnly) &&
-           prefs.write(initial) == initial.size() && prefs.flush();
 }
 
 static bool activateExisting(const QString &id)
@@ -101,7 +84,7 @@ int main(int argc, char **argv)
     const auto data = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
     const auto profile = data + "/Mothership/" + service->key + "/browser";
     if (data.isEmpty() || !prepareProfile(profile))
-        return error("Could not create the private application profile.");
+        return error("The app needs a private browser folder. Check its location, ownership and permissions.");
 
     command << "--user-data-dir=" + profile << "--ozone-platform=x11"
             << "--no-first-run" << "--no-default-browser-check"

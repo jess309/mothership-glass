@@ -77,6 +77,10 @@ Item {
         preventStealing: true
         property point origin
         property var pressedFile
+        // Folder View replaces entry objects when thumbnails arrive. Accept
+        // that refresh only while the same file is still under the pointer.
+        readonly property bool sameFile: !!pressedFile?.path && !!row.entry?.path
+                                         && pressedFile.path.toString() === row.entry.path.toString()
         property var preview
         property bool dragged: false
         onEntered: row.hovered(true)
@@ -86,7 +90,7 @@ Item {
             pressedFile = row.entry
             origin = mapToItem(null, mouse.x, mouse.y)
             preview = null
-            if (mouse.button === Qt.LeftButton && !pressedFile.openFolder)
+            if (mouse.button === Qt.LeftButton && pressedFile && !pressedFile.openFolder)
                 art.grabToImage(result => { if (pointer.pressed) pointer.preview = result })
         }
         onPositionChanged: mouse => {
@@ -94,11 +98,11 @@ Item {
             const pos = mapToItem(null, mouse.x, mouse.y)
             if (Math.abs(pos.x-origin.x) + Math.abs(pos.y-origin.y) < pointer.drag.threshold) return
             dragged = true
-            if (pressedFile && pressedFile === row.entry)
+            if (sameFile)
                 row.dragRequested(pressedFile.path, preview?.url ?? "")
         }
         onClicked: mouse => {
-            if (dragged || !pressedFile || pressedFile !== row.entry) return
+            if (dragged || !sameFile) return
             if (mouse.button === Qt.RightButton) row.menuRequested(mouse.modifiers)
             else row.chosen()
         }

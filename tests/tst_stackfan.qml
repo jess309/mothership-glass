@@ -19,6 +19,17 @@ Item {
     }
     SignalSpy { id: clicks; target: sampleRow; signalName: "chosen" }
     SignalSpy { id: drags; target: sampleRow; signalName: "dragRequested" }
+    Component { id: fanComponent; Stacks.Fan {} }
+    Component {
+        id: smallDesktop
+        Item {
+            width: 400; height: 240
+            property alias stacks: localStacks
+            property alias folder: localFolder
+            Item { id: localFolder; property var model: null }
+            Stacks.Desktop { id: localStacks; view: localFolder }
+        }
+    }
 
     Item {
         id: folder
@@ -54,6 +65,57 @@ Item {
     TestCase {
         name: "StackFan"
         when: windowShown
+        function entries(n) {
+            return Array.from({length: n}, (_, i) => ({
+                name: "Item " + i, path: Qt.url("file:///tmp/item-" + i), icon: "text-x-generic"
+            }))
+        }
+        function test_capacity() {
+            const fan = createTemporaryObject(fanComponent, scene,
+                {width: 140, desktop: true, down: true, availableHeight: 280, rows: entries(13)})
+            compare(fan.pageSize, 3)
+            fan.turn(fan.lastPage)
+            compare(fan.count, 1)
+            const pager = fan.children.find(c => c instanceof Rectangle)
+            verify(pager.visible && pager.x >= 0 && pager.x + pager.width <= fan.width)
+            fan.move(1)
+            compare(fan.first + fan.current, 12)
+            fan.move(1)
+            compare(fan.first + fan.current, 0)
+            fan.move(-1)
+            compare(fan.first + fan.current, 12)
+            const narrow = createTemporaryObject(fanComponent, scene, {width: 270, rows: entries(9)})
+            narrow.reveal()
+            const rows = narrow.children.filter(c => c instanceof Stacks.FanRow)
+            compare(rows.length, 9)
+            tryVerify(() => rows.every(row => row.opacity === 1))
+            for (let row of rows) verify(row.x + row.width <= narrow.width)
+        }
+        function test_crowded_desktop() {
+            const desk = createTemporaryObject(smallDesktop, scene)
+            wait(1)
+            desk.stacks.groups = ["Images", "Documents", "PDFs", "Folders", "Archives", "Audio"]
+                .map(title => ({title, entries: [scene.sample]}))
+            // Leave the native view available if stacks would make files unreachable.
+            verify(desk.folder.visible)
+            desk.width = 700
+            tryCompare(desk.folder, "visible", false)
+            desk.width = 400
+            tryCompare(desk.folder, "visible", true)
+        }
+        function test_keyboard_refresh() {
+            const fan = createTemporaryObject(fanComponent, scene, {desktop: true, rows: entries(10)})
+            const chosen = []
+            fan.chosen.connect(entry => chosen.push(entry.name))
+            fan.move(1)
+            fan.rows = entries(10)
+            fan.choose()
+            compare(chosen, ["Item 0"])
+            // A new download or a re-sort must not silently retarget Enter.
+            fan.rows = entries(10).reverse()
+            fan.choose()
+            compare(chosen, ["Item 0"])
+        }
         function test_click_and_drag() {
             mousePress(sampleRow,245,33)
             mouseMove(sampleRow,247,33)
@@ -82,6 +144,17 @@ Item {
             const other = Qt.url("file:///mnt/data/something")
             compare(Files.localUrl(other,Qt.url("file:///tmp")),other)
             compare(Files.dragData(other)["text/plain"],"/mnt/data/something")
+        }
+        function test_press_refresh() {
+            const before = drags.count
+            for (const same of [true, false]) {
+                mousePress(sampleRow, 245, 33)
+                sampleRow.entry = same ? Object.assign({}, scene.sample) : entries(1)[0]
+                mouseMove(sampleRow, 200, 33)
+                mouseRelease(sampleRow, 200, 33)
+                sampleRow.entry = scene.sample
+                compare(drags.count, before + 1)
+            }
         }
         function test_stack() {
             tryCompare(stacks,"ready",true)

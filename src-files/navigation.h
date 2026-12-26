@@ -55,7 +55,9 @@ void updateStatus(){
     else if(items.count()==1&&!items.first().isDir())text+="   ·   "+bytes(items.first().size());
     status->setText(text);
     eye->setEnabled(!items.empty()&&target(items.first()).isLocalFile());
-    if(mode()!=Columns){
+    // Column clicks populate their own preview. Filtering or clearing the
+    // selection can invalidate it without another click.
+    if(mode()!=Columns||items.size()!=1){
         KFileItem item=items.count()==1?items.at(0):KFileItem{};
         if(active->gallery)active->gallery->showEntry(item);
         if(preview)preview->showEntry(item);
@@ -236,10 +238,13 @@ void addTab(QUrl u){
     tabbar->setCurrentIndex(tabs.size()-1);
 }
 void closeTab(int index){
+    if(index<0||index>=tabs.size())return;
     if(tabs.size()==1){close();return;}
+    const bool closingCurrent=index==current;
     tabs.removeAt(index);
     {QSignalBlocker guard(tabbar);tabbar->removeTab(index);current=tabbar->currentIndex();}
-    tabbar->setVisible(tabs.size()>1);rebuild();
+    tabbar->setVisible(tabs.size()>1);
+    if(closingCurrent)rebuild();
 }
 void configure(){for(auto *p:std::as_const(panes))p->configure();}
 void adjustZoom(int factor){zoom->setValue(zoom->value()+factor*(mode()==Columns||mode()==Details?2:10));}

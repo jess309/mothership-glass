@@ -12,7 +12,7 @@ import screenshots
 import solar
 import desktop
 from themes import (CONFIG, DARK_DECORATIONS, DAY_DECORATIONS, DATA, DECORATION, PLASMA, STATE, SVG_PREFIX,
-                    build_decoration, build_kvantum, build_plasma, kv_source, locate, manifest)
+                    build_decoration, build_kvantum, build_plasma, kv_source, locate, manifest, staged_themes)
 
 HERE = Path(__file__).resolve().parent
 UNDO = STATE / "undo.json"
@@ -156,18 +156,41 @@ def shell_profile(raw):
     return None, {}
 
 
-def current():
-    raw = {k:raw_value(k) for k in KEYS}
+def profile_active(state):
+    return state.get("profile") == (state["raw"]["plasma"] or "default")
+
+
+def kv_opacity(source, kv):
+    """Ignore damaged settings without losing valid independent sliders."""
+    if re.fullmatch(r"Mothership(Day|Night)[AB]", kv):
+        source = CONFIG / "Kvantum" / kv / kv
+    ini = configparser.ConfigParser(interpolation=None, strict=False)
+    try:
+        ini.read(source.with_suffix(".kvconfig"))
+    except (configparser.Error, UnicodeError):
+        return {}
+    values = {}
+    for key, setting in (("windows", "reduce_window_opacity"), ("menus", "reduce_menu_opacity")):
+        try:
+            value = ini.getint("%General", setting, fallback=None)
+        except ValueError:
+            continue
+        if key == "windows" and kv in ("MothershipDayA", "MothershipDayB") and value == 0:
+            # The Light gradient applies the saved reduction only below the title.
+            value = manifest(source.parent).get(setting, value)
+        if type(value) is int and 0 <= value <= RANGES[key][1]:
+            values[key] = value
+    return values
+
+
+def current(*, appearance_only=False):
+    # On a sleeping display even reading a panel property through Plasma's
+    # evaluateScript can crash plasmashell. Automatic only needs saved state.
+    fields = ("automatic", "plasma", "lastPlasma", "colors", "kv", "style",
+              "decoration", "decorationLibrary") if appearance_only else KEYS
+    raw = {k:raw_value(k) for k in fields}
     v = DEFAULTS.copy()
-    available = set(desktop.DEFAULTS)
-    v.update(desktop.values(raw))
-    if not reorder_available():
-        available.discard("overviewReorder")
-    keys = desktop.inspect()
-    for key, (managed, present) in keys.items():
-        v[key] = managed or present
-        if managed or not present:
-            available.add(key)
+    available = set()
     notes = []
     shell = raw["plasma"] or "default"
     colors = raw["colors"] or "BreezeLight"
@@ -188,24 +211,26 @@ def current():
         available |= SHELL
     else:
         notes.append("Install the Mothership Glass Plasma style for shell controls.")
-    if kv_source(v["light"]):
+    sources = {light:kv_source(light) for light in (False, True)}
+    if sources[v["light"]]:
         available |= APPS - {"light"}
-        source = kv_source(v["light"])
-        if re.fullmatch(r"Mothership(Day|Night)[AB]",kv):
-            source = CONFIG/"Kvantum"/kv/kv
-        ini = configparser.ConfigParser(interpolation=None,strict=False)
-        ini.read(source.with_suffix(".kvconfig"))
-        for k,item in [("windows","window"),("menus","menu")]:
-            v[k] = ini.getint("%General","reduce_"+item+"_opacity",fallback=v[k])
-        if kv in ("MothershipDayA", "MothershipDayB") and v["windows"] == 0:
-            # The Light gradient applies the saved reduction only below the title.
-            saved = manifest(source.parent).get("reduce_window_opacity")
-            if type(saved) is int and 0 <= saved <= RANGES["windows"][1]:
-                v["windows"] = saved
-    if not (kv_source(True) and kv_source(False) and locate("color-schemes/BreezeLight.colors")
+        v.update(kv_opacity(sources[v["light"]],kv))
+    if not (all(sources.values()) and locate("color-schemes/BreezeLight.colors")
             and locate("color-schemes/MothershipGlassDark.colors") and shutil.which("plasma-apply-colorscheme")):
         available.discard("light")
         notes.append("Light and dark modes require both color schemes and Kvantum with KvMojaveLight.")
+    if appearance_only:
+        return dict(values=v, raw=raw, available=available, profile=profile_name,
+                    targets=[], mirror=None)
+    available.update(desktop.DEFAULTS)
+    v.update(desktop.values(raw))
+    if not reorder_available():
+        available.discard("overviewReorder")
+    keys = desktop.inspect()
+    for key, (managed, present) in keys.items():
+        v[key] = managed or present
+        if managed or not present:
+            available.add(key)
     if profile_name and profile_name != shell and "light" in available:
         notes.append("Select Light or Dark and click Apply to restore your saved dock and panel appearance.")
     elif not shell.startswith("MothershipGlass") or not kv.startswith("Mothership"):
@@ -217,7 +242,7 @@ def current():
         if x is not None:
             try:
                 v[k] = (x.lower()=="true") if type(v[k]) is bool else round(float(x)*(100 if k in SCALE else 1))
-            except ValueError:
+            except (ValueError, OverflowError):
                 pass
     try:
         if run("qdbus6","org.kde.KWin","/Effects",EFFECTS+".isEffectLoaded","glass")=="true":
@@ -242,7 +267,9 @@ def current():
         notes.append("This dock uses a custom visibility mode.")
     if not info["clearBar"]:
         available.discard("clear")
-        v["clear"] = False
+        # A missing widget disables the control without changing a saved choice.
+        if type(profile.get("clear")) is not bool:
+            v["clear"] = False
     version = tuple(int(n) for n in re.findall(r"\d+",info["version"])[:2])
     if version < (1,3):
         available -= CC
@@ -275,6 +302,24 @@ def current():
                 shortcuts=shortcuts,shortcut_note=shortcut_note)
 
 
+def apply_panel(targets, edits):
+    if not set(edits) <= PANEL | {"dockMirror"}:
+        raise ValueError("Invalid panel edits")
+    # Plasma defers removals and assigns indices after returning to its event loop.
+    place = bool(edits.get("downloadsFan") or edits.get("trash"))
+    for delay in (None, 0, .05, .15, .3, .5, .6):
+        if delay is None:
+            result = panel(dict(targets=targets, edits=edits))
+        else:
+            time.sleep(delay)
+            result = panel(dict(targets=targets, placeFan=place))
+        values = result["values"] | {"dockMirror":result.get("mirror")}
+        if all(values.get(k) == v for k,v in edits.items()):
+            if not place or not (values.get("downloadsFan") and values.get("trash")) or result.get("placed"):
+                return
+    raise RuntimeError("Plasma did not accept the requested panel settings.")
+
+
 def apply_snapshot(snapshot):
     if "shortcuts" in snapshot:
         screenshots.apply(snapshot["shortcuts"], atomic_json)
@@ -302,20 +347,7 @@ def apply_snapshot(snapshot):
     if GLASS.intersection(raw):
         run("qdbus6","org.kde.KWin","/Effects",EFFECTS+".reconfigureEffect","glass")
     if snapshot["edits"]:
-        if not set(snapshot["edits"]) <= PANEL | {"dockMirror"}:
-            raise ValueError("Invalid panel edits")
-        result = panel(dict(targets=snapshot["targets"],edits=snapshot["edits"]))
-        # Plasma defers removals and assigns indices after returning to its event loop.
-        edits = snapshot["edits"]
-        place = edits.get("downloadsFan") or edits.get("trash")
-        for delay in (0, .05, .15, .3, .5, .6):
-            values = result["values"] | {"dockMirror":result.get("mirror")}
-            if all(values.get(k) == v for k,v in edits.items()):
-                if not place or not (values.get("downloadsFan") and values.get("trash")) or result.get("placed"):
-                    return
-            time.sleep(delay)
-            result = panel(dict(targets=snapshot["targets"], placeFan=bool(place)))
-        raise RuntimeError("Plasma did not accept the requested panel settings.")
+        apply_panel(snapshot["targets"], snapshot["edits"])
     if "automatic" in raw:
         solar.configure((raw["automatic"] or "").lower() == "true", CONFIG)
 
@@ -334,20 +366,21 @@ def restore():
     path.unlink()
 
 
+@staged_themes()
 def save(start, edits, *, scheduled=False):
     if not edits:
         return
     if PENDING.exists():
         raise RuntimeError("Restore the interrupted change first.")
     validate(edits)
-    live = current()
+    live = current(appearance_only=True) if scheduled else current()
     if scheduled:
         if set(edits) != {"light"} or not live["values"]["automatic"]:
             raise RuntimeError("Automatic appearance is no longer enabled.")
     elif edits.get("automatic"):
         # Recheck at Apply in case the sun crossed the horizon during editing.
         _, light, _ = solar.schedule()
-        if live["values"]["light"] != light or "light" in edits or live.get("profile") != live["raw"]["plasma"]:
+        if live["values"]["light"] != light or "light" in edits or not profile_active(live):
             edits = edits | {"light": light}
     elif "light" in edits and live["values"]["automatic"]:
         edits = edits | {"automatic": False}
@@ -374,6 +407,8 @@ def save(start, edits, *, scheduled=False):
     keep = json.loads(UNDO.read_text()).get("raw", {}) if scheduled and UNDO.exists() else {}
     def slot(key, current, target):
         previous = keep.get(key) or ""
+        if key == "plasma" and not PROFILE.fullmatch(previous):
+            previous = keep.get("lastPlasma") or ""
         if previous.startswith(target) and not current.startswith(target):
             return previous
         return current

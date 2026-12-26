@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Generate user-owned variants without modifying the installed themes."""
+from contextlib import ExitStack, contextmanager
+from contextvars import ContextVar
 import gzip
 import json
 import os
@@ -24,6 +26,7 @@ DAY_DECORATION = "MothershipGlassDay"
 DARK_DECORATIONS = {SVG_PREFIX + name for name in (DECORATION, NIGHT_DECORATION + "A", NIGHT_DECORATION + "B")}
 DAY_DECORATIONS = {SVG_PREFIX + DAY_DECORATION + slot for slot in ("A", "B")}
 STAMP = ".mothership-settings.json"
+_staging = ContextVar("theme_staging", default=None)
 
 
 def locate(relative):
@@ -48,11 +51,24 @@ def kv_source(light):
     return None
 
 
+@contextmanager
+def staged_themes():
+    """Retain any replaced A/B slots until the entire settings Apply succeeds."""
+    with ExitStack() as stack:
+        token = _staging.set(stack)
+        try:
+            yield
+        finally:
+            _staging.reset(token)
+
+
 def publish(folder, settings, render):
     folder.parent.mkdir(parents=True, exist_ok=True)
     if folder.is_symlink() or (folder.exists() and not manifest(folder)):
         raise RuntimeError(f"An unmanaged theme already exists at {folder}")
-    with tempfile.TemporaryDirectory(dir=folder.parent, prefix=".build-") as space:
+    with ExitStack() as local:
+        stack = _staging.get() or local
+        space = stack.enter_context(tempfile.TemporaryDirectory(dir=folder.parent, prefix=".build-"))
         target = Path(space) / "new"
         target.mkdir()
         render(target)
@@ -66,6 +82,13 @@ def publish(folder, settings, render):
             if previous.exists():
                 previous.rename(folder)
             raise
+
+        def restore_replaced(error, *_):
+            # Undo still names the inactive slot if a later operation fails.
+            if error is not None and previous.exists():
+                folder.rename(target)
+                previous.rename(folder)
+        stack.push(restore_replaced)
 
 
 def day_glass(transparency):

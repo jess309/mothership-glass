@@ -10,8 +10,9 @@ import "Files.js" as Files
 Item {
     id: button
     readonly property url downloads: StandardPaths.writableLocation(StandardPaths.DownloadLocation)
-    readonly property real available: Math.max(220, Screen.desktopAvailableHeight - height - 48)
+    readonly property real available: Math.max(88, Screen.desktopAvailableHeight - height - 48)
     readonly property int limit: Math.min(8, Math.floor((available - 22) / 66) - 1)
+    onLimitChanged: if (popup?.visible) Qt.callLater(updateRows)
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: "Downloads"

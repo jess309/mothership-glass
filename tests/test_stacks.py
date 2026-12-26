@@ -158,6 +158,12 @@ class Integrations(unittest.TestCase):
         extra.configure("nextcloud",False)
         self.assertFalse(path.exists())
 
+    def test_desktop_paths_are_single_absolute_arguments(self):
+        self.assertEqual(extra.quote_exec('/Data Folder/100%/$app'), r'"/Data Folder/100%%/\\$app"')
+        for path in ("relative/app", "/data\nExec=app", "/data\tapp"):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                extra.quote_exec(path)
+
     def test_apple_apps_have_distinct_desktop_identities(self):
         data = self.root / "User Data"
         helper = data / "mothership-glass/mothership-webapp"

@@ -7,13 +7,10 @@
 #include <KDirLister>
 #include <KDirSortFilterProxyModel>
 #include <KFileItem>
-#include <KFileItemActions>
-#include <KFileItemListProperties>
 #include <KPropertiesDialog>
 #include <KIO/JobUiDelegateFactory>
 #include <KIO/DropJob>
 #include <KIO/PasteJob>
-#include <KIO/CopyJob>
 #include <KIO/MkdirJob>
 #include <KIO/RestoreJob>
 #include <KIO/OpenUrlJob>
@@ -67,7 +64,7 @@ static QUrl target(const KFileItem &f) {
 static QIcon glyph(const QString &id, QString color="#e3ebfa") {
     static const QHash<QString,QString> paths{
         {"left","M15.5 5 8.5 12l7 7"}, {"right","m8.5 5 7 7-7 7"}, {"up","m5 12 7-7 7 7M12 5v15"},
-        {"down","m6 9 6 6 6-6"}, {"side","M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3ZM9 4v16M5 8h1m-1 3h1"},
+        {"side","M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3ZM9 4v16M5 8h1m-1 3h1"},
         {"icons","M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"},
         {"list","M3 6h1m4 0h13M3 12h1m4 0h13M3 18h1m4 0h13"},
         {"columns","M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM8.5 4v16M15.5 4v16"},

@@ -16,13 +16,6 @@ ENTRIES = ("applications/local.mothership.settings.desktop",
            "plasma/systemsettings/externalmodules/kcm_mothership.desktop")
 
 
-def quoted(path):
-    value = str(path).replace("%","%%")
-    for c in ('\\','"',"`","$"):
-        value = value.replace(c, "\\" + c)
-    return '"' + value.replace("\\", "\\\\") + '"'
-
-
 def install(web_apps=False):
     if os.geteuid() == 0:
         sys.exit("Run the user installer as your desktop account.")
@@ -34,7 +27,13 @@ def install(web_apps=False):
     for name in ("qdbus6","kreadconfig6","kwriteconfig6","systemsettings"):
         if not shutil.which(name):
             sys.exit("Missing program " + name)
+    sys.path.insert(0, str(ROOT/UI))
+    from integrations import quote_exec
     target = DATA/UI
+    try:
+        command = quote_exec(sys.executable) + " -B " + quote_exec(target/"main.py")
+    except ValueError as exc:
+        sys.exit(str(exc))
     target.mkdir(parents=True,exist_ok=True)
     if web_apps:
         with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
@@ -49,15 +48,13 @@ def install(web_apps=False):
         (DATA/icon).parent.mkdir(parents=True,exist_ok=True)
         if not (DATA/icon).is_symlink():
             shutil.copyfile(ROOT/icon, DATA/icon)
-    helper = Path("plasma/plasmoids/local.mothership.shelf")
-    shutil.copytree(ROOT/helper, DATA/helper, dirs_exist_ok=True)
-    stacks = Path("plasma/plasmoids/local.mothership.stacks")
-    shutil.copytree(ROOT/stacks, DATA/stacks, dirs_exist_ok=True)
+    for widget in ("local.mothership.shelf", "local.mothership.stacks"):
+        folder = Path("plasma/plasmoids") / widget
+        shutil.copytree(ROOT/folder, DATA/folder, dirs_exist_ok=True)
     for rel in ENTRIES:
         file = DATA/rel
         file.parent.mkdir(parents=True,exist_ok=True)
         lines = (ROOT/rel).read_text().splitlines()
-        command = quoted(sys.executable) + " -B " + quoted(target/"main.py")
         lines[lines.index("Exec=mothership-settings")] = "Exec=" + command
         lines.remove("TryExec=mothership-settings")
         file.write_text("\n".join(lines)+"\n")

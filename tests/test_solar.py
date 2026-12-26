@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "share/mothership-glass/settings"))
@@ -121,9 +121,15 @@ class Solar(unittest.TestCase):
             self.assertEqual(change["edits"], {})
             self.assertEqual(b.UNDO.read_text(), saved)
             self.assertFalse(b.PENDING.exists())
+            # Undo of a KDE Global Theme recovery references the user's old
+            # shell through LastPlasmaProfile, even when plasmarc was empty.
+            old["lastPlasma"] = old.pop("plasma")
+            b.UNDO.write_text(json.dumps({"raw":old, "edits":{}, "targets":[]}))
+            self.assertTrue(solar.sync(False))
+            self.assertEqual(plasma.call_args.args[1], old["lastPlasma"])
             b.PENDING.write_text("interrupted")
             self.assertFalse(solar.sync(False))
-            apply.assert_called_once()
+            self.assertEqual(apply.call_count,2)
 
     def test_apply_and_manual_override(self):
         raw = dict.fromkeys(b.KEYS)
@@ -144,6 +150,48 @@ class Solar(unittest.TestCase):
                 b.save(live, {"light":False})
             config.assert_called_with(False,self.home)
             self.assertIn(("automatic","false"), [args.args for args in write.call_args_list])
+
+    def test_automatic_with_new_dock_helper_and_undo(self):
+        # Breeze is already light, but the user still needs the Mothership
+        # theme, dock helper and scheduled service on their first Apply.
+        raw = dict.fromkeys(b.KEYS)
+        values = b.DEFAULTS | dict(light=True)
+        live = dict(values=values, raw=raw, profile=None, targets=[1,2,3,4,5,6],
+                    mirror=False, available=set(values))
+        def panel(request):
+            return dict(values={}, targets=live["targets"], mirror=request.get("edits", {}).get("dockMirror"))
+        with patch.object(b, "current", return_value=live), patch.object(b,"write"), patch.object(b,"run"), \
+             patch.object(b, "panel", side_effect=panel) as query, \
+             patch.object(b,"build_plasma",return_value="MothershipGlassDayClearA") as plasma, \
+             patch.object(b,"build_kvantum",return_value="MothershipDayA"), \
+             patch.object(solar, "schedule",return_value=(None,True,[])), patch.object(solar,"configure") as config:
+            b.save(live, {"automatic":True})
+            plasma.assert_called_once()
+            self.assertEqual(query.call_args.args[0]["edits"], {"dockMirror":True})
+            config.assert_called_once_with(True, self.home)
+            b.restore()
+            self.assertEqual(query.call_args.args[0]["edits"], {"dockMirror":False})
+            self.assertEqual(config.call_args_list, [call(True,self.home), call(False,self.home)])
+
+    def test_automatic_failure_rolls_back_with_panel_edits(self):
+        raw = dict.fromkeys(b.KEYS)
+        raw.update(plasma="MothershipGlassDayClearA")
+        values = b.DEFAULTS | dict(light=True)
+        live = dict(values=values, raw=raw, profile=raw["plasma"], targets=[1,2,3,4,5,6],
+                    mirror=True, available=set(values))
+        def panel(request):
+            return dict(values=request.get("edits",{}), targets=live["targets"])
+        with patch.object(b, "current",return_value=live), patch.object(b,"write") as write, \
+             patch.object(b,"panel",side_effect=panel) as query, \
+             patch.object(solar,"schedule",return_value=(None,True,[])), \
+             patch.object(solar,"configure",side_effect=[RuntimeError("No session"), None]) as config:
+            with self.assertRaisesRegex(RuntimeError, "No session"):
+                b.save(live, {"automatic":True, "dockheight":52})
+            write.assert_called_with("automatic", None)
+            self.assertEqual(query.call_args.args[0]["edits"], {"dockheight":values["dockheight"]})
+            config.assert_called_with(False,self.home)
+            self.assertFalse(b.PENDING.exists())
+            self.assertFalse(b.UNDO.exists())
 
     def test_settings_widget(self):
         env = dict(os.environ, HOME=str(self.home), XDG_CONFIG_HOME=str(self.home),

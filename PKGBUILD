@@ -2,7 +2,7 @@
 # Maintainer: Mothership Glass contributors
 pkgname=mothership-glass
 pkgver=1.5.2
-pkgrel=1
+pkgrel=2
 pkgdesc='Plasma 6 glass desktop with dock and desktop stacks, Control Center, Files and optional integrations'
 arch=('x86_64')
 url='https://github.com/jess309/mothership-glass'
@@ -82,9 +82,17 @@ package() {
     install -Dm755 -t "$pkgdir/usr/bin" "$srcdir/mothership-webapp"
     install -Dm755 "$srcdir/libmothershippreview.so" "$pkgdir/usr/lib/mothership-glass/portal/generic/libmothershippreview.so"
     install -Dm644 -t "$pkgdir/usr/lib/systemd/user" systemd/mothership-pinch.service systemd/mothership-clipboard.service
-    install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" README.md CREDITS.md
-    install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" docs/clipboard.md docs/dependencies.md docs/release-1.5.2.md
+    local doc="$pkgdir/usr/share/doc/$pkgname"
+    install -Dm644 -t "$doc" README.md CREDITS.md CONTRIBUTING.md docs/clipboard.md docs/dependencies.md docs/release-1.5.2.md
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    ln -s "../../licenses/$pkgname/LICENSE" "$doc/LICENSE"
+    # Keep the installed guides together. Link to source files and illustration
+    # pages on demand instead of bundling or auto-loading the tour artwork.
+    sed -Ei \
+        -e '/^<a href=/,/^<\/a>$/d' -e 's|^!\[|[|' \
+        -e 's#]\((docs/|\.\./)([^/()]+\.md)#](\2#g' \
+        -e "s@]\((\.\./)?(PKGBUILD|src-files/|macos/|tools/|docs/)@]($url/blob/main/\2@g" \
+        -e "s|]\(share\)|]($url/tree/main/share)|g" "$doc"/*.md
     local reorder=share/kwin/scripts/mothership-overview-reorder
     if _supports_overview_reorder; then
         install -Dm755 "$srcdir/liboverviewbridge.so" "$pkgdir/usr/lib/mothership-glass/overview/liboverviewbridge.so"
@@ -96,5 +104,5 @@ package() {
             continue
         fi
         install -Dm644 "$asset" "$pkgdir/usr/$asset"
-    done < <(find share -type f -print0)
+    done < <(find share -name __pycache__ -prune -o -type f ! -name '*.pyc' -print0)
 }

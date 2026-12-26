@@ -48,6 +48,16 @@ def owned(key):
         return False
 
 
+def quote_exec(path):
+    """Quote one absolute path for both Exec argument and desktop file escaping."""
+    if not Path(path).is_absolute() or any(ord(ch) < 32 for ch in str(path)):
+        raise ValueError("Use an absolute application path without control characters.")
+    value = str(path).replace("%", "%%")
+    for ch in ('\\', '"', '`', '$'):
+        value = value.replace(ch, '\\' + ch)
+    return '"' + value.replace('\\', '\\\\') + '"'
+
+
 def apple_entry(key):
     title, icon, categories = APPLE[key]
     helper = next((path for path in (DATA / "mothership-glass/mothership-webapp",
@@ -55,12 +65,7 @@ def apple_entry(key):
                    if path.is_file() and os.access(path, os.X_OK)), None)
     if not helper:
         raise RuntimeError("Install the current Mothership package or run tools/install-settings.py --web-apps.")
-    if not helper.is_absolute() or any(ord(ch) < 32 for ch in str(helper)):
-        raise ValueError("Invalid application path.")
-    command = str(helper).replace("%", "%%")
-    for ch in ('\\', '"', '`', '$'):
-        command = command.replace(ch, '\\' + ch)
-    command = '"' + command.replace('\\', '\\\\') + '"'
+    command = quote_exec(helper)
     # Reuse existing artwork without touching the old launchers or browser data.
     previous = "org.chromium.Chromium." + title.replace(" ", "")
     if (DATA / "icons/hicolor/256x256/apps" / (previous + ".png")).is_file():
@@ -147,9 +152,10 @@ def entry(key, site):
 
 def configure(key, enable, site=""):
     p = path_for(key)
-    if p.is_symlink() or (p.exists() and not owned(key)):
+    managed = owned(key)
+    if p.is_symlink() or (p.exists() and not managed):
         raise RuntimeError("An existing file belongs to another setup. It was left unchanged.")
-    if owned(key) == enable:
+    if managed == enable:
         raise RuntimeError("This integration changed. Reload settings.")
     if key == "steam":
         if enable and not shutil.which("flatpak"):

@@ -200,7 +200,7 @@ def sync(light):
     try:
         if b.PENDING.exists():
             return False
-        live = b.current()
+        live = b.current(appearance_only=True)
         if not live["values"]["automatic"]:
             return False
         if live["values"]["light"] != light:

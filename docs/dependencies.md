@@ -1,6 +1,8 @@
 # Mothership Glass dependencies
 
-The 1.5.2 binary targets **Arch Linux and compatible x86_64 systems**. It was tested with KDE Plasma 6.8.4 on Wayland. Use a fully updated system. Pacman resolves the required packages and their dependencies when installing the release with `pacman -U`. A working Plasma graphical session and user D-Bus are needed for live controls. Other distributions may split Qt, KDE libraries, development headers and QML modules differently.
+This guide covers the **current source build** on Arch Linux x86_64. For the published binary, use the [1.5.2 dependency list](https://github.com/jess309/mothership-glass/blob/v1.5.2/docs/dependencies.md).
+
+Use an up-to-date system with Plasma 6 and a user D-Bus session for live controls. The project was tested with Plasma 6.8.4 on Wayland. Other distributions may split Qt, KDE libraries, headers and QML modules differently.
 
 ## Required by the complete Arch package
 
@@ -12,11 +14,11 @@ The 1.5.2 binary targets **Arch Linux and compatible x86_64 systems**. It was te
 | Files and Quick Look | `kio`, `kio-extras`, `kcoreaddons`, `kwidgetsaddons`, `kwindowsystem`, `kitemviews`, `kjobwidgets`, `qt6-webengine` (Qt PDF and PDF Widgets), `qt6-multimedia`, `libarchive`. |
 | Native runtime | `glibc`, `gcc-libs`. |
 
-The [package recipe](../PKGBUILD) lists the direct dependencies. For a downloaded package, `pacman -Qip ./mothership-glass-1.5.2-1-x86_64.pkg.tar.zst` shows the actual metadata. The installed guide lives at `/usr/share/doc/mothership-glass/dependencies.md`.
+The [package recipe](../PKGBUILD) lists the direct dependencies. Use `pacman -Qip ./mothership-glass-1.5.2-1-x86_64.pkg.tar.zst` to check a downloaded package before installing it.
 
 ## Optional features
 
-Install only the rows you use. For a typical desktop with all the panel controls, use the following in addition to the release package.
+Install the extras for the features you use. For a desktop with all the panel controls, add the following packages.
 
 ```sh
 sudo pacman -S --needed plasma-desktop systemsettings breeze plasma-pa plasma-nm powerdevil bluez-qt
@@ -31,7 +33,7 @@ sudo pacman -S --needed plasma-desktop systemsettings breeze plasma-pa plasma-nm
 | Automatic appearance | `tzdata` supplies reference cities and local time rules. A `systemd` user session runs `mothership-solar.service` only for accounts that enable Automatic. Select Light or Dark and apply before uninstalling the settings helper. |
 | Keyboard and workspaces | Plasma’s global shortcut service (`kglobalacceld`), `systemd` for busctl and KWin. KRunner ships with plasma-workspace. Enable Overview for Ctrl+Up. Add `guake` for F12. Screenshot keys need `spectacle`, `libxkbcommon` and an active Plasma keyboard layout with usable shifted number keys. |
 | Icons, cursors and wallpaper | Two original Orbit images are included. The chooser reads installed themes in XDG icon directories. Optional [WhiteSur icons](https://github.com/vinceliuice/WhiteSur-icon-theme) and [WhiteSur cursors](https://github.com/vinceliuice/WhiteSur-cursors) are separate downloads under their own licenses. Other installed themes work too. |
-| Apple Notes, Apple Music and iCloud Photos | Install Chromium or Google Chrome (native or Flatpak) and enable XWayland (`xorg-xwayland`) on Plasma Wayland. The package includes the launcher. For a user-only build, install `gcc`, `pkgconf`, `qt6-base` and `kwindowsystem`, then run `python3 tools/install-settings.py --web-apps`. Each app uses a separate browser profile. Apple Music may require a subscription and browser support for Widevine. |
+| Apple Notes, Apple Music and iCloud Photos | The current package builds `mothership-webapp`. Install `chromium` or Google Chrome (native or Flatpak) and enable XWayland (`xorg-xwayland`) on Plasma Wayland. The helper prefers native browsers. Each service signs in through its own browser profile. Apple Music playback may need a subscription and Widevine. To add the helper to a [user-only installation](../README.md#mothership-settings), install `gcc`, `pkgconf`, `qt6-base` and `kwindowsystem`, then run `python3 tools/install-settings.py --web-apps`. |
 | Nextcloud | Access to your own server and a browser. Native `chromium` or Chrome, or their `flatpak` versions, can open app windows. Otherwise `xdg-utils` opens your default browser. Use an HTTPS host, optional port and simple path. No credentials belong in the address. |
 | Steam Games menu | `flatpak`, Steam (`com.valvesoftware.Steam`), its generated game shortcuts and a running `systemd` user manager. Create a game shortcut in Steam first. The watcher needs the standard Steam Flatpak data location, /usr/bin/python3, /usr/bin/flatpak and sleep from coreutils. |
 | AirPlay audio discovery | PipeWire with `pipewire-audio`, `pipewire-zeroconf` (RAOP discovery and sink modules), an active session manager such as WirePlumber, `avahi` with avahi-daemon running, multicast DNS on a trusted LAN and a compatible RAOP receiver. Some speakers require authentication or support only AirPlay 2. Discovery cannot guarantee playback. Select an output yourself after a new login. |
@@ -45,5 +47,5 @@ sudo pacman -S --needed plasma-desktop systemsettings breeze plasma-pa plasma-nm
 
 - Install Arch `base-devel` with makepkg, fakeroot, Bash, coreutils, findutils, sed, grep, gzip, binutils, `gcc` (C++20) and `pkgconf`, plus pacman, libarchive (bsdtar) and zstd. Run `makepkg -si` as an ordinary user in the complete checkout or extracted source. It resolves the package dependencies and runs the tests.
 - For other distributions, install matching development headers for the Qt 6 modules listed above, Qt Network, Concurrent, D-Bus, Widgets, PDF Widgets, Multimedia Widgets and the KDE Frameworks 6 libraries in [the Files build script](../src-files/build.sh). The Arch build scripts assume Arch include paths.
-- The unit suite uses Python unittest, PyQt6 with Qt Quick and SVG, and KSvg. Run `QT_QPA_PLATFORM=offscreen python3 -B -m unittest discover -s tests`. The optional isolated Wayland clipboard test additionally uses KWin, Mesa software rendering, dbus-run-session and the Linux clipboard dependencies.
-- Release packaging with `tools/release.sh` needs Git and a clean committed checkout. The optional README artwork renderer uses Qt Quick, Qt SVG, KSvg, libwebp with libwebpmux, and Noto Sans. Neither GitHub CLI nor a GitHub account is required to install or build from a source archive.
+- Tests use Python unittest, PyQt6 with Qt Quick and SVG, KSvg and OpenSSL 3 or newer. The clipboard tests use temporary certificates and loopback sockets. The isolated Wayland check also needs KWin, Mesa software rendering, `dbus-run-session` and the Linux clipboard dependencies.
+- See [Contributing](../CONTRIBUTING.md) for test commands and tour rendering requirements. Release staging needs Git and a clean committed checkout. You can build from a source archive without a GitHub account.

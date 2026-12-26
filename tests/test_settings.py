@@ -265,6 +265,40 @@ class Settings(unittest.TestCase):
         self.enterContext(patch.object(backend, "apply_snapshot", side_effect=lambda s: raw.update(s["raw"])))
         return raw, info
 
+    def test_sunset_and_sunrise_without_a_screen(self):
+        raw, info = self.mock_appearance()
+        info["clearBar"] = False
+        raw.update(automatic="true", colors="BreezeLight")
+        # A sleeping display can leave Plasma without a usable panel window.
+        # Even reading panel properties through evaluateScript can crash it.
+        with patch.object(backend, "STATE", self.home):
+            for clear in (True, False):
+                opts = backend.DEFAULTS | dict(light=True, clear=clear, panels=53,
+                                               popups=65, dockGlass=65, dockStyle="snow")
+                raw["plasma"] = raw["lastPlasma"] = themes.build_plasma(opts, "")
+                for light in (False, True):
+                    with self.subTest(clear=clear, light=light):
+                        self.assertTrue(backend.solar.sync(light))
+                        profile = themes.manifest(self.home / themes.PLASMA / raw["plasma"])
+                        self.assertEqual(profile, {k:opts[k] for k in backend.SHELL} | {"light":light})
+                        self.assertEqual(raw["lastPlasma"], raw["plasma"])
+                        self.assertEqual(backend.apply_snapshot.call_args.args[0]["edits"], {})
+        backend.panel.assert_not_called()
+        info["clearBar"] = True
+        self.assertIn("clear", backend.current()["available"])
+
+    def test_unavailable_clear_widget_preserves_preference_on_other_edits(self):
+        raw, info = self.mock_appearance()
+        raw["plasma"] = themes.build_plasma(backend.DEFAULTS | {"clear":True}, "")
+        info["clearBar"] = False
+        live = backend.current()
+        self.assertNotIn("clear", live["available"])
+        backend.save(live, {"popups":51})
+        info["clearBar"] = True
+        live = backend.current()
+        self.assertTrue(live["values"]["clear"])
+        self.assertEqual(live["values"]["popups"], 51)
+
     def test_light_window_slider_survives_reopening_settings(self):
         raw, _ = self.mock_appearance()
         raw.update(kv="MothershipDayB", colors="BreezeLight")
@@ -279,6 +313,19 @@ class Settings(unittest.TestCase):
         # Older variants still use Kvantum's own opacity setting.
         config.write_text("[%General]\nreduce_window_opacity=25\n")
         self.assertEqual(backend.current()["values"]["windows"], 25)
+
+    def test_bad_external_values_do_not_block_settings(self):
+        raw, _ = self.mock_appearance()
+        raw.update(kv="MothershipNightB", colors="MothershipGlassDark", Saturation="inf")
+        folder = backend.CONFIG / "Kvantum" / raw["kv"]
+        folder.mkdir(parents=True)
+        config = folder / (raw["kv"] + ".kvconfig")
+        for data in ("incomplete", "[%General]\nreduce_window_opacity=wrong\nreduce_menu_opacity=23\n"):
+            config.write_text(data)
+            values = backend.current()["values"]
+            self.assertEqual(values["windows"],backend.DEFAULTS["windows"])
+            self.assertEqual(values["menus"],23 if "23" in data else backend.DEFAULTS["menus"])
+            self.assertEqual(values["Saturation"],backend.DEFAULTS["Saturation"])
 
     def test_dock_survives_color_switch_and_kde_global_theme(self):
         raw, _ = self.mock_appearance()
@@ -337,6 +384,14 @@ class Settings(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 backend.save(self.profile | dict(targets=[1,2,3,4]), {"dockStyle":"snow"})
             build.assert_not_called()
+
+    def test_panel_accepts_last_retry(self):
+        waiting = dict(values={"dockheight":66})
+        ready = dict(values={"dockheight":52})
+        with patch.object(backend, "panel", side_effect=[waiting]*6+[ready]) as query, \
+             patch.object(backend.time, "sleep"):
+            backend.apply_snapshot(dict(raw={},edits={"dockheight":52},targets=self.profile["targets"]))
+            self.assertEqual(query.call_count, 7)
 
     def test_existing_unmanaged_theme_is_protected(self):
         target=self.home/"config/Kvantum/MothershipNightA"
@@ -410,6 +465,21 @@ class Settings(unittest.TestCase):
                 backend.save(self.profile,dict(Saturation=125))
             self.assertEqual(apply.call_count,2)
             self.assertFalse(backend.PENDING.exists())
+
+    def test_failed_apply_preserves_previous_undo_artwork(self):
+        raw, _ = self.mock_appearance()
+        original = backend.DEFAULTS | dict(dockStyle="snow", dockGlass=73)
+        name = themes.build_plasma(original, "")
+        raw.update(plasma=name, colors="MothershipGlassDark")
+        backend.save(backend.current(), {"dockGlass":55})
+        # This second change reuses the A slot still referenced by Undo.
+        with patch.object(backend, "apply_snapshot", side_effect=[RuntimeError("failed"),None]):
+            with self.assertRaisesRegex(RuntimeError, "failed"):
+                backend.save(backend.current(), {"dockStyle":"glass"})
+        backend.restore()
+        values = backend.current()["values"]
+        self.assertEqual(raw["plasma"],name)
+        self.assertEqual((values["dockStyle"], values["dockGlass"]), ("snow",73))
 
     def test_changed_layout_and_missing_features(self):
         with patch.object(backend,"current",return_value=self.profile), patch.object(backend,"apply_snapshot") as apply:

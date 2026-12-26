@@ -38,7 +38,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          runuser -u builder -- env QT_QPA_PLATFORM=offscreen bash -c 'python -B -m unittest discover -s tests && python tools/frames.py && git diff --exit-code -- share && tools/release.sh "$PWD/release-artifacts"'
+          # The release build runs the full Python suite in PKGBUILD's check().
+          runuser -u builder -- env QT_QPA_PLATFORM=offscreen bash -ec '
+            python tools/frames.py
+            git diff --exit-code -- share
+            tools/release.sh "$PWD/release-artifacts"
+          '
+      - name: Files in both appearances and private browser profiles
+        shell: bash
+        run: runuser -u builder -- bash tools/test-apps.sh
       - name: Isolated Wayland clipboard smoke test
         shell: bash
         run: runuser -u builder -- bash tools/test-clipboard-wayland.sh

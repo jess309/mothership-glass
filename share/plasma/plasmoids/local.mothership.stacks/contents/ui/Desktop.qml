@@ -14,8 +14,10 @@ Item {
     property string expanded: ""
     readonly property int selectedIndex: groups.findIndex(g => g.title === expanded)
     readonly property var group: groups[selectedIndex] ?? null
+    // Keep Folder View accessible if the columns leave no room for a fan.
     readonly property bool ready: !!view && !!view.parent && groups.length > 0
-                                  && overlay.width > 260 && overlay.height > 180
+                                  && column.x >= 164 && overlay.height > 180
+    onReadyChanged: if (!ready) expanded = ""
     // Plasma FolderModel data roles. Each index is revalidated before activation.
     readonly property int directoryRole: Qt.UserRole + 3
     readonly property int urlRole: Qt.UserRole + 6

@@ -28,6 +28,28 @@ Item {
     TestCase {
         name: "DockContrast"
         when: windowShown
+        function test_missing_display() {
+            backdrop.glass = Array(128).fill(0)
+            backdrop.paper = Array(192*12*4).fill(255)
+            backdrop.base = "black"
+            compare(backdrop.behind(icon), 1)
+            backdrop.refresh()
+            compare(backdrop.paper, null)
+            compare(backdrop.base.a, 0)
+            compare(backdrop.behind(icon), -1)
+        }
+
+        function test_translucent_wallpaper() {
+            backdrop.glass = Array(128).fill(0)
+            const pixels = []
+            for (let i = 0; i < 192*12; ++i) pixels.push(255,255,255,128)
+            backdrop.paper = pixels
+            backdrop.base = "black"
+            fuzzyCompare(backdrop.behind(icon), Contrast.luminance(128,128,128), .001)
+            backdrop.base = "transparent"
+            compare(backdrop.behind(icon), -1)
+        }
+
         function test_palette() {
             const gray = Contrast.artwork([31, 31, 33, 255, 255, 255, 255, 0, 0, 0, 0, 30])
             verify(gray.mono)

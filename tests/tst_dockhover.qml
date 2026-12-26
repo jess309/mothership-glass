@@ -86,9 +86,19 @@ Item {
     }
     Item { id: dragSource; width: 1; height: 1; Drag.supportedActions: Qt.CopyAction }
     Loader { id: effects; sourceComponent: Shelf.Contours { icons: tasks } }
+    Component { id: downloadButton; Stacks.Downloads { visible: false } }
     TestCase {
         name: "DockHover"
         when: windowShown
+        function test_download_limit() {
+            const button = createTemporaryObject(downloadButton, panel)
+            // Reserve the last row for Open Downloads even on a short display.
+            for (const [room, limit] of [[88,0], [153,0], [154,1], [220,2]]) {
+                button.height = panel.Screen.desktopAvailableHeight - 48 - room
+                compare(button.limit, limit)
+                verify((button.limit + 1) * 66 + 22 <= room)
+            }
+        }
         function test_settings_icon() {
             const gear = "mothership-gear"
             effects.item.settingsIcon = gear
