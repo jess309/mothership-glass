@@ -114,8 +114,12 @@ states.push([dock.list.length,desk.list.length]);
 states.push(apply({edits:{quietHover:false,trash:false}}).values);
 states.push(apply({targets:[0,10,0,0,12345,11],edits:{downloadsFan:false}}).error);
 states.push(apply({}).values.downloadsFan);
+states.push(apply({}).values.unhideOnAttention);
+states.push(apply({edits:{unhideOnAttention:false}}).values.unhideOnAttention);
+states.push(apply({edits:{dockheight:70}}).values.unhideOnAttention);
 dock.addWidget("org.kde.plasma.icontasks");
 states.push("downloadsFan" in apply({}).values);
+states.push("unhideOnAttention" in apply({}).values);
 JSON.stringify(states)
 """
         states = json.loads(subprocess.check_output([sys.executable, "-B", "-c", code],
@@ -127,7 +131,7 @@ JSON.stringify(states)
         self.assertTrue(states[3]["desktopStacks"] and states[3]["downloadsFan"])
         self.assertFalse(states[3]["quietHover"] or states[3]["trash"])
         self.assertIn("layout changed",states[4])
-        self.assertEqual(states[5:], [True,False])
+        self.assertEqual(states[5:], [True, True, False, False, False, False])
 
     def test_shortcut_conflict_preserves_user_key(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(desktop,"STATE",Path(tmp)), \

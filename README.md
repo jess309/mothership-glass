@@ -194,6 +194,8 @@ In **Dock → Dock style**, choose **Snow Leopard Glass** for a sloped glass she
 
 Turn on **Dock → Auto-hide Dock** and click **Apply** to hide the dock until the pointer reaches the screen edge. With the switch off, choose **Always visible** or **Dodge windows**. The switch remembers the last applied off mode when you reopen Settings.
 
+With one Icons-Only Task Manager, enabling Auto-hide stops background apps from holding the dock open. Their badges and attention glow still appear when you reveal the dock. Turning Auto-hide off restores the previous attention preference on that widget. If an older setup still pops open, switch Auto-hide off, click **Apply**, then switch it on and apply again.
+
 ![Snow Leopard Glass with the glow following the Files folder tab and the rounded compass icon](docs/dock-glow.png)
 
 With one Icons-Only Task Manager on the dock, applying a dock style or changing appearance adds the zero-width **Mothership Dock Reflections** widget. Both styles use it to adjust icon contrast. The widget samples the configured local wallpaper behind each icon and blends it with the panel artwork. Simple symbols can switch between light and dark. Dark, detailed icons get a subtle lift on dark backgrounds. The original icon files stay untouched. Animated wallpapers and windows behind the dock can differ from the sampled background.

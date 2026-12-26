@@ -43,7 +43,7 @@ PROFILE = re.compile(r"MothershipGlass(Day|Night)(Clear|Tinted)[AB]")
 APPS = {"windows","menus","light"}
 CC = {"integrateTray","showMedia","showLabels","showTools","trayColumns"}
 PANEL = {"topheight","topfloating","dockheight","dockfloating","dockhiding","showDate",
-         "showSeconds","dateDisplayFormat"} | CC | set(TASKS)
+         "showSeconds","dateDisplayFormat","unhideOnAttention"} | CC | set(TASKS)
 GLASS = set(DEFAULTS) - PANEL - SHELL - APPS - desktop.DEFAULTS.keys() - desktop.SHORTCUTS.keys() - {"screenshotShortcuts","automatic"}
 SCALE = {"Saturation","Brightness","Contrast"}
 KEYS = {"colors": ("kdeglobals","General","ColorScheme"),
@@ -53,6 +53,7 @@ KEYS = {"colors": ("kdeglobals","General","ColorScheme"),
         "decorationLibrary": ("kwinrc", desktop.DECOR, "library"),
         "plasma": ("plasmarc","Theme","name"),
         "dockWhenOff": ("mothership-glassrc","Dock","WhenAutoHideOff"),
+        "attentionTask": ("mothership-glassrc","Dock","RestoreAttentionForTask"),
         "automatic": ("mothership-glassrc","Appearance","Automatic"),
         "lastPlasma": ("mothership-glassrc","Appearance","LastPlasmaProfile")}
 KEYS.update(desktop.KEYS)
@@ -257,7 +258,8 @@ def current(*, appearance_only=False):
         info = dict(values={},targets=[],clearBar=False,version="",hasTray=False)
         notes.append("No Plasma panel connection. Panel controls are disabled.")
     v.update(info["values"])
-    available.update(info["values"])
+    # This task-manager preference travels with Auto-hide, never with Defaults.
+    available.update(info["values"].keys() - {"unhideOnAttention"})
     if not locate("plasma/plasmoids/local.mothership.stacks/metadata.json"):
         available -= {"downloadsFan", "quietHover", "desktopStacks"}
     if v["iconSpacing"] not in (0, 1, 3):
@@ -397,9 +399,25 @@ def save(start, edits, *, scheduled=False):
     raw = desktop.plan(edits)
     if "automatic" in edits:
         raw["automatic"] = str(edits["automatic"]).lower()
-    # Remember the last applied non-hiding mode across restarts and Undo.
-    if edits.get("dockhiding") == "autohide" and live["values"]["dockhiding"] in ("none","dodgewindows"):
-        raw["dockWhenOff"] = live["values"]["dockhiding"]
+    if "dockhiding" in edits and edits["dockhiding"] != live["values"]["dockhiding"]:
+        # A background window can otherwise pin the entire auto-hidden panel.
+        # Restore only an override we made, and only on the same task manager.
+        attention = live["values"].get("unhideOnAttention")
+        task = str(live["targets"][4]) if attention is not None else None
+        previous = live["raw"]["attentionTask"]
+        if attention != start["values"].get("unhideOnAttention"):
+            raise RuntimeError("Dock attention settings changed. Reload settings.")
+        if edits["dockhiding"] == "autohide":
+            raw["dockWhenOff"] = live["values"]["dockhiding"]
+            if attention:
+                edits = edits | {"unhideOnAttention": False}
+                raw["attentionTask"] = task
+            elif previous:
+                raw["attentionTask"] = None
+        elif previous:
+            raw["attentionTask"] = None
+            if live["values"]["dockhiding"] == "autohide" and previous == task and attention is False:
+                edits = edits | {"unhideOnAttention": True}
     if any(start["raw"][k] != live["raw"][k] for k in raw):
         raise RuntimeError("Desktop preferences changed. Reload first.")
     # Scheduled changes should not overwrite the last manual Undo or its

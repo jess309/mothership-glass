@@ -92,7 +92,8 @@
     helper(folder, {desktopStacks:true});
     if (tasks) {
         widget(tasks, "General", {groupingStrategy:1, onlyGroupWhenFull:false, iconSpacing:1,
-               showToolTips:true, fill:false, showOnlyCurrentDesktop:false, showOnlyCurrentScreen:false});
+               showToolTips:true, unhideOnAttention:true, fill:false,
+               showOnlyCurrentDesktop:false, showOnlyCurrentScreen:false});
         // Add only ordinary application IDs. Never reserialize URLs, activity
         // filters or other custom launcher entries whose escaping may differ.
         if (request.pin && /^[a-zA-Z0-9._+-]+\.desktop$/.test(request.pin)) {

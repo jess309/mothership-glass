@@ -235,6 +235,45 @@ class Settings(unittest.TestCase):
                 self.assertEqual(apply.call_args.args[0]["edits"], {"dockhiding":mode})
                 self.assertEqual(apply.call_args.args[0]["raw"], {"dockWhenOff":None})
 
+    def test_auto_hide_attention_and_undo(self):
+        profile = self.profile
+        profile["targets"] += [53, 0]
+        profile["values"]["unhideOnAttention"] = True
+        with patch.object(backend, "current", return_value=profile), \
+             patch.object(backend, "panel", return_value=profile), \
+             patch.object(backend, "apply_snapshot") as apply:
+            backend.save(profile, {"dockhiding":"autohide"})
+            change = apply.call_args.args[0]
+            self.assertEqual(change["edits"], {"dockhiding":"autohide", "unhideOnAttention":False})
+            self.assertEqual(change["raw"]["attentionTask"], "53")
+            backend.restore()
+            undo = apply.call_args.args[0]
+            self.assertEqual(undo["edits"], {"dockhiding":"dodgewindows", "unhideOnAttention":True})
+            self.assertIsNone(undo["raw"]["attentionTask"])
+
+            profile["values"].update(change["edits"])
+            profile["raw"].update(change["raw"])
+            for task in (53, 54):
+                profile["targets"][4] = task
+                backend.save(profile, {"dockhiding":"none"})
+                off = apply.call_args.args[0]
+                self.assertIsNone(off["raw"]["attentionTask"])
+                self.assertEqual(off["edits"].get("unhideOnAttention"), True if task == 53 else None)
+
+    def test_auto_hide_respects_existing_attention_preference(self):
+        profile = self.profile
+        profile["targets"] += [53, 0]
+        profile["values"]["unhideOnAttention"] = False
+        with patch.object(backend, "current", return_value=profile), \
+             patch.object(backend, "apply_snapshot") as apply:
+            backend.save(profile, {"dockhiding":"autohide"})
+            change = apply.call_args.args[0]
+            self.assertNotIn("attentionTask", change["raw"])
+            self.assertNotIn("unhideOnAttention", change["edits"])
+            profile["values"].update(change["edits"])
+            backend.save(profile, {"dockhiding":"dodgewindows"})
+            self.assertEqual(apply.call_args.args[0]["edits"], {"dockhiding":"dodgewindows"})
+
     def test_liquid_glass_keeps_adaptive_ink(self):
         for present in (True, False, None):
             profile = self.profile | dict(mirror=present)
