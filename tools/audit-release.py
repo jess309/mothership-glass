@@ -32,6 +32,13 @@ def audit(directory):
                 raise ValueError('Private configuration, browser data, credentials or build files found in archive.')
         if archive == packages[0]:
             required = ('usr/bin/mothership-clipboard', 'usr/lib/systemd/user/mothership-clipboard.service', 'usr/share/mothership-glass/clipboard/client.py', 'usr/share/doc/mothership-glass/clipboard.md')
+            required += ('usr/lib/mothership-glass/mothership-voice',
+                         'usr/share/kglobalaccel/local.mothership.assistant.desktop',
+                         'usr/share/applications/local.mothership.assistant.desktop',
+                         'usr/share/plasma/systemsettings/externalmodules/kcm_mothership_chatgpt.desktop',
+                         'usr/share/mothership-glass/settings/assistant.py',
+                         'usr/share/mothership-glass/settings/assistant_client.py',
+                         'usr/share/mothership-glass/settings/assistant_settings.py')
             required += ('usr/lib/mothership-glass/portal/generic/libmothershippreview.so',
                          'usr/bin/mothership-webapp',
                          'usr/share/icons/hicolor/scalable/apps/mothership-notes.svg',

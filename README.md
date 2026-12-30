@@ -215,6 +215,16 @@ New docks created by `mothership-ux panels` hide window thumbnails on hover. Exi
 
 Without a compatible task manager or GPU rendering, the shelf uses a radial highlight and skips live reflections and the shared hover animation. Downloads keeps its own animation. After upgrading an existing shelf, sign out and back in. Apply **Liquid Glass** and then **Snow Leopard Glass** to regenerate the artwork.
 
+## ChatGPT assistant
+
+Open **System Settings → ChatGPT**, or run `mothership-settings --chatgpt`. Sign in through the browser with a ChatGPT account. This uses a separate Codex profile. Choose any voice offered by the account, preview it where available, and use **Use for ChatGPT** to change the account voice. The voice is AI-generated. Changes to this preference can affect other ChatGPT clients.
+
+Choose an unused shortcut and click **Save shortcut**. To remove it, clear the field and save. No key is reserved by default. If Plasma has not registered the launcher yet, sign out of Plasma and back in. You can also open **Mothership Assistant** from the app launcher or run `mothership-settings --assistant`.
+
+Type a message or choose **Start voice** to send microphone audio to OpenAI. The bubble indicates listening, thinking and speaking. **Stop** interrupts a reply and ends capture. Typing ends voice mode and continues the conversation in text. **Esc** or the close button ends the session. There is no background wake-word listener.
+
+The experimental voice transport uses WebRTC and requires an eligible ChatGPT account and compatible Codex version. Text and voice share recent conversation context inside the bubble. Voice runs in a separate read-only session with no project startup context. This is independent of your existing chats, desktop projects and Dot. See [dependencies](docs/dependencies.md#optional-features).
+
 ## Control Center
 
 **Mothership Control Center** puts display brightness, sound, microphone, Wi-Fi, Bluetooth, Focus modes and media controls in a single popup. The tray section follows running apps. Right-click an app for its menu. The popup uses the Plasma theme and KWin compositor for transparency and blur.

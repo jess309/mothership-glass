@@ -12,7 +12,8 @@ depends=('plasma-workspace>=6' 'kwin' 'aurorae' 'kvantum' 'kconfig' 'qt6-tools'
          'kio' 'kio-extras' 'kcoreaddons' 'kwidgetsaddons' 'kwindowsystem' 'kitemviews' 'kjobwidgets'
          'python' 'python-pyqt6' 'qt6-base' 'qt6-svg' 'qt6-webengine' 'qt6-multimedia' 'libarchive' 'gcc-libs' 'glibc')
 makedepends=('pkgconf' 'gcc')
-optdepends=('kwin-effects-glass-git: enable refraction instead of KDE Blur'
+optdepends=('pipewire: voice input for the optional ChatGPT assistant'
+            'kwin-effects-glass-git: enable refraction instead of KDE Blur'
             'plasma-pa: required by Control Center for audio'
             'plasma-nm: required by Control Center for networking'
             'powerdevil: required by Control Center for brightness'
@@ -55,6 +56,8 @@ _supports_overview_reorder() {
 build() {
     cd "$startdir"
     CXXFLAGS="$CXXFLAGS -ffile-prefix-map=$startdir=. -ffile-prefix-map=$srcdir=." \
+        src-assistant/build.sh "$srcdir/mothership-voice"
+    CXXFLAGS="$CXXFLAGS -ffile-prefix-map=$startdir=. -ffile-prefix-map=$srcdir=." \
         src-files/build.sh "$srcdir/mothership-files"
     CXXFLAGS="$CXXFLAGS -ffile-prefix-map=$startdir=. -ffile-prefix-map=$srcdir=." \
         src-viewer/build-portal.sh "$srcdir/libmothershippreview.so"
@@ -80,6 +83,7 @@ package() {
     cd "$startdir"
     install -Dm755 -t "$pkgdir/usr/bin" bin/mothership-glass bin/mothership-ux bin/mothership-settings bin/mothership-clipboard "$srcdir/mothership-quicklook" "$srcdir/mothership-files"
     install -Dm755 -t "$pkgdir/usr/bin" "$srcdir/mothership-webapp"
+    install -Dm755 "$srcdir/mothership-voice" "$pkgdir/usr/lib/mothership-glass/mothership-voice"
     install -Dm755 "$srcdir/libmothershippreview.so" "$pkgdir/usr/lib/mothership-glass/portal/generic/libmothershippreview.so"
     install -Dm644 -t "$pkgdir/usr/lib/systemd/user" systemd/mothership-pinch.service systemd/mothership-clipboard.service
     local doc="$pkgdir/usr/share/doc/$pkgname"

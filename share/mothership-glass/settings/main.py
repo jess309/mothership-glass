@@ -311,6 +311,9 @@ class Settings(QMainWindow):
             ("airplay","AirPlay discovery","Enable local network discovery for compatible AirPlay speakers at next login. Requires PipeWire RAOP and Avahi.")):
             self.managed[key] = (self.immediate_button(title, lambda _, k=key: self.integration(k)), title, hint)
             self.hint(hint)
+        from assistant_settings import AssistantSettings
+        self.page("ChatGPT", "Assistant changes take effect separately from Apply and Undo.")
+        self.form.addRow(AssistantSettings())
         self.nav.setCurrentRow(0)
         self.message = QLabel()
         self.message.setWordWrap(True)
@@ -646,6 +649,15 @@ def main():
     app=QApplication(sys.argv)
     app.setApplicationName("Mothership Glass")
     app.setDesktopFileName("local.mothership.settings")
+    if "--assistant" in sys.argv:
+        from assistant import run
+        return run(app)
+    if "--chatgpt" in sys.argv:
+        from assistant_settings import AssistantSettings
+        settings = AssistantSettings()
+        settings.resize(530, 550)
+        settings.show()
+        return app.exec()
     try:
         window=Settings()
     except Exception as exc:

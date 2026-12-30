@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Mothership Assistant
+Comment=Open the ChatGPT conversation bubble
+Icon=assistant
+Exec=mothership-settings --assistant
+Terminal=false
+NoDisplay=true
+X-KDE-Shortcuts=none
