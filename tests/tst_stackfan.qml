@@ -103,6 +103,35 @@ Item {
             desk.width = 400
             tryCompare(desk.folder, "visible", true)
         }
+        function test_download_preview() {
+            const fan = createTemporaryObject(fanComponent, scene, {rows: entries(3)})
+            const previews = [], opened = []
+            fan.previewRequested.connect(path => previews.push(path))
+            fan.chosen.connect(entry => opened.push(entry.name))
+            fan.reveal()
+            keyClick(Qt.Key_Space)
+            keyClick(Qt.Key_Up)
+            keyClick(Qt.Key_Space)
+            compare(previews, ["file:///tmp/item-0"])
+            compare(opened, [])
+            sampleRow.forceActiveFocus()
+            fan.rows = entries(3).reverse()
+            fan.reveal(previews[0])
+            verify(fan.activeFocus)
+            compare(fan.current, 2)
+            keyClick(Qt.Key_Return)
+            compare(opened, ["Item 0"])
+            fan.rows = [{name: "Downloads", openFolder: true, path: Qt.url("file:///tmp")}]
+            fan.reveal(previews[0])
+            compare(fan.current, -1)
+            keyClick(Qt.Key_Enter)
+            keyClick(Qt.Key_Up)
+            keyClick(Qt.Key_Space)
+            compare(previews.length, 1)
+            compare(opened.length, 1)
+            keyClick(Qt.Key_Enter)
+            compare(opened[1], "Downloads")
+        }
         function test_keyboard_refresh() {
             const fan = createTemporaryObject(fanComponent, scene, {desktop: true, rows: entries(10)})
             const chosen = []

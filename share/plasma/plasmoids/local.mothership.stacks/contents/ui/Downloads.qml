@@ -22,7 +22,24 @@ Item {
     Keys.onEnterPressed: toggle()
     Keys.onEscapePressed: popup.visible = false
 
+    // A native Wayland popup loses its grab when the viewer takes focus.
+    // Close it deliberately and restore by URL, even if a new download arrived.
+    property string previewPath: ""
+    Loader {
+        id: viewer
+        source: "QuickLook.qml"
+    }
+    Connections {
+        target: viewer.item
+        function onFinished() {
+            if (!button.previewPath) return
+            button.updateRows()
+            popup.visible = true
+            button.previewPath = ""
+        }
+    }
     function toggle() {
+        previewPath = ""
         if (!popup.visible) {
             updateRows()
             popup.visible = true
@@ -92,11 +109,16 @@ Item {
         hideOnWindowDeactivate: true
         backgroundHints: PlasmaCore.Dialog.NoBackground
         onVisibleChanged: if (visible) {
-            fan.reveal()
+            fan.reveal(button.previewPath)
             popup.requestActivate()
         } else fan.shown = false
         mainItem: Fan {
             id: fan
+            onPreviewRequested: path => {
+                if (!viewer.item || !viewer.item.start(path)) return
+                button.previewPath = path
+                popup.visible = false
+            }
             onChosen: entry => {
                 popup.visible = false
                 Qt.openUrlExternally(entry.path)

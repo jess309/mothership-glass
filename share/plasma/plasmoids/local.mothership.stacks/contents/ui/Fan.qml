@@ -25,14 +25,15 @@ FocusScope {
     readonly property real bend: Math.max(0, Math.min(128, (count-1)*24,
                                               desktop ? width-161 : width/2-44))
     signal chosen(var entry)
+    signal previewRequested(string path)
     signal menuRequested(var entry, Item target, int modifiers)
     signal dismiss()
     width: Math.min(550, Screen.desktopAvailableWidth - 18)
     height: count * 66 + 22 + (paged ? 42 : 0)
 
-    function reveal() {
+    function reveal(restorePath = "") {
         page = 0
-        current = -1
+        current = restorePath ? rows.findIndex(row => row.path.toString() === restorePath) : -1
         forceActiveFocus()
         shown = true
     }
@@ -60,7 +61,11 @@ FocusScope {
     Keys.onEscapePressed: dismiss()
     Keys.onReturnPressed: choose()
     Keys.onEnterPressed: choose()
-    Keys.onSpacePressed: choose()
+    Keys.onSpacePressed: event => {
+        if (event.isAutoRepeat || Drag.active || current < 0) return
+        if (desktop) choose()
+        else if (!rows[current]?.openFolder && selectedPath) previewRequested(selectedPath)
+    }
     Keys.onUpPressed: move(down ? -1 : 1)
     Keys.onDownPressed: move(down ? 1 : -1)
     Keys.onTabPressed: move(1)

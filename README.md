@@ -138,7 +138,7 @@ For user-only installations, see [removal instructions](#other-distributions-and
 
 In **Stacks**, start with a bottom panel that has one **Icons-Only Task Manager**. Desktop stacks use the matching screen’s **Folder View**. If your layout is ambiguous the corresponding controls are unavailable. Changes affect that panel and desktop only.
 
-- **Downloads fan** shows up to eight recent items, newest nearest the dock. Click an item, or use the arrows and Enter. Escape closes the fan. Hidden and incomplete downloads are skipped.
+- **Downloads fan** shows up to eight recent items, newest nearest the dock. Highlight an item and press **Space** for Quick Look (requires `plasma5support`). Close the preview to return to that download. Click or press Enter to open it. Escape closes the fan. Hidden and incomplete downloads are skipped.
 - **Desktop stacks** group files by kind. Click a stack to fan out its files. Scroll or use the page arrows for longer stacks. Click a file to open it or right-click for file actions. Escape or a click outside closes the fan. Turning grouping off restores the individual icons in their original positions.
 - In **either fan**, drag a thumbnail or filename to a folder or an app. The destination chooses how to handle the file. Text fields that accept plain text can insert its path.
 - **Trash** adds or removes Plasma’s native dock widget. Removing the widget never empties Trash. The fan sits beside Trash when both are enabled.

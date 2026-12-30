@@ -10,6 +10,9 @@ from PyQt6.QtCore import QStandardPaths
 
 base = Path(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.DesktopLocation))
 app = Path("/usr/bin/mothership-quicklook")
+if not os.access(app, os.X_OK):
+    data = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.GenericDataLocation)
+    app = Path(data) / "dolphin/quicklook/quicklook"
 paths = []
 for url in json.loads(unquote(sys.argv[1])):
     part = urlsplit(url)

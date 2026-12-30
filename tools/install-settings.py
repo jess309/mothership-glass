@@ -42,6 +42,7 @@ def install(web_apps=False):
             helper.replace(target.parent / helper.name)
     for name in ("main.py","preview.py","backend.py","screenshots.py","themes.py","solar.py","shelf.py","panel.js","desktop.py","integrations.py","steam-games-menu.py"):
         shutil.copyfile(ROOT/UI/name, target/name)
+    shutil.copyfile(ROOT/UI.parent/"desktop.py", DATA/UI.parent/"desktop.py")
     shutil.copytree(ROOT/UI.parent/"wallpapers", DATA/UI.parent/"wallpapers", dirs_exist_ok=True)
     for name in ("mothership-menu-symbolic.svg", "mothership-notes.svg"):
         icon = Path("icons/hicolor/scalable/apps") / name
