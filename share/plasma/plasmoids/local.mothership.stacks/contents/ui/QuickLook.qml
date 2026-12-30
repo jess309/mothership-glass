@@ -17,8 +17,9 @@ Support.DataSource {
         if (!/^[a-zA-Z0-9%_.~-]+$/.test(payload) || payload.length > 120000) return false
         const helper = StandardPaths.locate(StandardPaths.GenericDataLocation,
                                              "mothership-glass/desktop.py").toString()
-        if (!helper.startsWith("file:///")) return false
-        const script = decodeURIComponent(helper.slice(7)).replace(/'/g, "'\\''")
+        const localPath = /^file:(?:\/\/)?(\/(?!\/).+)$/.exec(helper)
+        if (!localPath) return false
+        const script = decodeURIComponent(localPath[1]).replace(/'/g, "'\\''")
         connectSource("/usr/bin/python3 -I '" + script + "' " + payload)
         return true
     }
