@@ -11,6 +11,23 @@ Item {
     id: contours
     property var icons
     property bool hoverEffects: true
+    property bool wave: false
+    HoverHandler {
+        id: pointer
+        parent: contours.panel
+        enabled: contours.wave && contours.hoverEffects && !!parent
+        blocking: false
+    }
+    // Measure in the unscaled panel slots. The cosine reaches zero with
+    // a flat slope at a distance of two icons on either side of the pointer.
+    function magnification(slot, hovered) {
+        if (!wave || !slot || !pointer.hovered || !slot.width)
+            return hovered ? 1.08 : 1
+        const pos = slot.mapFromItem(panel, pointer.point.position)
+        const distance = Math.abs(pos.x / slot.width - 0.5)
+        if (distance >= 2 || pos.y < 0 || pos.y > slot.height) return 1
+        return 1.04 + 0.04 * Math.cos(distance * Math.PI / 2)
+    }
     // A user-supplied gear follows the app between its pinned and running
     // states. Keep desktop entries, app menus and the system icon theme intact.
     property string settingsIcon: StandardPaths.locate(StandardPaths.GenericDataLocation,
@@ -43,7 +60,8 @@ Item {
         }
 
         // Match Downloads' native motion. Scale the artwork, leaving input geometry alone.
-        property real zoom: hovered && zoomTarget ? 1.08 : 1
+        required property Item slot
+        property real zoom: contours.magnification(slot, hovered)
         Behavior on zoom { NumberAnimation { duration: 130; easing.type: Easing.OutQuad } }
         readonly property Binding sizing: Binding {
             target: glow.zoomTarget
@@ -74,6 +92,7 @@ Item {
     component TaskGlow: Glow {
         id: task
         required property var modelData
+        slot: modelData
         originalColors: contours.settingsIcon !== ""
                         && ["systemsettings", "kdesystemsettings", "org.kde.systemsettings"].includes(modelData?.appId)
         Binding {
@@ -137,7 +156,15 @@ Item {
     }
     component WidgetGlow: Glow {
         required property var modelData
-        // Downloads already scales itself, including when its fan is open.
+        slot: modelData
+        // Downloads owns its own animation and stays enlarged with its fan open.
+        Binding {
+            target: stack ? button : null
+            property: "waveScale"
+            value: contours.magnification(modelData, hovered)
+            when: contours.wave && contours.hoverEffects && stack && !!button
+            restoreMode: Binding.RestoreBindingOrValue
+        }
         zoomTarget: stack ? null : glyph
         readonly property bool trash: modelData?.plasmoid?.pluginName === "org.kde.plasma.trash"
         readonly property var view: modelData?.fullRepresentationItem ?? null

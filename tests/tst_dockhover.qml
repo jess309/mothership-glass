@@ -125,6 +125,25 @@ Item {
                 compare(dropTarget.drops, count + 1)
             }
         }
+        function test_wave() {
+            const folder = downloads.item.children.find(c => c instanceof K.Icon)
+            mouseMove(dash, 28, 28)
+            tryCompare(launcher, "scale", 1.08)
+            compare(box.scale, 1)
+            compare(folder.scale, 1)
+            effects.item.wave = true
+            mouseMove(dash, 30, 28)
+            tryVerify(() => folder.scale > 1.01 && box.scale > 1.01)
+            compare(can.scale, 1)
+            mouseMove(stack, 28, 28)
+            tryVerify(() => Math.abs(folder.scale - 1.08) < 0.001 && can.scale > 1.01)
+            compare(stack.width, 56)
+            compare(bin.x, 220)
+            compare(dropTarget.width, 56)
+            mouseMove(panel, 340, 80)
+            for (const art of [box, launcher, folder, can]) tryCompare(art, "scale", 1)
+            effects.item.wave = false
+        }
         function test_zoom() {
             const folder = downloads.item.children.find(c => c instanceof K.Icon)
             const artwork = [box, launcher, folder, can]

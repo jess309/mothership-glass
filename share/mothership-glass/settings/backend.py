@@ -26,7 +26,7 @@ DEFAULTS = dict(screenshotThumbnail=False, screenshotShortcuts=False, light=Fals
                 BlurStrength=5, DockBlurStrength=3, RefractionStrength=9, BodyRefractionStrength=16,
                 Saturation=126, Brightness=103, Contrast=103, RimGlow=True, EdgeLighting=True,
                 BodyRefraction=True, RimSpecular=True, BlurDocks=True, BlurMenus=True)
-TASKS = dict(downloadsFan=False, quietHover=False, desktopStacks=False, trash=False,
+TASKS = dict(dockWave=False, downloadsFan=False, quietHover=False, desktopStacks=False, trash=False,
              groupingStrategy=1, onlyGroupWhenFull=False, iconSpacing=1, showToolTips=True,
              showOnlyCurrentDesktop=False, showOnlyCurrentScreen=False, fill=False)
 DEFAULTS.update(TASKS)

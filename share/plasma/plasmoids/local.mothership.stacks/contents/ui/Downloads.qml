@@ -24,6 +24,7 @@ Item {
 
     // A native Wayland popup loses its grab when the viewer takes focus.
     // Close it deliberately and restore by URL, even if a new download arrived.
+    property real waveScale: 0
     property string previewPath: ""
     Loader {
         id: viewer
@@ -83,7 +84,7 @@ Item {
         width: Math.min(button.width, button.height)
         height: width
         anchors.centerIn: parent
-        scale: mouse.containsMouse || button.activeFocus || popup.visible ? 1.08 : 1
+        scale: button.activeFocus || popup.visible ? 1.08 : button.waveScale || (mouse.containsMouse ? 1.08 : 1)
         Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutQuad } }
     }
     MouseArea {

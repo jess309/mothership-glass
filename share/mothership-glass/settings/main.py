@@ -153,6 +153,7 @@ class Settings(QMainWindow):
         self.section("Layout")
         self.slider("dockheight","Dock height"," px")
         self.check("dockfloating","Float the dock")
+        self.check("dockWave","Magnify neighboring icons on Snow Leopard Glass")
         self.section("Task Manager")
         self.combo("groupingStrategy","Grouping",["Do not group","Group by application"])
         self.check("onlyGroupWhenFull","Group only when the dock is full")

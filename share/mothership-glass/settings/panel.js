@@ -89,6 +89,7 @@
         else for (const k of Object.keys(defaults)) state.values[k] = false;
         return a;
     }
+    if (canMirror) widget(one(widgets(dock, reflection)), "General", {dockWave:false});
     helper(folder, {desktopStacks:true});
     if (tasks) {
         widget(tasks, "General", {groupingStrategy:1, onlyGroupWhenFull:false, iconSpacing:1,

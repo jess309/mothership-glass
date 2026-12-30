@@ -54,6 +54,7 @@ PlasmoidItem {
         active: root.onDock && !!root.icons
         sourceComponent: Contours {
             icons: root.icons
+            wave: Plasmoid.configuration.dockWave
             hoverEffects: root.shelf && root.gpu
         }
     }
