@@ -219,6 +219,8 @@ Without a compatible task manager or GPU rendering, the shelf uses a radial high
 
 **Mothership Control Center** puts display brightness, sound, microphone, Wi-Fi, Bluetooth, Focus modes and media controls in a single popup. The tray section follows running apps. Right-click an app for its menu. The popup uses the Plasma theme and KWin compositor for transparency and blur.
 
+Select **Edit Controls** to drag controls into order or use the Up and Down keys on a focused handle. The plus and minus buttons show or hide controls without changing device settings. Your account remembers the layout. **Restore default layout** clears these customizations. The tray and media controls still require a tray host and enabled media controls respectively.
+
 Use the arrows to open a menu inside Control Center. Choose Wi-Fi networks, saved connections and VPNs, paired Bluetooth devices, microphones and audio outputs. The Display menu offers brightness presets, Dark Mode, a Night Light pause and keyboard backlighting where supported. The System Tray menu filters apps and tools. Press **Esc** or click the arrow again to close a menu. The gear and explicit Settings actions open System Settings.
 
 Open the **Focus** arrow to choose Work, Personal, Sleep, Gaming or Reading, or create a named mode. **Edit** lets you allow or silence selected apps known to Plasma. Work starts with recognized calendar apps and an optional Monday–Friday 09:00–17:00 schedule. All schedules and app triggers start disabled. Critical alerts and system services follow Plasma settings.

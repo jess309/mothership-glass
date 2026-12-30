@@ -13,6 +13,7 @@ Item {
         focusModes: modes
         tray: QtObject { property var systemTrayModel: [] }
     }
+    Component { id: layoutCopy; Center.ControlEditor { width: 380; visible: false } }
     SignalSpy { id: dismissed; target: panel; signalName: "dismiss" }
 
     QtObject {
@@ -79,6 +80,45 @@ Item {
             }
             compare(dismissed.count, 0)
             verify(!modes.active)
+        }
+        function test_layout() {
+            const button = findChild(panel, "editControls")
+            const editor = findChild(panel, "controlEditor")
+            const initial = panel.wifi
+            mouseClick(button)
+            waitForRendering(panel)
+            const toggle = findChild(editor, "visibility-wifi")
+            mouseClick(toggle)
+            verify(!editor.shown.includes("wifi"))
+            const move = findChild(editor, "move-focus")
+            const start = move.mapToItem(panel, 50, 15)
+            mousePress(panel, start.x, start.y)
+            mouseMove(panel, start.x, start.y - 132)
+            compare(editor.shown[0], "focus")
+            mouseRelease(panel, start.x, start.y - 132)
+            mouseClick(button)
+            waitForRendering(panel)
+            compare(panel.wifi, initial)
+            verify(!findChild(panel, "options-Wi-Fi").visible)
+            const top = findChild(panel, "options-Focus").mapToItem(panel, 0, 0)
+            verify(top.y < 90 && top.x < panel.width / 2)
+            panel.popupOpen = false
+            panel.popupOpen = true
+            tryVerify(() => {
+                const loaded = layoutCopy.createObject(parent)
+                const match = loaded.shown[0] === "focus" && !loaded.shown.includes("wifi")
+                loaded.destroy()
+                return match
+            })
+            mouseClick(button)
+            waitForRendering(panel)
+            mouseClick(toggle)
+            verify(editor.shown.includes("wifi"))
+            editor.reset()
+            compare(editor.shown, editor.keys)
+            mouseClick(button)
+            waitForRendering(panel)
+            verify(findChild(panel, "options-Wi-Fi").visible)
         }
         function test_device() {
             mouseClick(bluetooth, 60, 56)

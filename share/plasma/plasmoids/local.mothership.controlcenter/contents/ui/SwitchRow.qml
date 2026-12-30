@@ -2,7 +2,7 @@
 import QtQuick
 import QtQuick.Templates as T
 
-Item {
+Surface {
     id: row
     GlassPalette { id: glass }
     property string title
@@ -24,6 +24,7 @@ Item {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.right: more.left
+        anchors.leftMargin: 4
         hoverEnabled: true
         Accessible.name: row.actionLabel + ", " + row.detail
         onClicked: row.available ? row.toggled() : row.settings()
@@ -80,6 +81,7 @@ Item {
     IconButton {
         id: more
         anchors.right: parent.right
+        anchors.rightMargin: 4
         anchors.verticalCenter: parent.verticalCenter
         width: visible ? 26 : 0
         visible: row.separateSettings
