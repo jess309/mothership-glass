@@ -64,12 +64,24 @@ server = Stub()
 bubble = assistant.Bubble(server)
 bubble.show()
 QTest.qWait(40)
+assert bubble.status.text() == "Ready · Voice activation off"
+with patch.object(assistant.wake, "enabled", return_value=True):
+    bubble.wake.connect_service()
+    assert bubble.status.text() == "Ready · Waiting for local detector…"
+for state in ("starting", "locked", "handoff", "error", "paused"):
+    bubble.wake.update(state)
+    assert bubble.status.text() == "Ready · " + assistant.wake.STATUS[state]
+bubble.wake.update("listening")
+local = "Listening locally for “Hey, Aster”"
+assert bubble.status.text() == "Ready · " + local
 assert server.calls[-1] == ("thread/start", client.THREAD)
 assert client.THREAD["isolatedDynamicTools"] and client.THREAD["ephemeral"]
 assert client.THREAD["environments"] == [] and client.THREAD["dynamicTools"] == []
 bubble.entry.setText("What color is the sky?")
 bubble.send_button.click()
 assert bubble.orb.state == "Thinking"
+bubble.wake.update("paused")
+assert bubble.status.text() == "Thinking"
 server.notify("turn/completed", turn={"id": "earlier", "status": "interrupted"})
 assert bubble.orb.state == "Thinking"
 server.notify("item/completed", item={"type": "agentMessage", "text": "Blue."})
@@ -84,6 +96,7 @@ with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
         bubble, "pipe", side_effect=[peer, recorder, recorder]):
     bubble.mic_button.click()
     assert not bubble.listening
+    assert bubble.status.text() == "Starting ChatGPT voice…"
     assert server.calls[-1] == ("thread/start", client.VOICE_THREAD)
     bubble.peer_event("offer", "test offer")
     method, args = server.calls[-1]
@@ -93,10 +106,13 @@ with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
     assert b"test answer" in peer.write.call_args.args[0]
     bubble.peer_event("ready")
     assert bubble.orb.state == "Listening"
+    bubble.wake.update("paused")
+    assert bubble.status.text() == "Listening · ChatGPT voice"
     bubble.capture()
     assert b"pcm" in peer.write.call_args.args[0]
     server.notify("thread/realtime/transcript/done", role="user", text="What about at sunset?")
     assert bubble.orb.state == "Thinking"
+    assert bubble.status.text() == "Thinking · Voice input paused"
     recorder.kill.assert_called_once()
     bubble.peer_event("speaking")
     assert bubble.orb.state == "Speaking" and not bubble.silence.isActive()
@@ -104,6 +120,8 @@ with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
     bubble.peer_event("listening")
     assert bubble.silence.isActive()
     bubble.stop_button.click()
+    bubble.wake.update("listening")
+    assert bubble.status.text() == "Ready · " + local
     assert server.calls[-1] == ("thread/realtime/stop", {"threadId": "speech"})
     assert not bubble.listening and bubble.recorder is None
     peer.closeWriteChannel.assert_called_once()
@@ -115,7 +133,7 @@ assert server.calls[-1] == ("turn/interrupt", {"threadId": "same", "turnId": "te
 assert all(params["threadId"] == "same" for method, params in server.calls if method.startswith("turn/"))
 with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
         assistant, "voice_program", return_value="helper"), patch.object(
-        assistant.wake, "unlocked", return_value=True), patch.object(bubble, "pipe", side_effect=[Mock(), Mock()]):
+        assistant.wake, "unlocked", return_value=True), patch.object(bubble, "pipe", side_effect=[Mock(), Mock(), Mock()]):
     bubble.wake.update("listening")
     assert "Listening locally" in bubble.status.text()
     bubble.wake.activate.emit()
@@ -125,6 +143,22 @@ with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
     assert bubble.listening
     bubble.wake.update("locked")
     assert not bubble.hands_free and not bubble.voice and not bubble.recorder
+    assert "Paused while locked" in bubble.status.text()
+    bubble.wake.update("listening")
+    bubble.wake.activate.emit()
+    bubble.wake.update("waiting")
+    assert not bubble.hands_free and not bubble.voice and not bubble.recorder
+with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
+        assistant, "voice_program", return_value="helper"), patch.object(bubble, "pipe", return_value=Mock()):
+    bubble.mic_button.click()
+    bubble.wake.update("paused")
+    server.notify("thread/realtime/closed")
+    assert bubble.status.text() == "Voice ended · Local detection paused"
+    bubble.wake.update("listening")
+    assert bubble.status.text() == "Voice ended · " + local
+    bubble.failure("Voice unavailable.")
+    bubble.wake.update("starting")
+    assert bubble.status.text() == "Voice unavailable.\nStarting local detection…"
 bubble.close()
 assert server.closed
 

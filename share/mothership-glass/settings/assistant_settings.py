@@ -109,7 +109,7 @@ class AssistantSettings(QWidget):
         self.listen.setChecked(on)
         self.listen.setEnabled(on or (self.signed_in and not problem))
         if on:
-            text = wake.STATUS[self.wake.status] if self.wake.status != "off" else "Waiting for the local detector…"
+            text = self.wake.description() if self.wake.status != "off" else wake.STATUS["waiting"]
         else:
             text = problem or ("Off" if self.signed_in else "Sign in to enable voice activation.")
         self.listen_state.setText(text)

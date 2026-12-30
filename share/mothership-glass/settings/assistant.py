@@ -119,7 +119,6 @@ class Bubble(QWidget):
         self.orb = Orb()
         layout.addWidget(self.orb, alignment=Qt.AlignmentFlag.AlignCenter)
         self.status = QLabel("Connecting…")
-        self.idle = False
         self.status.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
@@ -161,11 +160,18 @@ class Bubble(QWidget):
                 self.hands_free = False
 
     def wake_status(self, code):
-        if code in ("off", "locked") and self.hands_free:
+        if code in wake.UNAVAILABLE and self.hands_free:
             self.stop()
-        if self.idle:
-            self.status.setText("Ready · Listening locally for “Hey, Aster”" if code == "listening"
-                                else "Ready · Microphone off")
+        else:
+            self.show_status()
+
+    def show_status(self):
+        # Report the assistant's use of audio independently of system mute.
+        text = self.note
+        if self.orb.state == "Ready" and self.thread:
+            separator = "\n" if text.endswith(".") else " · "
+            text += separator + self.wake.description()
+        self.status.setText(text)
 
     def paintEvent(self, _):
         p = QPainter(self)
@@ -184,14 +190,12 @@ class Bubble(QWidget):
 
     def set_state(self, state, note=None):
         self.orb.state = state
-        self.idle = state == "Ready" and note == "Ready · Microphone off"
-        self.status.setText(note or state)
+        self.note = note or state
+        self.show_status()
         busy = bool(self.voice or self.turn or not self.thread or state != "Ready")
         if busy != self.wake.busy:
             self.wake.busy = busy
             self.wake.report()
-        if state == "Ready" and not self.voice:
-            self.wake_status(self.wake.status)
         self.orb.setAccessibleName(state)
         ready = bool(self.thread) and state in ("Ready", "Listening")
         self.entry.setEnabled(ready)
@@ -223,7 +227,7 @@ class Bubble(QWidget):
             self.failure("This Codex version cannot open an isolated chat.")
             return
         self.thread = result["thread"]["id"]
-        self.set_state("Ready", "Ready · Microphone off")
+        self.set_state("Ready")
 
     def append(self, role, text):
         if not text.strip():
@@ -241,7 +245,7 @@ class Bubble(QWidget):
         if self.voice:
             self.stop()
         self.append("user", text)
-        self.set_state("Thinking", "Thinking · Microphone off")
+        self.set_state("Thinking")
         # Realtime transcript segments aren't necessarily saved as text turns.
         if self.spoken:
             text = "Recent voice conversation:\n" + "\n".join(self.spoken) + "\n\n" + text
@@ -269,7 +273,7 @@ class Bubble(QWidget):
         self.voice = True
         self.request_id += 1
         request_id = self.request_id
-        self.set_state("Thinking", "Starting voice · Microphone off")
+        self.set_state("Thinking", "Starting ChatGPT voice…")
         self.silence.start()
         self.client.call("thread/start", VOICE_THREAD, lambda result: self.open_voice(request_id, result))
 
@@ -311,7 +315,7 @@ class Bubble(QWidget):
         elif kind == "thinking" and self.listening:
             self.pause_capture()
             self.silence.start()
-            self.set_state("Thinking", "Thinking · Microphone off")
+            self.set_state("Thinking", "Thinking · Voice input paused")
         elif kind == "speaking":
             self.pause_capture()
             # The idle timeout must not cut off a long spoken answer.
@@ -339,7 +343,7 @@ class Bubble(QWidget):
     def listen(self):
         if not self.voice:
             return
-        if self.hands_free and (self.wake.status in ("locked", "off") or not wake.unlocked()):
+        if self.hands_free and (self.wake.status in wake.UNAVAILABLE or not wake.unlocked()):
             self.stop()
             return
         if not self.recorder:
@@ -348,7 +352,7 @@ class Bubble(QWidget):
             self.recorder.readyReadStandardOutput.connect(self.capture)
         self.listening = True
         self.silence.start()
-        self.set_state("Listening", "Listening · Microphone on")
+        self.set_state("Listening", "Listening · ChatGPT voice")
 
     def pause_capture(self):
         self.listening = False
@@ -378,7 +382,7 @@ class Bubble(QWidget):
                         self.peer_event("thinking")
             elif method in ("thread/realtime/error", "thread/realtime/closed"):
                 self.end_audio()
-                self.set_state("Ready", "Voice ended · Microphone off")
+                self.set_state("Ready", "Voice ended")
             return
         if not self.thread or thread != self.thread or not self.turn:
             return
@@ -392,7 +396,7 @@ class Bubble(QWidget):
         elif method == "turn/completed":
             self.turn = None
             failed = params.get("turn", {}).get("status") == "failed"
-            self.set_state("Ready", "Request failed. Try again." if failed else "Ready · Microphone off")
+            self.set_state("Ready", "Request failed. Try again." if failed else None)
 
     def end_audio(self):
         self.voice = False
@@ -415,7 +419,7 @@ class Bubble(QWidget):
         if self.voice_thread:
             self.client.call("thread/realtime/stop", {"threadId": self.voice_thread})
         self.end_audio()
-        self.set_state("Ready", "Ready · Microphone off")
+        self.set_state("Ready")
 
     def failure(self, message):
         if self.client.process.state() != QProcess.ProcessState.Running:

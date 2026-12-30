@@ -191,6 +191,9 @@ def main():
     app = QApplication([])
     app.setApplicationName("Hey, Aster")
     app.setQuitOnLastWindowClosed(False)
+    # Plasma releases a Qt quit lock when the tray icon hides during handoff,
+    # lock or a text turn. Keep the local status socket alive while paused.
+    app.setQuitLockEnabled(False)
     service = Listener()
     if not service.start():
         return 1

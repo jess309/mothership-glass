@@ -39,7 +39,7 @@ def enabled():
 def configure(on):
     if on and (problem := missing()):
         raise RuntimeError(problem)
-    session_unit.configure(on, CONFIG, UNIT, LISTENER, "local wake phrase", limits=LIMITS)
+    session_unit.configure(on, CONFIG, UNIT, LISTENER, "local wake phrase", limits=LIMITS, keep_alive=True)
     if not on and enabled():
         raise RuntimeError("A different installation owns this service. Check your user services.")
 
@@ -77,18 +77,29 @@ class Link(QObject):
         self.socket = QLocalSocket(self)
         self.socket.readyRead.connect(self.read)
         self.socket.connected.connect(self.report)
-        self.socket.disconnected.connect(self.disconnected)
+        self.socket.disconnected.connect(self.refresh_disconnected)
         self.timer = QTimer(self, interval=1500)
         self.timer.timeout.connect(self.connect_service)
         self.timer.start()
         self.connect_service()
 
-    def disconnected(self):
-        self.update("off")
+    def refresh_disconnected(self):
+        status = "waiting" if enabled() else "off"
+        if self.status != status:
+            self.update(status)
 
     def connect_service(self):
-        if self.socket.state() == QLocalSocket.LocalSocketState.UnconnectedState and Path(address()).exists():
+        if self.socket.state() != QLocalSocket.LocalSocketState.UnconnectedState:
+            return
+        # The preference can change while the service is stopped or restarting.
+        self.refresh_disconnected()
+        if Path(address()).exists():
             self.socket.connectToServer(address())
+
+    def description(self):
+        if self.status == "listening":
+            return "Listening locally for “Hey, Aster”"
+        return STATUS[self.status]
 
     def report(self):
         if self.bubble and self.socket.state() == QLocalSocket.LocalSocketState.ConnectedState:
@@ -108,6 +119,8 @@ class Link(QObject):
                 self.update(code)
 
 
-STATUS = {"off": "Off", "starting": "Starting local detection…", "listening": "Listening locally",
-          "locked": "Paused while locked or inactive", "paused": "Paused during a conversation",
+UNAVAILABLE = ("off", "waiting", "locked")
+STATUS = {"off": "Voice activation off", "waiting": "Waiting for local detector…",
+          "starting": "Starting local detection…", "listening": "Listening locally",
+          "locked": "Paused while locked or inactive", "paused": "Local detection paused",
           "handoff": "Opening voice…", "error": "Detector unavailable. Retrying…"}

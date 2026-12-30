@@ -3,9 +3,10 @@
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 
-def unit_text(script, title, *, limits=""):
+def unit_text(script, title, *, limits="", keep_alive=False):
     def quote(path):
         text = str(path)
         if any(ord(ch) < 32 for ch in text):
@@ -23,8 +24,8 @@ After=plasma-plasmashell.service
 
 [Service]
 {limits}ExecStart={quote(python)} -B {quote(Path(script).resolve())}
-Restart=on-failure
-RestartSec=30
+Restart={"always" if keep_alive else "on-failure"}
+RestartSec={3 if keep_alive else 30}
 Slice=background.slice
 
 [Install]
@@ -32,10 +33,13 @@ WantedBy=graphical-session.target
 """
 
 
-def configure(enabled, config, unit, script, title, *, limits=""):
+def configure(enabled, config, unit, script, title, *, limits="", keep_alive=False):
     path = config / "systemd/user" / unit
-    body = unit_text(script, title, limits=limits)
-    if path.is_symlink() or (path.exists() and path.read_text() != body):
+    body = unit_text(script, title, limits=limits, keep_alive=keep_alive)
+    # Only upgrade an exact match for our previous unit at the same path.
+    current = path.read_text() if not path.is_symlink() and path.is_file() else None
+    upgrade = keep_alive and current == unit_text(script, title, limits=limits)
+    if path.is_symlink() or (path.exists() and current != body and not upgrade):
         if not enabled:
             return
         raise RuntimeError(f"{unit} belongs to another installation. It was left unchanged.")
@@ -47,7 +51,11 @@ def configure(enabled, config, unit, script, title, *, limits=""):
 
     if enabled:
         path.parent.mkdir(parents=True, exist_ok=True)
-        if not path.exists():
+        if upgrade:
+            with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as tmp:
+                tmp.write(body)
+            Path(tmp.name).replace(path)
+        elif not path.exists():
             with path.open("x") as file:
                 file.write(body)
         systemctl("daemon-reload")

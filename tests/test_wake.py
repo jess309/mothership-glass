@@ -32,6 +32,7 @@ class WakeTests(unittest.TestCase):
         text = self.unit.read_text()
         self.assertIn("RestrictAddressFamilies=AF_UNIX", text)
         self.assertIn("LimitCORE=0", text)
+        self.assertIn("Restart=always\nRestartSec=3\n", text)
         self.assertIn("WantedBy=graphical-session.target", text)
         self.assertIn("wake_listener.py", text)
         self.assertIn(["systemctl", "--user", "enable", "--now", wake.UNIT],
@@ -40,6 +41,24 @@ class WakeTests(unittest.TestCase):
         self.assertFalse(wake.enabled())
         self.assertIn(["systemctl", "--user", "disable", "--now", wake.UNIT],
                       [call.args[0] for call in self.run.call_args_list])
+
+    def test_upgrade_only_the_previous_managed_service(self):
+        self.mock_systemctl()
+        self.unit.parent.mkdir(parents=True)
+        previous = wake.session_unit.unit_text(wake.LISTENER, "local wake phrase", limits=wake.LIMITS)
+        self.assertIn("Restart=on-failure\nRestartSec=30\n", previous)
+        self.unit.write_text(previous)
+        with patch.object(wake, "missing", return_value=None):
+            wake.configure(True)
+        self.assertEqual(self.unit.read_text(), previous.replace("on-failure", "always").replace(
+            "RestartSec=30", "RestartSec=3"))
+        self.unit.write_text(previous)
+        wake.configure(False)
+        self.assertFalse(self.unit.exists())
+        self.unit.write_text(previous + "# User edits\n")
+        with patch.object(wake, "missing", return_value=None), self.assertRaises(RuntimeError):
+            wake.configure(True)
+        self.assertEqual(self.unit.read_text(), previous + "# User edits\n")
 
     def test_missing_detector_and_foreign_unit(self):
         self.mock_systemctl()
