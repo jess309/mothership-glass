@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 from unittest.mock import Mock, patch
 
-from PyQt6.QtCore import QObject, QProcess, pyqtSignal
+from PyQt6.QtCore import QObject, QPoint, QProcess, Qt, pyqtSignal
 from PyQt6.QtGui import QKeySequence
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
@@ -303,6 +303,61 @@ with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
     bubble.stop()
 bubble.close()
 assert server.closed
+
+# Cold wake opens only a non-focusable orb. Tests use synthetic PCM and a fake peer.
+compact = assistant.Bubble(Stub(), compact=True)
+corner = compact.corner
+assert corner and corner.flags() & Qt.WindowType.WindowDoesNotAcceptFocus
+compact.wake.timer.stop()
+compact.wake.update("handoff")
+compact.present(True)
+assert not compact.isVisible() and corner.isVisible() and not compact.action_visible()
+recorder = Mock()
+recorder.bytesAvailable.side_effect = [2400, 0]
+recorder.read.return_value = b"\x00\x10" * 1200
+with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
+        assistant, "voice_program", return_value="helper"), patch.object(
+        assistant.wake, "enabled", return_value=True), patch.object(
+        assistant.wake, "unlocked", return_value=True), patch.object(
+        compact, "pipe", side_effect=[Mock(), recorder, Mock(), Mock(), Mock(), Mock()]):
+    compact.wake.activate.emit()
+    compact.wake.update("paused")
+    compact.peer_event("ready")
+    compact.capture()
+    QTest.qWait(100)
+    assert compact.action_visible() and not compact.isVisible() and corner.isVisible()
+    assert corner.property("activity") == "Listening" and corner.property("energy") > 0
+    assert not corner.grabWindow().isNull()
+    compact.peer_event("thinking")
+    assert corner.property("activity") == "Thinking" and corner.property("energy") == 0
+    compact.peer_event("speaking")
+    assert corner.property("activity") == "Speaking"
+    compact.peer_event("listening")
+    compact.voice_turn = "review"
+    compact.action(dict(threadId="speech", turnId="review", callId="test",
+                        arguments=dict(action="terminal", target="list")), Mock())
+    terminal = compact.actions.terminal
+    assert terminal.dialog and terminal.dialog.isVisible() and terminal.log.isVisible()
+    terminal.dialog.reject()
+    terminal.log.hide()
+    QTest.mouseClick(corner, Qt.MouseButton.LeftButton, pos=QPoint(60, 60))
+    assert compact.isVisible() and not corner.isVisible() and compact.collapse.isVisible()
+    compact.collapse.click()
+    assert not compact.isVisible() and corner.isVisible()
+    compact.client.notify("thread/realtime/transcript/done", role="assistant", text="Ending voice now.")
+    assert not corner.isVisible() and not compact.action_visible() and not compact.voice
+    compact.wake.update("listening")
+    compact.wake.activate.emit()
+    compact.peer_event("ready")
+    QTest.qWait(60)
+    QTest.mouseClick(corner, Qt.MouseButton.LeftButton, pos=QPoint(93, 27))
+    assert not compact.voice and not corner.isVisible()
+    compact.show_chat()
+    compact.toggle_voice()
+    assert corner.isVisible() and not compact.isVisible()
+    QTest.mouseClick(corner, Qt.MouseButton.RightButton, pos=QPoint(60, 60))
+    assert not compact.voice and not corner.isVisible() and compact.isVisible()
+compact.close()
 
 account = Stub()
 account.signed_in = False

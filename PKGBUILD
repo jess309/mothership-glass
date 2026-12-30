@@ -2,7 +2,7 @@
 # Maintainer: Mothership Glass contributors
 pkgname=mothership-glass
 pkgver=1.5.2
-pkgrel=4
+pkgrel=5
 pkgdesc='Plasma 6 glass desktop with dock and desktop stacks, Control Center, Files and optional integrations'
 arch=('x86_64')
 url='https://github.com/jess309/mothership-glass'
@@ -17,6 +17,7 @@ optdepends=('pipewire: voice input for the optional ChatGPT assistant'
             'procps-ng: Aster memory, uptime and process diagnostics'
             'git: Aster repository status checks'
             'bubblewrap: isolate Aster read-only Git checks'
+            'layer-shell-qt: anchor the Aster voice orb and screenshot preview on Plasma'
             'at-spi2-core: inspect and interact with accessible application controls'
             'kwin-effects-glass-git: enable refraction instead of KDE Blur'
             'plasma-pa: required by Control Center for audio'

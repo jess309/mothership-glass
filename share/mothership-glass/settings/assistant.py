@@ -4,11 +4,12 @@ import base64
 import json
 import math
 import os
+from pathlib import Path
 import re
 import shutil
 
-from PyQt6.QtCore import QPointF, QProcess, Qt, QTimer
-from PyQt6.QtGui import QColor, QLinearGradient, QPainter, QRadialGradient, QShortcut
+from PyQt6.QtCore import QPointF, QProcess, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QColor, QCursor, QGuiApplication, QLinearGradient, QPainter, QRadialGradient, QRegion, QShortcut
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
                              QPushButton, QVBoxLayout, QWidget)
@@ -18,6 +19,7 @@ from assistant_settings import launch
 import assistant_actions
 from assistant_terminal import VOICE_STATES
 import wake
+import wake_control
 
 
 # Interpret only whole, direct requests and unambiguous sign-offs locally.
@@ -74,7 +76,15 @@ class Orb(QWidget):
         self.state = "Ready"
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.advance)
-        self.timer.start(40)
+        self.timer.setInterval(40)
+
+    def showEvent(self, event):
+        self.timer.start()
+        super().showEvent(event)
+
+    def hideEvent(self, event):
+        self.timer.stop()
+        super().hideEvent(event)
 
     def advance(self):
         self.phase += {"Ready": .035, "Thinking": .15, "Speaking": .27, "Listening": .10}[self.state]
@@ -113,15 +123,37 @@ class Orb(QWidget):
                 painter.drawRoundedRect(i * 7 - 2, int(-size / 2), 4, int(size), 2, 2)
 
 
+def corner_window(parent):
+    from PyQt6.QtQml import QQmlApplicationEngine
+    from PyQt6.QtQuick import QQuickWindow
+    engine = QQmlApplicationEngine(parent)
+    engine.load(str(Path(__file__).with_name("AsterOrb.qml")))
+    if not engine.rootObjects() or not isinstance(engine.rootObjects()[0], QQuickWindow):
+        return None  # Retain the normal chat controls if LayerShellQt is missing.
+    window = engine.rootObjects()[0]
+    if QGuiApplication.platformName().startswith("wayland"):
+        # On Wayland the mask affects input only. Let clicks through the transparent corners.
+        window.setMask(QRegion(15, 15, 90, 90, QRegion.RegionType.Ellipse)
+                       | QRegion(80, 14, 26, 26, QRegion.RegionType.Ellipse))
+    return window
+
+
 class Bubble(QWidget):
-    def __init__(self, client=None):
+    dismissed = pyqtSignal()
+
+    def __init__(self, client=None, *, compact=False):
         super().__init__(None, Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setWindowTitle("Mothership Assistant")
         self.setMinimumSize(410, 480)
         self.resize(454, 552)
         self.client = client or Client(self)
-        self.actions = assistant_actions.Actions(self)
+        self.corner = corner_window(self) if compact else None
+        self.return_chat = self.awaiting_wake = False
+        if self.corner:
+            self.corner.expandChat.connect(self.show_chat)
+            self.corner.endVoice.connect(self.stop_corner)
+        self.actions = assistant_actions.Actions(self, visible=self.action_visible)
         self.client.action = self.action
         self.handled = set()
         self.voice_turn = None
@@ -156,6 +188,10 @@ class Bubble(QWidget):
         top = QHBoxLayout()
         top.addWidget(QLabel("ChatGPT"))
         top.addStretch()
+        self.collapse = QPushButton("↗", clicked=self.show_corner)
+        self.collapse.setAccessibleName("Return to corner orb")
+        self.collapse.setToolTip("Return to corner orb")
+        top.addWidget(self.collapse)
         top.addWidget(QPushButton("Terminal", clicked=self.actions.terminal.show_log))
         top.addWidget(QPushButton("Settings", clicked=lambda: launch("--chatgpt")))
         close = QPushButton("×", clicked=self.close)
@@ -195,12 +231,50 @@ class Bubble(QWidget):
         self.set_state("Ready", "Connecting…")
         self.client.start()
 
+    def action_visible(self):
+        return self.isVisible() or bool(self.voice and self.corner and self.corner.isVisible())
+
+    def show_chat(self):
+        self.awaiting_wake = False
+        self.return_chat = False
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+        if self.corner:
+            self.corner.hide()
+
+    def show_corner(self):
+        if not self.corner or not (self.voice or self.awaiting_wake):
+            return
+        if not QGuiApplication.platformName().startswith("wayland"):
+            screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
+            area = screen.availableGeometry()
+            self.corner.setPosition(area.right() + 1 - self.corner.width(), area.top())
+        self.corner.setProperty("activity", "Thinking" if self.awaiting_wake else self.orb.state)
+        self.corner.show()
+        self.hide()
+
+    def stop_corner(self):
+        if self.awaiting_wake:
+            self.close()
+        else:
+            self.finish_voice()
+
+    def present(self, handoff):
+        if handoff and self.corner:
+            self.awaiting_wake = True
+            self.show_corner()
+            # A failed sign-in or lost handoff must leave a visible way to recover.
+            QTimer.singleShot(12500, lambda: self.show_chat() if self.awaiting_wake else None)
+        else:
+            self.show()
+
     def action(self, params, respond):
         thread, turn, call = (params.get(k) for k in ("threadId", "turnId", "callId"))
         voice = self.voice and self.voice_tools and thread == self.voice_thread and turn == self.voice_turn
         typed = not self.voice and thread == self.thread and turn == self.turn
         if (not (thread and turn and isinstance(call, str) and call and (typed or voice))
-                or call in self.handled or not self.isVisible()):
+                or call in self.handled or not self.action_visible()):
             respond(False, "No matching active request.")
             return
         self.handled.add(call)
@@ -221,14 +295,15 @@ class Bubble(QWidget):
         return self.voice and self.voice_terminal and wake.enabled() and self.wake.status in VOICE_STATES
 
     def wake_up(self):
-        if self.thread and not self.turn and not self.voice and (self.isVisible() or self.isMinimized()):
-            self.showNormal()
-            self.raise_()
-            self.activateWindow()
+        if self.thread and not self.turn and not self.voice:
+            self.awaiting_wake = False
+            if not self.corner:
+                self.show_chat()
             self.hands_free = True
             self.toggle_voice()
             if not self.voice:
                 self.hands_free = False
+                self.show_chat()
 
     def wake_status(self, code):
         if code not in VOICE_STATES:
@@ -265,6 +340,11 @@ class Bubble(QWidget):
 
     def set_state(self, state, note=None):
         self.orb.state = state
+        self.collapse.setVisible(bool(self.voice and self.corner))
+        if self.corner and self.voice:
+            self.corner.setProperty("activity", state)
+            if state != "Listening":
+                self.corner.setProperty("energy", 0.0)
         self.note = note or state
         self.show_status()
         busy = bool(self.voice or self.turn or not self.thread or state != "Ready")
@@ -293,6 +373,8 @@ class Bubble(QWidget):
 
     def account(self, result):
         if (result.get("account") or {}).get("type") != "chatgpt":
+            if self.awaiting_wake:
+                self.show_chat()
             self.set_state("Ready", "Sign in in Settings, then reconnect.")
             return
         self.client.call("thread/start", assistant_actions.thread(THREAD), self.opened)
@@ -350,6 +432,9 @@ class Bubble(QWidget):
         self.request_id += 1
         request_id = self.request_id
         self.set_state("Thinking", "Starting ChatGPT voice…")
+        if self.corner:
+            self.return_chat = self.isVisible() and not self.isMinimized()
+            self.show_corner()
         self.silence.start()
         self.voice_terminal = wake.enabled() and self.wake.status in VOICE_STATES
         params = assistant_actions.thread(VOICE_THREAD, allow_terminal=self.voice_terminal, voice_session=True)
@@ -448,6 +533,10 @@ class Bubble(QWidget):
         while self.recorder and self.recorder.bytesAvailable() >= 2400:
             frame = bytes(self.recorder.read(2400))
             if self.listening:
+                if self.corner and self.corner.isVisible():
+                    samples = memoryview(frame).cast("h")
+                    rms = math.sqrt(sum(s*s for s in samples) / len(samples))
+                    self.corner.setProperty("energy", min(1.0, rms / 3000))
                 self.transport("pcm", base64.b64encode(frame).decode("ascii"))
 
     def on_notification(self, method, params):
@@ -490,6 +579,7 @@ class Bubble(QWidget):
             self.set_state("Ready", "Request failed. Try again." if failed else None)
 
     def end_audio(self):
+        self.awaiting_wake = False
         self.voice_terminal = False
         self.voice_turn = None
         self.voice = False
@@ -505,6 +595,11 @@ class Bubble(QWidget):
                 peer.kill()
                 peer.waitForFinished(300)
             peer.deleteLater()
+        if self.corner:
+            self.corner.hide()
+            if self.return_chat:
+                self.return_chat = False
+                self.show()
 
     def finish_voice(self):
         if self.voice:
@@ -521,6 +616,7 @@ class Bubble(QWidget):
         self.set_state("Ready")
 
     def failure(self, message):
+        compact = bool(self.corner and self.corner.isVisible())
         if self.client.process.state() != QProcess.ProcessState.Running:
             self.thread = None
         elif self.voice_thread:
@@ -528,12 +624,16 @@ class Bubble(QWidget):
         self.turn = None
         self.end_audio()
         self.set_state("Ready", message)
+        if compact:
+            self.show()
 
     def closeEvent(self, event):
+        self.return_chat = False
         self.stop()
         self.actions.cancel(close=True)
         self.client.close()
         event.accept()
+        self.dismissed.emit()
 
 
 def run(app):
@@ -553,16 +653,17 @@ def run(app):
         QLocalServer.removeServer(address)
         if not server.listen(address):
             return 1
-    window = Bubble()
+    handoff = wake.enabled() and wake_control.status() == "handoff"
+    window = Bubble(compact=True)
+    app.setQuitOnLastWindowClosed(False)
+    window.dismissed.connect(app.quit)
 
     def show_existing():
         while server.hasPendingConnections():
             server.nextPendingConnection().deleteLater()
-        window.showNormal()
-        window.raise_()
-        window.activateWindow()
+        window.show_chat()
 
     server.newConnection.connect(show_existing)
     app.aboutToQuit.connect(server.close)
-    window.show()
+    window.present(handoff)
     return app.exec()

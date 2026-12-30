@@ -108,9 +108,10 @@ class Review(QDialog):
 
 
 class Terminal(QObject):
-    def __init__(self, parent, settings):
+    def __init__(self, parent, settings, *, visible=None):
         super().__init__(parent)
         self.settings = settings
+        self.visible = visible or parent.isVisible
         self.log = self.dialog = self.process = self.reply = None
         self.voice = False
         self.guard = QTimer(self, interval=400)
@@ -132,7 +133,7 @@ class Terminal(QObject):
 
     def mode(self, voice):
         mode = permission(self.settings())
-        if (mode and self.parent().isVisible() and wake.unlocked()
+        if (mode and self.visible() and wake.unlocked()
                 and (not voice or self.parent().voice_terminal_allowed())):
             return mode
 

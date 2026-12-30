@@ -221,7 +221,9 @@ Open **System Settings → ChatGPT**, or run `mothership-settings --chatgpt`. Si
 
 Choose an unused shortcut and click **Save shortcut**. To remove it, clear the field and save. No key is reserved by default. If Plasma has not registered the launcher yet, sign out of Plasma and back in. You can also open **Mothership Assistant** from the app launcher or run `mothership-settings --assistant`.
 
-Type a message or choose **Start voice** to send microphone audio to OpenAI. The bubble indicates listening, thinking and speaking. **Stop** interrupts a reply and ends capture. Typing ends voice mode and continues the conversation in text. **Esc** or the close button ends the session. Voice activation is off by default.
+Type a message or choose **Start voice** to send microphone audio to OpenAI. During voice, Aster appears as a small glowing orb at the top right of the active screen. It pulses blue with microphone input, shows rotating arcs while thinking and glows pink when speaking. **Hey, Aster** opens the orb directly. Voice activation is off by default.
+
+Click the orb to open chat, or use your normal assistant shortcut. The **↗** button returns to the orb. Hover over it and click the square to stop voice, or right-click the orb. In chat, **Stop** interrupts a reply and ends capture. Typing ends voice mode and continues in text. **Esc** or closing chat ends the session and clears its in-memory history. Action approvals and terminal activity still have their own windows.
 
 The experimental voice transport uses WebRTC and requires an eligible ChatGPT account and compatible Codex version. Text and voice share recent conversation context inside the bubble. Voice runs in a separate read-only session with no project startup context. This is independent of your existing chats, desktop projects and Dot. See [dependencies](docs/dependencies.md#optional-features).
 
@@ -255,9 +257,9 @@ Use the **Hey, Aster** tile in Control Center to turn local listening off when g
 
 On x86-64 Linux, install the [optional local detector](docs/dependencies.md#optional-features) by running `python3 tools/install-wake.py` from the source checkout as your desktop user. Sign in and enable **Listen for “Hey, Aster”** in **System Settings → ChatGPT**. The switch starts detection now and at future desktop logins. Clear it to stop the listener without affecting your shortcut. Signing out through this pane also turns it off.
 
-Say **“Hey, Aster”** with a short pause after “Hey”. Wait for the bubble to say **Listening** before asking your question. Detection can miss a phrase or respond to similar speech, including audio from other people and speakers. Check the microphone indicator if you hear an unexpected response.
+Say **“Hey, Aster”** with a short pause after “Hey”. Wait for the rotating arcs to disappear and the orb to pulse blue before asking your question. Detection can miss a phrase or respond to similar speech, including audio from other people and speakers. Check the microphone indicator if you hear an unexpected response.
 
-To finish, tell Aster in your own words that you are done. Try **“Please stop listening”** or **“End this conversation.”** Aster can end voice directly, and the app also checks completed transcripts for a direct stop request or a commitment to end this session. **Voice ended** confirms that ChatGPT audio has stopped. Local wake detection resumes only if enabled. Typed chat remains available. If speech is missed, use **Stop**.
+To finish, tell Aster in your own words that you are done. Try **“Please stop listening”** or **“End this conversation.”** Aster can end voice directly, and the app also checks completed transcripts for a direct stop request or a commitment to end this session. When voice ends, the orb disappears and the chat status reads **Voice ended**. Local wake detection resumes only if enabled. The shortcut brings back typed chat. If speech is missed, use **Stop**.
 
 The bubble, tray microphone and ChatGPT settings show **Listening locally** when the detector is receiving audio. **Waiting for local detector…** means detection is enabled but the assistant has no connection to the service. An unexpected exit triggers a restart after three seconds. If you enabled detection before this update, switch it off and back on once to update the service. Control Center shows the microphone's system mute setting separately.
 

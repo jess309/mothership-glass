@@ -51,7 +51,7 @@ def install(web_apps=False, voice=False):
             helper.replace(target.parent / helper.name)
     for name in ("main.py","assistant.py","assistant_client.py","assistant_settings.py","wake.py","wake_listener.py",
                  "assistant_actions.py","assistant_tools.py","assistant_access.py","wake_control.py",
-                 "assistant_terminal.py","terminal_commands.py",
+                 "assistant_terminal.py","terminal_commands.py","AsterOrb.qml",
                  "preview.py","backend.py","screenshots.py","thumbnail.py","Thumbnail.qml","session_unit.py","themes.py","solar.py","shelf.py","panel.js","desktop.py","integrations.py","steam-games-menu.py"):
         shutil.copyfile(ROOT/UI/name, target/name)
     shutil.copyfile(ROOT/UI.parent/"desktop.py", DATA/UI.parent/"desktop.py")

@@ -157,10 +157,10 @@ def confirmation(args):
 
 class Actions(QObject):
     """Only one pending action. Stop, lock, disconnect and revocation cancel it."""
-    def __init__(self, parent):
+    def __init__(self, parent, *, visible=None):
         super().__init__(parent)
         self.request = self.process = self.browser = self.dialog = None
-        self.terminal = assistant_terminal.Terminal(parent, settings)
+        self.terminal = assistant_terminal.Terminal(parent, settings, visible=visible)
         self.timeout = QTimer(self, singleShot=True)
         self.timeout.timeout.connect(lambda: self.cancel("Action timed out. Check before retrying."))
         self.guard = QTimer(self, interval=500)
