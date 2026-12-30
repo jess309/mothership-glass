@@ -103,6 +103,23 @@ Item {
             desk.width = 400
             tryCompare(desk.folder, "visible", true)
         }
+        function test_custom_categories() {
+            const groups = Files.extensions('{"xlsx":"Sheets","ods":"Sheets"}')
+            compare(Files.category("Budget.Q4.XLSX", false, groups), "Sheets")
+            compare(Files.category("Budget.ods", true, groups), "Folders")
+            compare(Files.category("Readme.pdf", false, groups), "PDFs")
+            compare(Files.category("Budget.xlsx", false, Files.extensions("bad")), "Documents")
+            tryCompare(stacks, "ready", true)
+            const paths = stacks.groups[0].entries.map(e => e.path.toString()).sort()
+            stacks.stackGroups = '{"txt":"Field notes"}'
+            tryVerify(() => stacks.groups[0]?.title === "Field notes")
+            compare(stacks.groups[0].entries.map(e => e.path.toString()).sort(), paths)
+            stacks.toggle("Field notes")
+            stacks.stackGroups = ""
+            tryVerify(() => stacks.groups[0]?.title === "Screenshots")
+            compare(stacks.expanded, "")
+            compare(stacks.groups[0].entries.map(e => e.path.toString()).sort(), paths)
+        }
         function test_download_preview() {
             const fan = createTemporaryObject(fanComponent, scene, {rows: entries(3)})
             const previews = [], opened = []

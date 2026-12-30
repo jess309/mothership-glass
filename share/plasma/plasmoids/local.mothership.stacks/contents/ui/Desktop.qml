@@ -11,6 +11,9 @@ Item {
     readonly property var files: view?.model ?? null
     readonly property url desktopFolder: StandardPaths.writableLocation(StandardPaths.DesktopLocation)
     property var groups: []
+    property string stackGroups: ""
+    readonly property var extensions: Files.extensions(stackGroups)
+    onExtensionsChanged: Qt.callLater(rebuild)
     property string expanded: ""
     readonly property int selectedIndex: groups.findIndex(g => g.title === expanded)
     readonly property var group: groups[selectedIndex] ?? null
@@ -33,7 +36,8 @@ Item {
                 groups = []
                 return
             }
-            const title = Files.kind(name, files.data(idx,directoryRole))
+            const directory = files.data(idx, directoryRole)
+            const title = Files.category(name, directory, extensions)
             let g = next.find(x => x.title === title)
             if (!g) {
                 g = {title, entries: []}
@@ -41,7 +45,7 @@ Item {
             }
             const path = Files.localUrl(url, desktopFolder)
             g.entries.push({name, row: i, url: url.toString(), path,
-                icon: files.data(idx,Qt.DecorationRole) || Files.icon(title),
+                icon: files.data(idx,Qt.DecorationRole) || Files.icon(Files.kind(name, directory)),
                 image: path.toString().startsWith("file:") && Files.preview(name,title)})
         }
         const first = ["Screenshots","Images","Documents","PDFs","Folders"]
@@ -170,6 +174,10 @@ Item {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: 73; text: pile.modelData.title
+                        width: parent.width - 6
+                        horizontalAlignment: Text.AlignHCenter
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
                         font.pixelSize: 13; font.weight: Font.DemiBold
                         color: "white"; style: Text.Outline; styleColor: "#aa101728"
                     }

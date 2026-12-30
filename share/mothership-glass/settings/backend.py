@@ -26,7 +26,7 @@ DEFAULTS = dict(screenshotThumbnail=False, screenshotShortcuts=False, light=Fals
                 BlurStrength=5, DockBlurStrength=3, RefractionStrength=9, BodyRefractionStrength=16,
                 Saturation=126, Brightness=103, Contrast=103, RimGlow=True, EdgeLighting=True,
                 BodyRefraction=True, RimSpecular=True, BlurDocks=True, BlurMenus=True)
-TASKS = dict(dockWave=False, downloadsFan=False, quietHover=False, desktopStacks=False, trash=False,
+TASKS = dict(stackGroups="", dockWave=False, downloadsFan=False, quietHover=False, desktopStacks=False, trash=False,
              groupingStrategy=1, onlyGroupWhenFull=False, iconSpacing=1, showToolTips=True,
              showOnlyCurrentDesktop=False, showOnlyCurrentScreen=False, fill=False)
 DEFAULTS.update(TASKS)
@@ -102,10 +102,47 @@ def atomic_json(path, data):
     os.replace(f.name,path)
 
 
+def stack_groups(rows):
+    """Serialize each extension once, independently of the display order."""
+    names = set("folders screenshots images movies audio pdfs archives documents code applications other".split())
+    groups = {}
+    for title, extensions in rows:
+        title = title.strip()
+        if not title and not extensions.strip():
+            continue
+        if not title or not title.isprintable() or len(title) > 40:
+            raise ValueError("Give each group a name of up to 40 characters.")
+        if title.casefold() in names:
+            raise ValueError(f"Choose a different name. {title} is already a group.")
+        names.add(title.casefold())
+        items = [v.lower().removeprefix(".") for v in re.split(r"[,\s]+", extensions.strip()) if v]
+        if not items or any(not re.fullmatch(r"[a-z0-9][a-z0-9_+-]{0,31}", v) for v in items):
+            raise ValueError(f"Enter extensions for {title}, such as xls, xlsx, ods.")
+        for ext in items:
+            if ext in groups and groups[ext] != title:
+                raise ValueError(f"The extension .{ext} already belongs to {groups[ext]}.")
+            groups[ext] = title
+    return json.dumps(groups, ensure_ascii=False, separators=(",", ":")) if groups else ""
+
+
+def stack_rows(value):
+    groups = {}
+    data = json.loads(value or "{}")
+    if not isinstance(data, dict):
+        raise ValueError("Invalid stack groups.")
+    for ext, title in data.items():
+        if not isinstance(title, str):
+            raise ValueError("Invalid stack name.")
+        groups.setdefault(title, []).append(ext)
+    return [(title, ", ".join(items)) for title, items in groups.items()]
+
+
 def validate(edits):
     for k,v in edits.items():
         if k not in DEFAULTS or type(v) is not type(DEFAULTS[k]):
             raise ValueError("Invalid setting " + k)
+        if k == "stackGroups" and stack_groups(stack_rows(v)) != v:
+            raise ValueError("Invalid stack groups.")
         if k in RANGES and not RANGES[k][0] <= v <= RANGES[k][1]:
             raise ValueError("Out of range value for " + k)
         if k == "iconSpacing" and v not in (0,1,3):
@@ -263,7 +300,7 @@ def current(*, appearance_only=False):
     # This task-manager preference travels with Auto-hide, never with Defaults.
     available.update(info["values"].keys() - {"unhideOnAttention"})
     if not locate("plasma/plasmoids/local.mothership.stacks/metadata.json"):
-        available -= {"downloadsFan", "quietHover", "desktopStacks"}
+        available -= {"downloadsFan", "quietHover", "desktopStacks", "stackGroups"}
     if v["iconSpacing"] not in (0, 1, 3):
         available.discard("iconSpacing")
     if v["dockhiding"] not in DOCK:

@@ -63,7 +63,8 @@
                 changed = true;
             }
             const v = a.readConfig(k, defaults[k]);
-            state.values[k] = typeof defaults[k] === "boolean" ? String(v) === "true" : Number(v);
+            state.values[k] = typeof defaults[k] === "boolean" ? String(v) === "true"
+                : typeof defaults[k] === "string" ? String(v) : Number(v);
         }
         if (changed) a.reloadConfig();
     }
@@ -82,15 +83,15 @@
             a.currentConfigGroup = ["General"];
             // The standalone widget defaults to showing a fan. Quiet hover
             // alone must never turn the fan on.
-            for (const k of Object.keys(defaults)) a.writeConfig(k, !!edits[k]);
+            for (const k of Object.keys(defaults)) a.writeConfig(k, edits[k] ?? (typeof defaults[k] === "string" ? "" : false));
             a.reloadConfig();
         }
         if (a) widget(a, "General", defaults);
-        else for (const k of Object.keys(defaults)) state.values[k] = false;
+        else for (const k of Object.keys(defaults)) state.values[k] = typeof defaults[k] === "string" ? "" : false;
         return a;
     }
     if (canMirror) widget(one(widgets(dock, reflection)), "General", {dockWave:false});
-    helper(folder, {desktopStacks:true});
+    helper(folder, {desktopStacks:true, stackGroups:""});
     if (tasks) {
         widget(tasks, "General", {groupingStrategy:1, onlyGroupWhenFull:false, iconSpacing:1,
                showToolTips:true, unhideOnAttention:true, fill:false,

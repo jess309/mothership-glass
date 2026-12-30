@@ -15,6 +15,25 @@ function kind(name, directory) {
     if (/^(desktop|appimage|app|exe)$/.test(ext)) return "Applications"
     return "Other"
 }
+function extensions(value) {
+    if (!value) return {}
+    try {
+        const groups = JSON.parse(value)
+        if (groups && typeof groups === "object" && !Array.isArray(groups)) return groups
+    } catch (error) { /* Use built-in categories for an unreadable setting. */ }
+    return {}
+}
+
+function category(name, directory, groups) {
+    const dot = name.lastIndexOf(".")
+    if (!directory && dot > 0) {
+        const ext = name.slice(dot + 1).toLowerCase()
+        if (Object.prototype.hasOwnProperty.call(groups, ext)
+            && typeof groups[ext] === "string" && groups[ext].trim()) return groups[ext]
+    }
+    return kind(name, directory)
+}
+
 function icon(type) {
     return ({"Folders":"folder","Images":"image-x-generic","Screenshots":"image-x-generic",
         "Movies":"video-x-generic","Audio":"audio-x-generic","PDFs":"application-pdf",

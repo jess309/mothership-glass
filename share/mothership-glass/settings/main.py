@@ -3,7 +3,8 @@
 import sys
 from PyQt6.QtCore import QTimer, QLocale, QTime, Qt, QLockFile, QSize, QRectF, QVariantAnimation
 from PyQt6.QtGui import QIcon, QKeySequence, QShortcut, QColor, QPainter
-from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox,
+from PyQt6.QtWidgets import (QDialog, QDialogButtonBox, QHeaderView, QTableWidget, QTableWidgetItem,
+    QApplication, QButtonGroup, QCheckBox, QComboBox,
     QFormLayout, QHBoxLayout, QLabel, QMainWindow, QMessageBox, QPushButton,
     QRadioButton, QScrollArea, QSlider, QStackedWidget, QInputDialog, QListWidget, QVBoxLayout, QWidget)
 import backend as b
@@ -57,6 +58,66 @@ class DockSwitch(QCheckBox):
         p.drawEllipse(QRectF(x-0.5,6.5,19,19))
         p.setBrush(Qt.GlobalColor.white)
         p.drawEllipse(QRectF(x,6,18,18))
+
+
+class StackGroups(QDialog):
+    def __init__(self, parent, value):
+        super().__init__(parent)
+        self.setWindowTitle("Custom desktop groups")
+        self.resize(530, 330)
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel("Use one row per group. Unmatched files keep their built-in groups."))
+        self.table = QTableWidget(0, 2)
+        self.table.setHorizontalHeaderLabels(["Group name", "Extensions (comma separated)"])
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        layout.addWidget(self.table)
+        actions = QHBoxLayout()
+        layout.addLayout(actions)
+        for title, action in (("Add group", self.add_row), ("Remove selected", self.remove_rows),
+                              ("Use built-in groups", lambda: self.table.setRowCount(0))):
+            button = QPushButton(title)
+            button.setAutoDefault(False)
+            button.clicked.connect(action)
+            actions.addWidget(button)
+        self.error = QLabel()
+        self.error.setTextFormat(Qt.TextFormat.PlainText)
+        self.error.setWordWrap(True)
+        layout.addWidget(self.error)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+        try:
+            for title, items in b.stack_rows(value):
+                self.append(title, items)
+        except ValueError:
+            self.error.setText("Cannot read the saved groups. Cancel to keep them or enter new groups.")
+        if not self.table.rowCount():
+            self.append("", "")
+
+    def append(self, name, items):
+        row = self.table.rowCount()
+        self.table.insertRow(row)
+        for column, text in enumerate((name, items)):
+            self.table.setItem(row, column, QTableWidgetItem(text))
+
+    def add_row(self):
+        self.append("", "")
+        self.table.setCurrentCell(self.table.rowCount()-1, 0)
+        self.table.editItem(self.table.currentItem())
+
+    def remove_rows(self):
+        for row in sorted({item.row() for item in self.table.selectedItems()}, reverse=True):
+            self.table.removeRow(row)
+
+    def accept(self):
+        try:
+            self.value = b.stack_groups((self.table.item(i, 0).text(), self.table.item(i, 1).text())
+                                        for i in range(self.table.rowCount()))
+        except ValueError as exc:
+            self.error.setText(str(exc))
+            return
+        super().accept()
 
 
 class Settings(QMainWindow):
@@ -172,6 +233,11 @@ class Settings(QMainWindow):
         self.hint("Hide task labels and previews on hover. Clicking a grouped app still opens its windows.")
         self.section("Desktop")
         self.check("desktopStacks","Group desktop files by kind")
+        groups = QPushButton("Edit file extension groups…")
+        groups.clicked.connect(self.edit_groups)
+        self.form.addRow("Custom categories", groups)
+        self.controls["stackGroups"] = (groups, lambda value: groups.setText(
+            "Edit custom groups…" if value else "Add custom groups…"))
         self.hint("Click a stack to fan out its files. Drag a thumbnail or name to a folder or app. Scroll to see more files.")
         self.page("Desktop","Customize KRunner, window decorations and how applications open files.")
         self.check("freeFloating","Open KRunner in the middle of the screen")
@@ -527,6 +593,13 @@ class Settings(QMainWindow):
         self.preview.mirror = self.start.get("mirror") is not None
         self.preview.values=self.values
         self.preview.update()
+
+    def edit_groups(self):
+        dialog = StackGroups(self, self.values["stackGroups"])
+        if dialog.exec():
+            self.controls["stackGroups"][1](dialog.value)
+            self.change("stackGroups", dialog.value)
+        dialog.deleteLater()
 
     def set_defaults(self):
         self.fill(self.values | {k:b.DEFAULTS[k] for k in self.start["available"]})

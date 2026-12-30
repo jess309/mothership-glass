@@ -55,6 +55,16 @@ class DesktopSettings(unittest.TestCase):
             with self.assertRaises(ValueError):
                 b.validate(edits)
 
+    def test_custom_file_groups(self):
+        groups = b.stack_groups([("Sheets", "XLS, .xlsx ods"), ("Writing", "docx")])
+        self.assertEqual(b.stack_rows(groups), [("Sheets", "xls, xlsx, ods"), ("Writing", "docx")])
+        b.validate({"stackGroups": groups})
+        self.assertEqual(b.stack_groups([]), "")
+        for rows in ([("Images", "qoi")], [("A", "xlsx"), ("B", ".XLSX")],
+                     [("A", "")], [("B", "*.txt")], [("A", "xls"), ("a", "ods")]):
+            with self.assertRaises(ValueError):
+                b.stack_groups(rows)
+
     def test_desktop_values_and_scope(self):
         raw = {k:None for k in desktop.KEYS}
         self.assertEqual(desktop.values(raw), desktop.DEFAULTS)
@@ -120,6 +130,10 @@ states.push(apply({}).values.downloadsFan);
 states.push(apply({}).values.unhideOnAttention);
 states.push(apply({edits:{unhideOnAttention:false}}).values.unhideOnAttention);
 states.push(apply({edits:{dockheight:70}}).values.unhideOnAttention);
+const groups = JSON.stringify({xlsx:"Sheets",ods:"Sheets"});
+states.push(apply({edits:{stackGroups:groups}}).values.stackGroups);
+states.push(apply({}).values.stackGroups);
+states.push(apply({edits:{stackGroups:""}}).values.stackGroups);
 dock.addWidget("org.kde.plasma.icontasks");
 states.push("downloadsFan" in apply({}).values);
 states.push("unhideOnAttention" in apply({}).values);
@@ -134,7 +148,9 @@ JSON.stringify(states)
         self.assertTrue(states[3]["desktopStacks"] and states[3]["downloadsFan"])
         self.assertFalse(states[3]["quietHover"] or states[3]["trash"])
         self.assertIn("layout changed",states[4])
-        self.assertEqual(states[5:], [True, True, False, False, False, False])
+        self.assertEqual(states[5:9], [True, True, False, False])
+        self.assertEqual(states[9:12], ['{"xlsx":"Sheets","ods":"Sheets"}'] * 2 + [""])
+        self.assertEqual(states[12:], [False, False])
 
     def test_shortcut_conflict_preserves_user_key(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(desktop,"STATE",Path(tmp)), \

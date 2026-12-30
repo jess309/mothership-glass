@@ -90,6 +90,9 @@ PlasmoidItem {
         id: stacks
         active: root.desktop && !root.editing && Plasmoid.configuration.desktopStacks && !!root.view
         source: "Desktop.qml"
-        onLoaded: item.view = Qt.binding(() => root.view)
+        onLoaded: {
+            item.stackGroups = Qt.binding(() => Plasmoid.configuration.stackGroups)
+            item.view = Qt.binding(() => root.view)
+        }
     }
 }
