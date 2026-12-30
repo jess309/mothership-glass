@@ -217,7 +217,11 @@ Without a compatible task manager or GPU rendering, the shelf uses a radial high
 
 ## Control Center
 
-**Mothership Control Center** puts display brightness, sound, microphone, Wi-Fi, Bluetooth, one-hour Focus and media controls in a single popup. The tray section follows running apps. Right-click an app for its menu. The popup uses the Plasma theme and KWin compositor for transparency and blur.
+**Mothership Control Center** puts display brightness, sound, microphone, Wi-Fi, Bluetooth, Focus modes and media controls in a single popup. The tray section follows running apps. Right-click an app for its menu. The popup uses the Plasma theme and KWin compositor for transparency and blur.
+
+Open the **Focus** arrow to choose Work, Personal, Sleep, Gaming or Reading, or create a named mode. **Edit** lets you allow or silence selected apps known to Plasma. Work starts with recognized calendar apps and an optional Monday–Friday 09:00–17:00 schedule. All schedules and app triggers start disabled. Critical alerts and system services follow Plasma settings.
+
+Choose a duration before starting a mode, or use the moon button for one hour of Do Not Disturb. **Off** restores your previous popup exceptions and pauses active triggers until their window closes or the current time period ends. Schedules run in local time while the widget is loaded, including overnight. An app trigger follows its open windows. A manual choice takes priority.
 
 The widget uses private Plasma APIs that may change between versions. On Arch, install [all four QML providers](docs/dependencies.md#optional-features) before adding it or creating the optional panel layout.
 

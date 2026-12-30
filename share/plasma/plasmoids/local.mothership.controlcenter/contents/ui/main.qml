@@ -142,7 +142,9 @@ PlasmoidItem {
         value: root.clockBalance?.width ?? 0
         restoreMode: Binding.RestoreBindingOrValue
     }
+    FocusController { id: focusController }
     fullRepresentation: ControlPanel {
+        focusModes: focusController
         tray: root.panelTray
         trayColumns: Plasmoid.configuration.trayColumns
         showLabels: Plasmoid.configuration.showLabels

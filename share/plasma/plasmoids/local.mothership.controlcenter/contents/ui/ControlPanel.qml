@@ -7,7 +7,6 @@ import org.kde.plasma.private.brightnesscontrolplugin as Display
 import org.kde.plasma.private.mpris as Mpris
 import org.kde.plasma.networkmanagement as Network
 import org.kde.bluezqt as Bluez
-import org.kde.notificationmanager as Notifications
 import org.kde.kcmutils as KCM
 
 Item {
@@ -37,34 +36,24 @@ Item {
     readonly property bool bluetooth: Bluez.Manager.bluetoothOperational
     readonly property int pairedCount: Bluez.Manager.connectedDevices.length
     property bool confirmDisconnect: false
-    property double now: Date.now()
-    readonly property bool focused: notifications.notificationsInhibitedUntil > new Date(now)
-    readonly property bool otherInhibitor: notifications.notificationsInhibitedByApplication
+    required property FocusController focusModes
     readonly property string networks: netState.activeConnections.replace(/<[^>]*>/g, " ").replace(/\s+/g," ").trim()
 
     Network.AvailableDevices { id: devices }
     Network.EnabledConnections { id: connections }
     Network.NetworkStatus { id: netState }
     Network.Handler { id: network }
-    Notifications.Settings { id: notifications; live: true }
     Display.ScreenBrightnessControl { id: brightness; isSilent: true }
     Mpris.Mpris2Model { id: players }
 
-    Timer {
-        interval: 10000
-        running: panel.popupOpen
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: panel.now = Date.now()
-    }
     Timer { id: cancelTimer; interval: 6500; onTriggered: panel.confirmDisconnect = false }
     onPopupOpenChanged: {
+        focusPicker.visible = false
         outputs.visible = false
         cancelTimer.stop()
         confirmDisconnect = false
         if (popupOpen) {
-            now = Date.now()
-            notifications.load()
+            focusModes.refresh()
             scroller.contentY = 0
         }
     }
@@ -73,18 +62,6 @@ Item {
     function settings(page) {
         KCM.KCMLauncher.openSystemSettings(page)
         dismiss()
-    }
-    function toggleFocus() {
-        now = Date.now()
-        if (focused) {
-            notifications.notificationsInhibitedUntil = undefined
-        } else if (otherInhibitor) {
-            settings("kcm_notifications")
-            return
-        } else {
-            notifications.notificationsInhibitedUntil = new Date(now + 60 * 60 * 1000)
-        }
-        notifications.save()
     }
     function toggleBluetooth() {
         if (bluetooth) {
@@ -205,12 +182,17 @@ Item {
                             title: "Focus"
                             glyph: "focus"
                             tint: "#8961e9"
-                            active: panel.focused || panel.otherInhibitor
-                            detail: panel.focused ? "Until " + Qt.formatTime(notifications.notificationsInhibitedUntil, Qt.DefaultLocaleShortDate)
-                                    : panel.otherInhibitor ? "App active" : "Off"
-                            actionLabel: active ? "Do Not Disturb" : "Silence notifications for one hour"
-                            onToggled: panel.toggleFocus()
-                            onSettings: panel.settings("kcm_notifications")
+                            active: panel.focusModes.quiet || panel.focusModes.inhibited
+                            detail: panel.focusModes.active?.name || (panel.focusModes.quiet
+                                    ? "Until " + Qt.formatTime(new Date(panel.focusModes.until), "HH:mm")
+                                    : panel.focusModes.inhibited ? "App active" : "Off")
+                            actionLabel: active ? "Turn off Focus" : "Silence notifications for one hour"
+                            onToggled: {
+                                if (panel.focusModes.quiet) panel.focusModes.choose(null)
+                                else if (panel.focusModes.inhibited) focusPicker.visible = true
+                                else panel.focusModes.oneHour()
+                            }
+                            onSettings: focusPicker.visible = !focusPicker.visible
                         }
                     }
                     Surface {
@@ -230,6 +212,14 @@ Item {
                         }
                     }
                 }
+            }
+
+            FocusPicker {
+                id: focusPicker
+                width: parent.width
+                visible: false
+                controller: panel.focusModes
+                onSettings: panel.settings("kcm_notifications")
             }
 
             Repeater {

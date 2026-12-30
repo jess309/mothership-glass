@@ -22,6 +22,9 @@ class DesktopSettings(unittest.TestCase):
     def test_dock_contrast(self):
         self.run_qml("tst_dockcontrast.qml")
 
+    def test_focus_modes(self):
+        self.run_qml("tst_focus.qml")
+
     def test_audio_outputs(self):
         self.run_qml("tst_output.qml")
 
@@ -38,6 +41,9 @@ class DesktopSettings(unittest.TestCase):
             env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=home, XDG_CACHE_HOME=home,
                        XDG_DATA_HOME=home, QT_FORCE_STDERR_LOGGING="1",
                        QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software")
+            if name == "tst_focus.qml":
+                env.update(XDG_CONFIG_HOME=str(Path(home) / "focus-sandbox"),
+                           DBUS_SESSION_BUS_ADDRESS="unix:path=/dev/null")
             result = subprocess.run([runner, "-input", str(ROOT / "tests" / name)],
                                     env=env, text=True, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, timeout=20)
