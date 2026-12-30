@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """Install the optional English wake detector. No service or microphone is started."""
+from array import array
 import hashlib
 import io
 import os
 from pathlib import Path
 import platform
+import random
 import subprocess
 import tarfile
 import tempfile
@@ -42,9 +44,14 @@ def build(out):
     source = Path(__file__).resolve().parents[1] / "src-assistant/wake.c"
     subprocess.run(["gcc", "-O2", "-Wall", "-Wextra", "-Iinclude", source, "-Llib",
                     "-Wl,-rpath,$ORIGIN/lib", "-lsherpa-onnx-c-api", "-o", "detect"], cwd=out, check=True)
-    result = subprocess.run(["./detect"], cwd=out, input=bytes(32000), capture_output=True, timeout=12, check=True)
+    # Silence alone never starts decoding. Exercise the quiet-speech gate
+    # with deterministic low-level noise, then let the streams go idle.
+    rng = random.Random(0)
+    noise = array("h", (rng.randint(-180, 180) for _ in range(8000)))
+    probe = bytes(32000) + noise.tobytes() + bytes(48000)
+    result = subprocess.run(["./detect"], cwd=out, input=probe, capture_output=True, timeout=12, check=True)
     if result.stdout != b"listening\n":
-        raise RuntimeError("Detector failed its silence check.")
+        raise RuntimeError("Detector triggered unexpectedly or failed to start during the silence and noise check.")
     (out / ".mothership").write_text("sherpa-onnx-core 2.0.4\n" + MODEL + "\n")
 
 

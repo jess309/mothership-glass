@@ -257,7 +257,9 @@ Use the **Hey, Aster** tile in Control Center to turn local listening off when g
 
 On x86-64 Linux, install the [optional local detector](docs/dependencies.md#optional-features) by running `python3 tools/install-wake.py` from the source checkout as your desktop user. Sign in and enable **Listen for “Hey, Aster”** in **System Settings → ChatGPT**. The switch starts detection now and at future desktop logins. Clear it to stop the listener without affecting your shortcut. Signing out through this pane also turns it off.
 
-Say **“Hey, Aster”** with a short pause after “Hey”. Wait for the rotating arcs to disappear and the orb to pulse blue before asking your question. Detection can miss a phrase or respond to similar speech, including audio from other people and speakers. Check the microphone indicator if you hear an unexpected response.
+Say **“Hey, Aster”** at your normal speaking volume. If Aster misses it, try a short pause after “Hey”. Wait for the rotating arcs to disappear and the orb to pulse blue before asking your question. Detection can miss a phrase or respond to similar speech, including audio from other people and speakers. Check the microphone indicator if you hear an unexpected response.
+
+The detector boosts quiet speech locally. Your microphone volume and ChatGPT voice audio stay unchanged. To update an existing detector from source, rerun `python3 tools/install-wake.py` and, if listening is enabled, run `systemctl --user try-restart mothership-wake.service`.
 
 To finish, tell Aster in your own words that you are done. Try **“Please stop listening”** or **“End this conversation.”** Aster can end voice directly, and the app also checks completed transcripts for a direct stop request or a commitment to end this session. When voice ends, the orb disappears and the chat status reads **Voice ended**. Local wake detection resumes only if enabled. The shortcut brings back typed chat. If speech is missed, use **Stop**.
 

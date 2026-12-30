@@ -1,11 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The only input is 16 kHz mono signed PCM on stdin. No audio is returned.
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <sherpa-onnx/c-api/c-api.h>
 
-enum { CHUNK = 800, HISTORY = 4800, RATE = 16000 };
+enum { CHUNK = 800, HISTORY = 4800, RATE = 16000, WAKE_GATE = 128 };
+
+// Lift quiet speech only in the detector. Taper the gain to unity at
+// full scale to keep louder samples in range without clipping.
+static float detector_sample(int16_t pcm) {
+    const float x = pcm / 32768.f;
+    const float gain = 6.f;
+    return gain * x / (1.f + (gain - 1.f) * fabsf(x));
+}
 
 static int match(const SherpaOnnxKeywordSpotter *kws, const SherpaOnnxOnlineStream *stream,
                  const float *samples, int count) {
@@ -34,8 +43,10 @@ int main(void) {
     config.model_config.num_threads = 1;
     config.max_active_paths = 4;
     config.num_trailing_blanks = 2;
-    config.keywords_score = 2.0f;
-    config.keywords_threshold = 0.32f;
+    // Accept less confident matches while reducing the decoder's bias
+    // toward turning similar speech into the keyword.
+    config.keywords_score = 1.9f;
+    config.keywords_threshold = 0.285f;
     // GigaSpeech BPE encoding of HEY ASTER. Match the complete phrase only.
     config.keywords_buf = "▁HE Y ▁AS TER @aster\n";
     config.keywords_buf_size = strlen(config.keywords_buf);
@@ -55,8 +66,9 @@ int main(void) {
         }
         int first = CHUNK;
         for (int i = 0; i < CHUNK; i++) {
-            buffer[HISTORY + i] = pcm[i] / 32768.f;
-            if (first == CHUNK && (pcm[i] > 210 || pcm[i] < -210)) first = i;
+            buffer[HISTORY + i] = detector_sample(pcm[i]);
+            // Gate on the original signal, before boosting soft sounds.
+            if (first == CHUNK && (pcm[i] > WAKE_GATE || pcm[i] < -WAKE_GATE)) first = i;
         }
         if (first < CHUNK) quiet = 0;
         else if (quiet < 24) quiet++;
