@@ -9,12 +9,15 @@ Window {
     height: 120
     color: "transparent"
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+           | Qt.NoDropShadowWindowHint
     Layer.Window.anchors: Layer.Window.AnchorTop | Layer.Window.AnchorRight
     Layer.Window.layer: Layer.Window.LayerOverlay
     Layer.Window.exclusionZone: 0
     Layer.Window.keyboardInteractivity: Layer.Window.KeyboardInteractivityNone
     Layer.Window.wantsToBeOnActiveScreen: true
-    Layer.Window.scope: "mothership-aster"
+    // KWin classifies unknown scopes as ordinary windows. Glass then refracts
+    // the entire rectangular frame, even behind pixels with zero alpha.
+    Layer.Window.scope: "tooltip"
 
     property string activity: "Thinking"
     property real energy: 0

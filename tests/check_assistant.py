@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 
 from PyQt6.QtCore import QObject, QPoint, QProcess, Qt, pyqtSignal
 from PyQt6.QtGui import QKeySequence
+from PyQt6.QtQml import QQmlEngine, QQmlExpression
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication
 
@@ -308,6 +309,10 @@ assert server.closed
 compact = assistant.Bubble(Stub(), compact=True)
 corner = compact.corner
 assert corner and corner.flags() & Qt.WindowType.WindowDoesNotAcceptFocus
+assert corner.flags() & Qt.WindowType.NoDropShadowWindowHint
+# A transparent buffer alone cannot prevent KWin's forced glass on normal windows.
+scope = QQmlExpression(QQmlEngine.contextForObject(corner), corner, "Layer.Window.scope")
+assert scope.evaluate()[0] == "tooltip", scope.error().toString()
 compact.wake.timer.stop()
 compact.wake.update("handoff")
 compact.present(True)
@@ -327,7 +332,12 @@ with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
     QTest.qWait(100)
     assert compact.action_visible() and not compact.isVisible() and corner.isVisible()
     assert corner.property("activity") == "Listening" and corner.property("energy") > 0
-    assert not corner.grabWindow().isNull()
+    frame = corner.grabWindow()
+    assert not frame.isNull() and frame.hasAlphaChannel()
+    assert frame.pixelColor(frame.width() // 2, frame.height() // 2).alpha() > 0
+    for x in (0, frame.width() - 1):
+        for y in (0, frame.height() - 1):
+            assert frame.pixelColor(x, y).alpha() == 0
     compact.peer_event("thinking")
     assert corner.property("activity") == "Thinking" and corner.property("energy") == 0
     compact.peer_event("speaking")
