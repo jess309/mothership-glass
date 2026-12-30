@@ -65,7 +65,12 @@ void updateStatus(){
 }
 void retire(QWidget *w){
     if(!w)return;
-    w->hide();w->setParent(discard);w->deleteLater();
+    w->hide();w->setParent(discard);
+    // A nested column can scroll the original drag source out of view.
+    // Keep its viewport alive until the native drag loop has returned.
+    if(auto *drag=w->findChild<QDrag*>())
+        connect(drag,&QObject::destroyed,w,&QObject::deleteLater);
+    else w->deleteLater();
 }
 QList<QWidget*> fillers;
 void clearFillers(){
@@ -152,6 +157,26 @@ Pane *appendPane(QUrl u){
         }
         return false;
     };
+    p->spring=[this](Pane *v,const QModelIndex &i){
+        if(!panes.contains(v))return;
+        if(mode()==Columns){
+            v->select(i);
+            choose(v,true);
+            return;
+        }
+        // Reuse the native drop target. Rebuilding the window mid-drag can
+        // invalidate the source and lose the next move or drop on Wayland.
+        auto next=clean(target(asFile(i)));
+        stopEditing();
+        remember(next);
+        v->url=next;
+        v->wanted.clear();
+        v->busy=true;
+        v->error.clear();
+        v->view->setAccessibleName(titleOf(next));
+        v->load();
+        refreshHeader();
+    };
     p->dropFiles=[this](QDropEvent *e,const QUrl &dest){KJobWidgets::setWindow(KIO::drop(e,dest),this);};
     p->load();
     return p;
@@ -188,7 +213,7 @@ void remember(QUrl u){
     tab().past<<dir();if(tab().past.size()>150)tab().past.removeFirst();
     tab().future.clear();tab().url=u;
 }
-void choose(Pane *p){
+void choose(Pane *p,bool spring=false){
     active=p;auto items=p->selected();
     if(p->mode!=Columns){updateStatus();return;}
     auto i=panes.indexOf(p); if(i<0)return;
@@ -199,7 +224,7 @@ void choose(Pane *p){
     }
     if(filter->text().size() && (folder||p!=panes.last()))stopEditing();
     active=p;remember(next);
-    if(folder&&preferred(next,Columns)!=Columns){
+    if(folder&&!spring&&preferred(next,Columns)!=Columns){
         tab().mode=preferred(next,Columns);rebuild();return;
     }
     truncateAfter(i);

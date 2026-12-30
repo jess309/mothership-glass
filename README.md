@@ -62,6 +62,8 @@ Open **Mothership Files** from the application launcher. You can also run `mothe
 | Ctrl+3 | Columns. Single-click a folder to show the next level, or a file to see a preview. Use the arrows to navigate. |
 | Ctrl+4 | Gallery with a large preview and filmstrip |
 
+While dragging, pause on a local folder for about two thirds of a second to open it. Repeat for nested folders, then drop. In Columns, move into the newly opened column. Canceling the drag leaves the original file in place.
+
 **Ctrl+J** opens View Options. Choose two to five columns, drag the dividers to resize them and use the bottom slider to zoom. **Remember View per Folder** saves separate views. **Reset View Settings** clears those choices and returns to Columns.
 
 | Shortcut | Action |

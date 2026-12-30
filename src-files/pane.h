@@ -3,20 +3,56 @@
 
 template<class Base> class DropView final : public Base {
 public:
-    QUrl folder;
+    QTimer dwell;
+    QUrl candidate;
+    QPoint position;
+    std::function<void(const QModelIndex&)> spring;
+    DropView(){
+        dwell.setSingleShot(true);
+        dwell.setInterval(650);
+        QObject::connect(&dwell,&QTimer::timeout,this,[this]{
+            const auto index=this->indexAt(position);
+            const auto item=asFile(index);
+            // Recheck the pointer's row after a directory refresh or resort.
+            if(this->isVisible()&&!item.isNull()&&item.isDir()&&target(item)==candidate)
+                spring(index.siblingAtColumn(0));
+        });
+    }
+    void cancelDwell(){dwell.stop();candidate.clear();}
+    static bool allowed(const QMimeData *data,const QUrl &dest){
+        if(!dest.isLocalFile()||!data->hasUrls())return false;
+        for(const auto &src:data->urls())
+            if(clean(src)==clean(dest)||clean(src).isParentOf(clean(dest)))return false;
+        return true;
+    }
+    std::function<QUrl()> folder;
     std::function<void(QDropEvent*,const QUrl&)> dropFiles;
     void dragEnterEvent(QDragEnterEvent *e) override {
+        cancelDwell();
         if(e->mimeData()->hasUrls())e->acceptProposedAction();
+    }
+    void dragLeaveEvent(QDragLeaveEvent *e) override {
+        cancelDwell();
+        Base::dragLeaveEvent(e);
     }
     void dragMoveEvent(QDragMoveEvent *e) override {
-        if(e->mimeData()->hasUrls())e->acceptProposedAction();
+        position=e->position().toPoint();
+        const auto item=asFile(this->indexAt(position));
+        const bool dir=!item.isNull()&&item.isDir();
+        const QUrl dest=dir?target(item):folder();
+        if(!allowed(e->mimeData(),dest)){cancelDwell();e->ignore();return;}
+        e->acceptProposedAction();
+        if(!dir)cancelDwell();
+        else if(candidate!=dest){
+            candidate=dest;
+            dwell.start();
+        }
     }
     void dropEvent(QDropEvent *e) override {
-        if(!e->mimeData()->hasUrls())return;
+        cancelDwell();
         auto item=asFile(this->indexAt(e->position().toPoint()));
-        auto dest=!item.isNull()&&item.isDir()?target(item):folder;
-        if(!dest.isLocalFile())return;
-        for(auto &src:e->mimeData()->urls())if(src==dest||src.isParentOf(dest))return;
+        auto dest=!item.isNull()&&item.isDir()?target(item):folder();
+        if(!allowed(e->mimeData(),dest)){e->ignore();return;}
         e->acceptProposedAction();
         dropFiles(e,dest);
     }
@@ -54,6 +90,7 @@ struct Pane : QWidget {
     std::function<void(int)> sortBy;
     std::function<bool(Pane*,QKeyEvent*)> key;
     std::function<void(Pane*)> headClick;
+    std::function<void(Pane*,const QModelIndex&)> spring;
     std::function<void()> quick;
     std::function<void(QDropEvent*,const QUrl&)> dropFiles;
     Pane(const QUrl &where, Mode m,Preferences &settings): mode(m),prefs(settings),url(where) {
@@ -170,7 +207,8 @@ struct Pane : QWidget {
         configure();
     }
     template<class T> void initDrop(T *v){
-        v->folder=url;
+        v->folder=[this]{return url;};
+        v->spring=[this](const QModelIndex &i){spring(this,i);};
         v->dropFiles=[this](QDropEvent *e,const QUrl &u){dropFiles(e,u);};
     }
     QString error;

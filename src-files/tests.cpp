@@ -179,6 +179,47 @@ int main(int argc,char **argv){
     b->go(local(folder));VERIFY(loaded(b));
     b->addTab(local(root));VERIFY(loaded(b));VERIFY(b->dir()==local(root)&&b->tabs.size()==2);
     b->closeTab(1);VERIFY(loaded(b));VERIFY(b->dir()==local(folder));
+    // Use real viewports, directory models and KIO copies in a disposable tree.
+    for(auto mode:{Icons,Details,Gallery,Columns}){
+        b->go(local(root));b->changeView(mode);VERIFY(loaded(b));
+        QString name=QString("Drop-%1.txt").arg(int(mode));
+        QFile source(root+"/"+name);VERIFY(source.open(QIODevice::WriteOnly));
+        source.write("original");source.close();
+        QMimeData data;data.setUrls({local(source.fileName())});
+        auto hover=[&](const QString &path,bool cancel){
+            auto *p=b->panes.last();
+            auto *viewport=p->view->viewport();
+            auto idx=p->proxy->mapFromSource(p->model->indexForUrl(local(path)));
+            if(!idx.isValid())return false;
+            p->view->scrollTo(idx);QTest::qWait(30);
+            auto pt=p->view->visualRect(idx).center();
+            QDragEnterEvent enter(pt,Qt::CopyAction,&data,Qt::LeftButton,Qt::ControlModifier);
+            QApplication::sendEvent(viewport,&enter);
+            QDragMoveEvent move(pt,Qt::CopyAction,&data,Qt::LeftButton,Qt::ControlModifier);
+            QApplication::sendEvent(viewport,&move);
+            if(!move.isAccepted())return false;
+            if(cancel){
+                QDragLeaveEvent leave;QApplication::sendEvent(viewport,&leave);
+                QTest::qWait(730);
+                return b->dir()==local(root)&&source.exists();
+            }
+            return QTest::qWaitFor([&]{return b->dir()==local(path);},1600)&&loaded(b);
+        };
+        VERIFY(hover(work,true));
+        VERIFY(hover(work,false));VERIFY(hover(folder,false));
+        VERIFY(source.exists()&&!QFileInfo::exists(folder+"/"+name));
+        auto *vp=b->panes.last()->view->viewport();
+        auto pt=vp->rect().bottomRight()-QPoint(2,2);
+        if(asFile(b->panes.last()->view->indexAt(pt)).isDir())pt=QPoint(1,1);
+        QDragEnterEvent enter(pt,Qt::CopyAction,&data,Qt::LeftButton,Qt::ControlModifier);
+        QApplication::sendEvent(vp,&enter);
+        QDropEvent drop(pt,Qt::CopyAction,&data,Qt::LeftButton,Qt::ControlModifier);
+        QApplication::sendEvent(vp,&drop);
+        VERIFY(drop.isAccepted());
+        VERIFY(QTest::qWaitFor([&]{return QFileInfo::exists(folder+"/"+name);},3000));
+        VERIFY(source.exists());
+    }
+    b->go(local(folder));b->changeView(Icons);VERIFY(loaded(b));
     // Closing a tab on either side must leave the active view intact.
     b->addTab(local(folder));b->addTab(local(root));b->tabbar->setCurrentIndex(1);
     VERIFY(loaded(b));b->filter->setText("Brief");
