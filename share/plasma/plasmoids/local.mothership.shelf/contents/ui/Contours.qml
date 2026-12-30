@@ -4,6 +4,7 @@ import QtQuick
 import QtCore
 import QtQuick.Effects
 import QtQml.Models
+import org.kde.taskmanager as Tasks
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 
@@ -45,6 +46,27 @@ Item {
         function onScreenOwnerChanged() { Qt.callLater(backdropProbe.refresh) }
     }
     readonly property Item row: icons?.taskList ?? null
+
+    // Use an ungrouped model so this also works with separate dock buttons
+    // or when the dock filters out windows on another screen or desktop.
+    property var windows: Tasks.TasksModel {
+        groupMode: Tasks.TasksModel.GroupDisabled
+        filterByVirtualDesktop: false
+        filterByScreen: false
+    }
+    function showWindows(task) {
+        if (!task?.appId || !icons?.activateWindowView || icons.dragSource) return
+        const ids = []
+        for (let i = 0; i < windows.count; ++i) {
+            const index = windows.makeModelIndex(i)
+            if (!windows.data(index, Tasks.AbstractTasksModel.IsWindow)
+                || windows.data(index, Tasks.AbstractTasksModel.AppId) !== task.appId) continue
+            const list = windows.data(index, Tasks.AbstractTasksModel.WinIdList) ?? []
+            for (const id of list) if (id && !ids.includes(id)) ids.push(id)
+        }
+        // An empty Window View filter could show unrelated applications.
+        if (ids.length) icons.activateWindowView(ids)
+    }
 
     // One effect for both tasks and panel widgets. Never intercept pointer events.
     component Glow: Loader {
@@ -91,6 +113,16 @@ Item {
 
     component TaskGlow: Glow {
         id: task
+        // Observe the real slot passively. DragThreshold cancels the hold when
+        // Plasma starts reordering. Leave touch long-press menus to Plasma.
+        TapHandler {
+            parent: task.modelData
+            acceptedButtons: Qt.LeftButton
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            acceptedModifiers: Qt.NoModifier
+            gesturePolicy: TapHandler.DragThreshold
+            onLongPressed: contours.showWindows(task.modelData)
+        }
         required property var modelData
         slot: modelData
         originalColors: contours.settingsIcon !== ""

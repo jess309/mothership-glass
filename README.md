@@ -206,6 +206,8 @@ With one Icons-Only Task Manager on the dock, applying a dock style or changing 
 
 To keep a custom System Settings icon in its original colors, place your SVG at `~/.local/share/icons/hicolor/scalable/apps/mothership-gear.svg` and start a new Plasma session. The dock uses it for both the pinned launcher and the running app. Other apps keep their theme icons.
 
+With KWin’s **Present Windows** effect enabled, press and hold an app icon with the mouse or trackpad to see that app’s windows. Move before the hold completes to reorder the icon. A short click still activates the app.
+
 On Snow Leopard Glass the widget also mirrors the icons on the shelf. Trash uses the same resting scale as the other icons in the current source build. Hovering over an app, Application Dashboard, Downloads or Trash adds a blue glow and enlarges the artwork by 8% over 130 milliseconds. Turn on **Magnify neighboring icons** in Dock settings for a gentle wave that follows the pointer across nearby icons. Icon spacing and drop targets stay fixed. An app requesting attention glows without enlarging. Badges and running lights remain separate. Liquid Glass turns off reflections and hover zoom while retaining automatic contrast.
 
 New docks created by `mothership-ux panels` hide window thumbnails on hover. Existing docks keep their settings. To change this on any dock, open **Configure Icons-Only Task Manager → Appearance** and toggle **Show small window previews when hovering over tasks**. Text labels, media controls and clicks on grouped apps still work.

@@ -2,6 +2,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
+import org.kde.taskmanager as Tasks
 import org.kde.kirigami as K
 import org.kde.plasma.core as PlasmaCore
 import "../share/plasma/plasmoids/local.mothership.shelf/contents/ui" as Shelf
@@ -24,6 +25,10 @@ Item {
         x: 10; width: 56; height: 56
         readonly property QtObject plasmoid: QtObject { readonly property Item containment: panel }
         readonly property Item taskList: tasks
+        property var overview: []
+        function activateWindowView(ids) { overview = ids }
+        property int clicks: 0
+        property int drags: 0
         Item {
             anchors.fill: parent
             id: delegateItem
@@ -41,7 +46,9 @@ Item {
                 function adjustMargin() {}
                 K.Icon { id: appIcon; anchors.fill: parent; source: "preferences-system" }
             }
-            MouseArea { id: pointer; anchors.fill: parent; hoverEnabled: true }
+            HoverHandler { id: pointer; property bool containsMouse: hovered }
+            TapHandler { onTapped: ++tasks.clicks }
+            DragHandler { target: null; onActiveChanged: if (active) ++tasks.drags }
         }
     }
     Widget {
@@ -98,6 +105,36 @@ Item {
                 compare(button.limit, limit)
                 verify((button.limit + 1) * 66 + 22 <= room)
             }
+        }
+        function test_overview() {
+            const original = effects.item.windows
+            effects.item.windows = {
+                count: 4, makeModelIndex: i => i,
+                data: (i, role) => {
+                    if (role === Tasks.AbstractTasksModel.IsWindow) return i !== 3
+                    if (role === Tasks.AbstractTasksModel.AppId) return i === 1 ? "other" : "editor"
+                    if (role === Tasks.AbstractTasksModel.WinIdList) return [100+i]
+                }
+            }
+            delegateItem.appId = "editor"
+            mouseClick(tasks, 24, 24)
+            compare(tasks.clicks, 1)
+            compare(tasks.overview.length, 0)
+            mousePress(tasks, 24, 24)
+            tryCompare(tasks, "overview", [100,102], 1800)
+            mouseRelease(tasks, 24, 24)
+            compare(tasks.clicks, 1)
+            tasks.overview = []
+            mousePress(tasks, 24, 24)
+            mouseMove(tasks, 52, 24)
+            mouseMove(tasks, 72, 24)
+            mouseRelease(tasks, 72, 24)
+            compare(tasks.drags, 1)
+            compare(tasks.overview.length, 0)
+            delegateItem.appId = "unopened"
+            effects.item.showWindows(delegateItem)
+            compare(tasks.overview.length, 0)
+            effects.item.windows = original
         }
         function test_settings_icon() {
             const gear = "mothership-gear"
