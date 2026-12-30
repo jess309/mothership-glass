@@ -29,7 +29,7 @@ Item {
     Layout.maximumWidth: 500
     Layout.maximumHeight: Math.max(implicitHeight, 340)
 
-    readonly property var audioOut: Audio.PreferredDevice.sink
+    readonly property var audioOut: Audio.Server.defaultSink ?? Audio.PreferredDevice.sink
     readonly property var microphone: Audio.PreferredDevice.source
     readonly property var player: players.currentPlayer
     readonly property bool isPlaying: !!player && player.playbackStatus === Mpris.PlaybackStatus.Playing
@@ -59,6 +59,7 @@ Item {
     }
     Timer { id: cancelTimer; interval: 6500; onTriggered: panel.confirmDisconnect = false }
     onPopupOpenChanged: {
+        outputs.visible = false
         cancelTimer.stop()
         confirmDisconnect = false
         if (popupOpen) {
@@ -266,7 +267,8 @@ Item {
             Level {
                 id: sound
                 width: parent.width
-                title: "Sound"
+                title: outputs.visible ? "Output" : "Sound"
+                expanded: outputs.visible
                 readonly property bool muted: !!panel.audioOut && panel.audioOut.muted
                 glyph: muted || fraction <= 0 ? "mute" : "volume"
                 actionLabel: !panel.audioOut ? "Audio Settings" : muted ? "Unmute sound" : "Mute sound"
@@ -283,6 +285,15 @@ Item {
                     if (panel.audioOut) panel.audioOut.muted = !muted
                     else panel.settings("kcm_pulseaudio")
                 }
+                onSettings: outputs.visible = !outputs.visible
+            }
+            OutputPicker {
+                id: outputs
+                width: parent.width
+                visible: false
+                devices: Audio.SinkModel {}
+                unavailable: Audio.Port.Unavailable
+                current: panel.audioOut
                 onSettings: panel.settings("kcm_pulseaudio")
             }
 

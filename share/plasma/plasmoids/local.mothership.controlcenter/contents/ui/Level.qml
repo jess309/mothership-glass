@@ -9,6 +9,7 @@ Surface {
     property string glyph
     property string actionLabel: title
     property string hint
+    property bool expanded: false
     property bool available: true
     property real fraction: 0
     signal moved(real amount)
@@ -75,6 +76,7 @@ Surface {
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 glyph: "chevron"
+                rotation: level.expanded ? 90 : 0
                 ink: glass.secondary
             }
         }

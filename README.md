@@ -170,7 +170,7 @@ The preset skips unavailable controls and preserves shortcuts, launchers, wallpa
 
 **Other integrations.** For Nextcloud, enter only your server’s HTTPS address. Sign in directly in the browser. Choose **Pin an application** and select `local.mothership.nextcloud.desktop` to add it to your dock. The themed Files icon uses the current theme’s file manager icon. Guake uses F12 when available.
 
-The Steam option mirrors the game shortcuts created by Steam Flatpak into KDE’s Games menu. A systemd user path and service refresh the entries. AirPlay discovery adds a user PipeWire configuration for compatible RAOP speakers such as HomePod on your LAN. Sign out and back in for discovery changes. Select an output in the audio menu. No audio route, firewall or network setting is switched automatically.
+The Steam option mirrors the game shortcuts created by Steam Flatpak into KDE’s Games menu. A systemd user path and service refresh the entries. AirPlay discovery adds a user PipeWire configuration for compatible RAOP speakers such as HomePod on your LAN. Sign out and back in for discovery changes. Click the **Sound** heading in Control Center to switch between available speakers, headphone ports and discovered AirPlay outputs. A check mark identifies the active choice. The speaker button still toggles mute. No audio route, firewall or network setting is switched automatically.
 
 To reverse these choices, remove pins from the dock, choose another wallpaper or theme, or adjust virtual desktops in KDE. Use **Remove** on the Integrations page to remove generated files and the optional Steam watcher. The full [dependency and compatibility guide](docs/dependencies.md) lists each prerequisite.
 
