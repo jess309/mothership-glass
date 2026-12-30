@@ -37,6 +37,8 @@ def audit(directory):
                          'usr/share/applications/local.mothership.assistant.desktop',
                          'usr/share/plasma/systemsettings/externalmodules/kcm_mothership_chatgpt.desktop',
                          'usr/share/mothership-glass/settings/assistant.py',
+                         'usr/share/mothership-glass/settings/wake.py',
+                         'usr/share/mothership-glass/settings/wake_listener.py',
                          'usr/share/mothership-glass/settings/assistant_client.py',
                          'usr/share/mothership-glass/settings/assistant_settings.py')
             required += ('usr/lib/mothership-glass/portal/generic/libmothershippreview.so',

@@ -113,6 +113,18 @@ assert "Sometimes pink." in server.calls[-1][1]["input"][0]["text"]
 bubble.stop_button.click()
 assert server.calls[-1] == ("turn/interrupt", {"threadId": "same", "turnId": "test"})
 assert all(params["threadId"] == "same" for method, params in server.calls if method.startswith("turn/"))
+with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
+        assistant, "voice_program", return_value="helper"), patch.object(
+        assistant.wake, "unlocked", return_value=True), patch.object(bubble, "pipe", side_effect=[Mock(), Mock()]):
+    bubble.wake.update("listening")
+    assert "Listening locally" in bubble.status.text()
+    bubble.wake.activate.emit()
+    assert bubble.hands_free and bubble.voice and not bubble.recorder
+    bubble.wake.update("paused")
+    bubble.peer_event("ready")
+    assert bubble.listening
+    bubble.wake.update("locked")
+    assert not bubble.hands_free and not bubble.voice and not bubble.recorder
 bubble.close()
 assert server.closed
 
@@ -124,11 +136,23 @@ with patch.object(settings, "Client", return_value=account), patch.object(
     page = settings.AssistantSettings()
     page.show()
     assert page.status.text() == "Signed out"
+    assert not page.listen.isChecked() and not page.listen.isEnabled()
     page.login.click()
     browser.assert_called_once()
     account.signed_in = True
     account.notify("account/login/completed", success=True)
     assert page.signed_in and page.voices.count() == 9
+    with patch.object(settings.wake, "missing", return_value=None), patch.object(
+            settings.wake, "configure") as configure:
+        page.refresh_wake()
+        page.listen.click()
+        configure.assert_called_once_with(True)
+        page.wake.update("listening")
+        assert page.listen.isChecked() and "Listening locally" in page.listen_state.text()
+        page.listen.click()
+        configure.assert_called_with(False)
+        page.wake.update("off")
+        assert not page.listen.isChecked() and page.key.keySequence().isEmpty()
     page.voices.setCurrentIndex(2)
     page.player = Mock()
     page.play()

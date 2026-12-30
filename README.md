@@ -221,9 +221,17 @@ Open **System Settings → ChatGPT**, or run `mothership-settings --chatgpt`. Si
 
 Choose an unused shortcut and click **Save shortcut**. To remove it, clear the field and save. No key is reserved by default. If Plasma has not registered the launcher yet, sign out of Plasma and back in. You can also open **Mothership Assistant** from the app launcher or run `mothership-settings --assistant`.
 
-Type a message or choose **Start voice** to send microphone audio to OpenAI. The bubble indicates listening, thinking and speaking. **Stop** interrupts a reply and ends capture. Typing ends voice mode and continues the conversation in text. **Esc** or the close button ends the session. There is no background wake-word listener.
+Type a message or choose **Start voice** to send microphone audio to OpenAI. The bubble indicates listening, thinking and speaking. **Stop** interrupts a reply and ends capture. Typing ends voice mode and continues the conversation in text. **Esc** or the close button ends the session. Voice activation is off by default.
 
 The experimental voice transport uses WebRTC and requires an eligible ChatGPT account and compatible Codex version. Text and voice share recent conversation context inside the bubble. Voice runs in a separate read-only session with no project startup context. This is independent of your existing chats, desktop projects and Dot. See [dependencies](docs/dependencies.md#optional-features).
+
+### Hands-free voice with “Hey, Aster”
+
+On x86-64 Linux, install the [optional local detector](docs/dependencies.md#optional-features) by running `python3 tools/install-wake.py` from the source checkout as your desktop user. Sign in and enable **Listen for “Hey, Aster”** in **System Settings → ChatGPT**. The switch starts detection now and at future desktop logins. Clear it to stop the listener without affecting your shortcut. Signing out through this pane also turns it off.
+
+Say **“Hey, Aster”** with a short pause after “Hey”. Wait for the bubble to say **Listening** before asking your question. Detection can miss a phrase or respond to similar speech, including audio from other people and speakers. Check the microphone indicator if you hear an unexpected response.
+
+While enabled and unlocked, the tray microphone and ChatGPT settings show **Listening locally**. The local service processes the microphone in memory with internet sockets disabled. On a match it discards the detector audio and opens or raises the assistant. ChatGPT uses a separate microphone stream that starts once voice connects. **Stop** ends voice and resumes local detection. Locking the desktop pauses detection and ends hands-free voice. To remove the detector, turn it off first and remove only the managed `mothership-glass/wake` folder under your user data directory.
 
 ## Control Center
 

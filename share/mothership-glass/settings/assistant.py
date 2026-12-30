@@ -13,12 +13,12 @@ from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
                              QPushButton, QVBoxLayout, QWidget)
 
 from assistant_client import Client, THREAD, VOICE_THREAD
-from themes import DATA
 from assistant_settings import launch
+import wake
 
 
 def voice_program():
-    for path in (DATA / "mothership-glass/mothership-voice", "/usr/lib/mothership-glass/mothership-voice"):
+    for path in wake.VOICE:
         if os.access(path, os.X_OK):
             return str(path)
     return None
@@ -89,6 +89,7 @@ class Bubble(QWidget):
         self.turn = None
         self.request_id = 0
         self.voice = False
+        self.hands_free = False
         self.history = []
         self.spoken = []
         self.listening = False
@@ -118,6 +119,7 @@ class Bubble(QWidget):
         self.orb = Orb()
         layout.addWidget(self.orb, alignment=Qt.AlignmentFlag.AlignCenter)
         self.status = QLabel("Connecting…")
+        self.idle = False
         self.status.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
@@ -142,8 +144,28 @@ class Bubble(QWidget):
         actions.addWidget(self.retry)
         layout.addLayout(actions)
         QShortcut("Escape", self, activated=self.close)
+        self.wake = wake.Link(self, bubble=True)
+        self.wake.activate.connect(self.wake_up)
+        self.wake.changed.connect(self.wake_status)
         self.set_state("Ready", "Connecting…")
         self.client.start()
+
+    def wake_up(self):
+        if self.thread and not self.turn and not self.voice and (self.isVisible() or self.isMinimized()):
+            self.showNormal()
+            self.raise_()
+            self.activateWindow()
+            self.hands_free = True
+            self.toggle_voice()
+            if not self.voice:
+                self.hands_free = False
+
+    def wake_status(self, code):
+        if code in ("off", "locked") and self.hands_free:
+            self.stop()
+        if self.idle:
+            self.status.setText("Ready · Listening locally for “Hey, Aster”" if code == "listening"
+                                else "Ready · Microphone off")
 
     def paintEvent(self, _):
         p = QPainter(self)
@@ -162,7 +184,14 @@ class Bubble(QWidget):
 
     def set_state(self, state, note=None):
         self.orb.state = state
+        self.idle = state == "Ready" and note == "Ready · Microphone off"
         self.status.setText(note or state)
+        busy = bool(self.voice or self.turn or not self.thread or state != "Ready")
+        if busy != self.wake.busy:
+            self.wake.busy = busy
+            self.wake.report()
+        if state == "Ready" and not self.voice:
+            self.wake_status(self.wake.status)
         self.orb.setAccessibleName(state)
         ready = bool(self.thread) and state in ("Ready", "Listening")
         self.entry.setEnabled(ready)
@@ -310,6 +339,9 @@ class Bubble(QWidget):
     def listen(self):
         if not self.voice:
             return
+        if self.hands_free and (self.wake.status in ("locked", "off") or not wake.unlocked()):
+            self.stop()
+            return
         if not self.recorder:
             self.recorder = self.pipe("pw-record", ["--raw", "--rate", "24000", "--channels", "1",
                                                     "--format", "s16", "-"])
@@ -364,6 +396,7 @@ class Bubble(QWidget):
 
     def end_audio(self):
         self.voice = False
+        self.hands_free = False
         self.voice_thread = None
         self.silence.stop()
         self.pause_capture()

@@ -48,7 +48,8 @@ def install(web_apps=False, voice=False):
             helper = Path(tmp) / "mothership-webapp"
             subprocess.run([ROOT.parent / "src-webapps/build.sh", helper], check=True)
             helper.replace(target.parent / helper.name)
-    for name in ("main.py","assistant.py","assistant_client.py","assistant_settings.py","preview.py","backend.py","screenshots.py","thumbnail.py","Thumbnail.qml","session_unit.py","themes.py","solar.py","shelf.py","panel.js","desktop.py","integrations.py","steam-games-menu.py"):
+    for name in ("main.py","assistant.py","assistant_client.py","assistant_settings.py","wake.py","wake_listener.py",
+                 "preview.py","backend.py","screenshots.py","thumbnail.py","Thumbnail.qml","session_unit.py","themes.py","solar.py","shelf.py","panel.js","desktop.py","integrations.py","steam-games-menu.py"):
         shutil.copyfile(ROOT/UI/name, target/name)
     shutil.copyfile(ROOT/UI.parent/"desktop.py", DATA/UI.parent/"desktop.py")
     shutil.copytree(ROOT/UI.parent/"wallpapers", DATA/UI.parent/"wallpapers", dirs_exist_ok=True)

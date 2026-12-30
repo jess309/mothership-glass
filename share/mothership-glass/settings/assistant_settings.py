@@ -1,14 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """ChatGPT account, experimental voice preferences and Plasma global shortcut."""
+import subprocess
 import sys
 from pathlib import Path
 
 from PyQt6.QtCore import QProcess, Qt, QUrl
 from PyQt6.QtGui import QDesktopServices, QKeySequence
-from PyQt6.QtWidgets import (QApplication, QComboBox, QFormLayout, QHBoxLayout, QKeySequenceEdit,
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QKeySequenceEdit,
                              QLabel, QPushButton, QWidget)
 
 from assistant_client import Client, shortcut, set_shortcut
+import wake
 
 
 def launch(option):
@@ -67,6 +69,16 @@ class AssistantSettings(QWidget):
         self.preview = actions(("Preview", self.play), ("Use for ChatGPT", self.select_voice))
         self.voices.currentIndexChanged.connect(self.preview_state)
         self.preview_state()
+        section("Voice activation")
+        self.listen = QCheckBox("Listen for “Hey, Aster” at login and while unlocked")
+        form.addRow(self.listen)
+        note("Your microphone listens locally. A match opens ChatGPT voice and sends new audio "
+             "to OpenAI. Similar sounds can trigger it. Pause briefly after “Hey” and wait for "
+             "Listening before asking your question.")
+        self.listen_state = note("")
+        self.wake = wake.Link(self)
+        self.wake.changed.connect(self.refresh_wake)
+        self.listen.clicked.connect(self.configure_wake)
         section("Global shortcut")
         self.key = QKeySequenceEdit()
         self.key.setMaximumSequenceLength(1)
@@ -77,6 +89,7 @@ class AssistantSettings(QWidget):
 
     def showEvent(self, event):
         super().showEvent(event)
+        self.refresh_wake()
         try:
             self.keys = shortcut()
             self.key.setKeySequence(self.keys)
@@ -89,6 +102,28 @@ class AssistantSettings(QWidget):
             self.client.start()
         elif self.login.isEnabled() and not self.login_id:
             self.refresh()
+
+    def refresh_wake(self, *_):
+        on = wake.enabled() or self.wake.status != "off"
+        problem = wake.missing()
+        self.listen.setChecked(on)
+        self.listen.setEnabled(on or (self.signed_in and not problem))
+        if on:
+            text = wake.STATUS[self.wake.status] if self.wake.status != "off" else "Waiting for the local detector…"
+        else:
+            text = problem or ("Off" if self.signed_in else "Sign in to enable voice activation.")
+        self.listen_state.setText(text)
+
+    def configure_wake(self, on):
+        try:
+            wake.configure(on)
+        except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+            self.refresh_wake()
+            self.listen_state.setText("Could not change voice activation. " + str(error))
+            return False
+        self.wake.connect_service()
+        self.refresh_wake()
+        return True
 
     def hideEvent(self, event):
         if self.player:
@@ -106,6 +141,7 @@ class AssistantSettings(QWidget):
         self.login_id = None
         account = result.get("account") or {}
         self.signed_in = account.get("type") == "chatgpt"
+        self.refresh_wake()
         self.login.setText("Sign out" if self.signed_in else "Sign in with ChatGPT")
         self.login.setEnabled(True)
         self.voices.clear()
@@ -120,6 +156,9 @@ class AssistantSettings(QWidget):
         if self.login_id:
             self.client.call("account/login/cancel", {"loginId": self.login_id}, lambda _: self.refresh())
         elif self.signed_in:
+            if self.listen.isChecked() and not self.configure_wake(False):
+                self.login.setEnabled(True)
+                return
             if self.player:
                 self.player.stop()
             self.client.call("account/logout", {}, lambda _: self.refresh())

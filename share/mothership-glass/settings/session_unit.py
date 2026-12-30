@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 
-def unit_text(script, title):
+def unit_text(script, title, *, limits=""):
     def quote(path):
         text = str(path)
         if any(ord(ch) < 32 for ch in text):
@@ -22,7 +22,7 @@ PartOf=graphical-session.target
 After=plasma-plasmashell.service
 
 [Service]
-ExecStart={quote(python)} -B {quote(Path(script).resolve())}
+{limits}ExecStart={quote(python)} -B {quote(Path(script).resolve())}
 Restart=on-failure
 RestartSec=30
 Slice=background.slice
@@ -32,9 +32,9 @@ WantedBy=graphical-session.target
 """
 
 
-def configure(enabled, config, unit, script, title):
+def configure(enabled, config, unit, script, title, *, limits=""):
     path = config / "systemd/user" / unit
-    body = unit_text(script, title)
+    body = unit_text(script, title, limits=limits)
     if path.is_symlink() or (path.exists() and path.read_text() != body):
         if not enabled:
             return

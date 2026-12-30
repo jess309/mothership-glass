@@ -655,7 +655,7 @@ def main():
     if "--chatgpt" in sys.argv:
         from assistant_settings import AssistantSettings
         settings = AssistantSettings()
-        settings.resize(530, 550)
+        settings.resize(570, 700)
         settings.show()
         return app.exec()
     try:

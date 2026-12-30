@@ -17,7 +17,7 @@ class AssistantTests(unittest.TestCase):
     def test_bubble_and_account_flow(self):
         with tempfile.TemporaryDirectory() as home:
             env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=home, XDG_STATE_HOME=home,
-                       XDG_DATA_HOME=home, QT_QPA_PLATFORM="offscreen", QT_FORCE_STDERR_LOGGING="1",
+                       XDG_DATA_HOME=home, XDG_RUNTIME_DIR=home, QT_QPA_PLATFORM="offscreen", QT_FORCE_STDERR_LOGGING="1",
                        DBUS_SESSION_BUS_ADDRESS="unix:path=/dev/null")
             subprocess.run([sys.executable, "-B", str(Path(__file__).with_name("check_assistant.py"))],
                            env=env, timeout=12, check=True)
