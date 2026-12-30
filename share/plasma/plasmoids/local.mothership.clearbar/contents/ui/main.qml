@@ -33,6 +33,7 @@ PlasmoidItem {
         restoreMode: Binding.RestoreBindingOrValue
     }
     ClearPanelText {
+        outline: root.clearBar
         active: root.clearBar && KSvg.ImageSet.imageSetName.startsWith("MothershipGlassDay")
         panel: {
             let host = root.parent
