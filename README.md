@@ -227,13 +227,27 @@ The experimental voice transport uses WebRTC and requires an eligible ChatGPT ac
 
 ### Computer use
 
-Choose **System Settings → ChatGPT → Computer use…**. The three controls are off on a new installation. Enable the groups you want, then reopen the assistant. Disabling a permission takes effect on subsequent action checks. Both typed requests and spoken requests use the same controls. Voice needs a Codex version that supports realtime delegation.
+Choose **System Settings → ChatGPT → Computer use…**. Permissions start off on a new installation. Enable the groups you want, then reopen the assistant. Disabling a permission takes effect on subsequent action checks. Voice needs a Codex version that supports realtime delegation.
 
 * **Desktop controls** can find and launch installed apps, open standard folders, control sound and media, select a Focus mode, and activate, minimize, maximize or restore windows. Focus and windows need the updated Mothership Control Center on the panel. Try “Turn on Work Focus” or “Set speaker volume to 30 percent.”
 * **Files, calendar and drafts** can find recent files in Desktop, Documents and Downloads, read supported documents, show the events in a selected local calendar and create notes and unsent email drafts under **Documents/Aster**. Select a local .ics file in Computer use. A calendar export is a snapshot. File searches skip hidden paths and symbolic links. Document extraction has size and format limits.
 * **Web and app interaction** can open HTTPS pages, work through multiple steps in a visible private browser, and inspect, click or fill supported controls through Linux accessibility. The private browser uses a temporary profile. It does not reuse your regular browser sign-in. Custom controls and some apps do not expose accessibility actions. Handle sign-in and sensitive fields yourself.
 
-Each approved tool result goes to ChatGPT. A confirmation shows the requested operation and its arguments. **Run routine desktop actions hands-free** skips that step for volume, playback, standard folders, Focus and window controls. Anyone near the microphone can make requests. Review destinations and typed content carefully. Choosing **Cancel** declines the action. **Stop** cancels remaining work but cannot undo a completed step. Close the bubble to close its private browser. There is no general-purpose command tool or automatic email sender.
+Each approved computer action returns its result to ChatGPT. A confirmation shows the requested operation and its arguments. **Run routine desktop actions hands-free** skips that step for volume, playback, standard folders, Focus and window controls. Anyone near the microphone can make requests. Review destinations and typed content carefully. Choosing **Cancel** declines the action. **Stop** cancels remaining work but cannot undo a completed step. Close the bubble to close its private browser.
+
+### Terminal access
+
+Open **Computer use… → Terminal**, check **Allow terminal commands**, select a level, save and reopen Aster. Terminal permissions are separate from routine desktop actions.
+
+* **Read-only** automatically checks free disk space, memory, uptime and system information. Review file listings, process summaries, Git status, scans for modified repositories and Mothership service status or logs before they run.
+* **Standard** (the default level) adds reviewed restarts of the clipboard, pinch and solar user services and Python unittest discovery in a chosen project. Tests run project code. Approve only projects you trust.
+* **Interactive** asks before every command, including diagnostics. Review the exact working folder and Bash command before choosing **Run once**. This runs a single non-interactive command with your account's access to files and the network. It can make permanent changes. There is no administrator or password prompt.
+
+Try “How much disk space is free?” or “Show me which Git repositories in Documents have uncommitted changes.” Choose a visible folder inside Home without symlinks. Repository scans check up to 32 standalone checkouts and 2,000 folders. Git checks use a read-only view with repository configuration hidden, so results can differ for custom filters and worktrees.
+
+Open **Terminal** in the bubble to see commands and output from this session or stop a running job. Commands have a two-minute and 64 KiB output limit. Automatic checks send their results to ChatGPT. For reviewed commands, only the exit status is shared unless you check **Share output with ChatGPT**. Check for sensitive data before authorizing sharing. Locking the desktop, closing Aster or revoking permission cancels pending and running commands. This cannot undo a change or stop work already handed off to another service.
+
+Turning **Hey, Aster** off in Control Center also cancels spoken terminal work and blocks new spoken terminal commands, even in manually started voice. Typed terminal requests remain available. After turning the switch back on, start a new voice session.
 
 ### Hands-free voice with “Hey, Aster”
 

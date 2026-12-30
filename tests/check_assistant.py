@@ -182,7 +182,92 @@ with patch.object(assistant.wake, "unlocked", return_value=True):
     permissions = settings.Permissions(bubble)
     for box in permissions.boxes.values():
         box.setChecked(False)
+    assert not permissions.terminal.isChecked()
+    assert permissions.mode.currentData() == "standard"
+    permissions.terminal.setChecked(True)
     permissions.accept()
+
+with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
+        assistant, "voice_program", return_value="helper"), patch.object(
+        assistant.wake, "unlocked", return_value=True) as unlocked, patch.object(
+        assistant.wake, "enabled", return_value=False) as enabled, patch.object(bubble, "pipe", return_value=Mock()):
+    terminal = bubble.actions.terminal
+    request = dict(threadId="speech", turnId="audio", callId="off", arguments=dict(action="terminal", target="list"))
+    bubble.wake.update("off")
+    bubble.toggle_voice()
+    assert not server.calls[-1][1]["dynamicTools"]
+    bubble.voice_turn = "audio"
+    bubble.action(request, reply)
+    assert not reply.call_args.args[0] and not terminal.active
+    bubble.stop()
+    enabled.return_value = True
+    bubble.wake.update("listening")
+    bubble.toggle_voice()
+    assert server.calls[-1][1]["dynamicTools"]
+    bubble.wake.update("paused")
+    bubble.voice_turn = "audio"
+    bubble.action(dict(request, callId="on"), reply)
+    assert terminal.dialog and terminal.voice and not terminal.dialog.share.isChecked()
+    bubble.wake.update("off")
+    assert not terminal.active and not terminal.dialog and not reply.call_args.args[0]
+    bubble.wake.update("paused")
+    bubble.action(dict(request, callId="again"), reply)
+    assert not terminal.active and not reply.call_args.args[0]  # no revival of revoked session
+    bubble.stop()
+    enabled.return_value = False
+    bubble.wake.update("off")
+    bubble.turn = "typed"
+    typed = dict(request, threadId="same", turnId="typed", callId="typed-list")
+    bubble.action(typed, reply)
+    assert terminal.dialog and not terminal.voice
+    bubble.action(dict(typed, callId="overlap"), reply)
+    assert "pending" in reply.call_args.args[1]
+    permissions = settings.Permissions(bubble)
+    assert permissions.terminal.isChecked()
+    permissions.mode.setCurrentIndex(permissions.mode.findData("interactive"))
+    permissions.accept()
+    terminal.dialog.accept()
+    assert not terminal.active and not terminal.process and not reply.call_args.args[0]
+    bubble.action(dict(typed, callId="review", arguments=dict(action="terminal", target="disk")), reply)
+    assert terminal.dialog and terminal.log.isVisible()
+    unlocked.return_value = False
+    terminal.check()
+    assert not terminal.active and not reply.call_args.args[0]
+    unlocked.return_value = True
+    bubble.action(dict(typed, callId="decline", arguments=dict(action="terminal", target="shell", text="pwd")), reply)
+    terminal.dialog.reject()
+    assert not terminal.process and not terminal.active and "declined" in reply.call_args.args[1]
+    # Exercise the real Qt signals with a local stand-in for the systemd service.
+    start = QProcess.start
+    def service(proc, program, options):
+        assert program == "/usr/bin/systemd-run" and "--user" in options
+        assert "--property=NoNewPrivileges=yes" in options
+        assert "--property=KillMode=control-group" in options
+        assert "local-marker" not in " ".join(options)
+        start(proc, sys.executable, ["-I", "-B", "-c",
+              "import sys, json\nprint('ready', flush=True)\n"
+              "print(json.loads(sys.stdin.readline())['args']['text'])"])
+
+    with patch.object(QProcess, "start", service):
+        for shared in (False, True):
+            terminal.log.clear.click()
+            reply.reset_mock()
+            request = dict(typed, callId="output-" + str(shared),
+                           arguments=dict(action="terminal", target="shell", text="echo local-marker"))
+            bubble.action(request, reply)
+            assert terminal.dialog and not terminal.dialog.share.isChecked()
+            terminal.dialog.share.setChecked(shared)
+            terminal.dialog.accept()
+            for _ in range(100):
+                if reply.called:
+                    break
+                QTest.qWait(20)
+            reply.assert_called_once()
+            ok, result = reply.call_args.args
+            assert ok and ("local-marker" in result) == shared
+            assert terminal.log.output.toPlainText().count("local-marker") == 2
+            assert not terminal.log.stop.isEnabled()
+    bubble.stop()
 bubble.close()
 assert server.closed
 

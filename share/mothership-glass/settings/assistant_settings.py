@@ -7,11 +7,14 @@ from pathlib import Path
 from PyQt6.QtCore import QProcess, Qt, QUrl
 from PyQt6.QtGui import QDesktopServices, QKeySequence
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
-                             QFormLayout, QHBoxLayout, QKeySequenceEdit, QLabel, QPushButton, QVBoxLayout, QWidget)
+                             QFormLayout, QHBoxLayout, QKeySequenceEdit, QLabel, QPushButton, QTabWidget,
+                             QVBoxLayout, QWidget)
 
 from assistant_client import Client, shortcut, set_shortcut
 import wake
 import assistant_actions as actions
+import assistant_terminal
+from terminal_commands import MODES
 
 
 class Permissions(QDialog):
@@ -19,7 +22,12 @@ class Permissions(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Aster · Computer use")
         self.setMinimumWidth(435)
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        tabs = QTabWidget()
+        outer.addWidget(tabs)
+        general = QWidget()
+        tabs.addTab(general, "Computer")
+        layout = QVBoxLayout(general)
         def note(text):
             label = QLabel(text, wordWrap=True)
             label.setTextFormat(Qt.TextFormat.PlainText)
@@ -48,10 +56,33 @@ class Permissions(QDialog):
         row.addWidget(QPushButton("Clear", clicked=lambda: self.select("")))
         layout.addLayout(row)
         note("The calendar is a local .ics file. Reopen the assistant after enabling new capabilities.")
+        terminal = QWidget()
+        tabs.addTab(terminal, "Terminal")
+        layout = QVBoxLayout(terminal)
+        store = actions.settings()
+        self.terminal = QCheckBox("Allow terminal commands")
+        self.terminal.setChecked(bool(assistant_terminal.permission(store)))
+        layout.addWidget(self.terminal)
+        self.mode = QComboBox()
+        self.mode.setAccessibleName("Terminal permission level")
+        for key, name in MODES.items():
+            self.mode.addItem(name, key)
+        index = self.mode.findData(store.value("terminalMode", "standard", type=str))
+        self.mode.setCurrentIndex(index if index >= 0 else self.mode.findData("standard"))
+        layout.addWidget(self.mode)
+        note("Read-only · Check disk, memory, uptime and system information automatically. "
+             "Review requests for file lists, Git status, processes and Mothership service details or logs.")
+        note("Standard · Also allow Python project tests and Mothership user service restarts after review.")
+        note("Interactive · Review every command, including custom Bash commands. "
+             "Shell commands and project tests can change files and access private data as you.")
+        note("Automatic results go to ChatGPT. For reviewed commands you choose whether to share output.")
+        note("Turn off “Hey, Aster” in Control Center to block spoken terminal commands, including manual voice. "
+             "Typed requests still work. Reopen the assistant after changing levels.")
+        layout.addStretch()
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        outer.addWidget(buttons)
 
     def select(self, path):
         self.calendar = path
@@ -67,6 +98,8 @@ class Permissions(QDialog):
         for key, box in self.boxes.items():
             store.setValue(key, box.isChecked())
         store.setValue("calendar", self.calendar)
+        store.setValue("terminal", self.terminal.isChecked())
+        store.setValue("terminalMode", self.mode.currentData())
         store.sync()
         if store.status() != store.Status.NoError:
             self.file.setText("Could not save permissions.")

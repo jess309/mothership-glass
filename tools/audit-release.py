@@ -35,6 +35,8 @@ def audit(directory):
             required += ('usr/lib/mothership-glass/mothership-voice',
                          'usr/lib/mothership-glass/mothership-browser',
                          'usr/share/mothership-glass/settings/assistant_actions.py',
+                         'usr/share/mothership-glass/settings/assistant_terminal.py',
+                         'usr/share/mothership-glass/settings/terminal_commands.py',
                          'usr/share/mothership-glass/settings/assistant_tools.py',
                          'usr/share/mothership-glass/settings/assistant_access.py',
                          'usr/share/kglobalaccel/local.mothership.assistant.desktop',

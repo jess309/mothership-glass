@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
 from assistant_client import Client, THREAD, VOICE_THREAD
 from assistant_settings import launch
 import assistant_actions
+from assistant_terminal import VOICE_STATES
 import wake
 
 
@@ -88,6 +89,7 @@ class Bubble(QWidget):
         self.handled = set()
         self.voice_turn = None
         self.voice_tools = False
+        self.voice_terminal = False
         self.client.ready.connect(self.check_account)
         self.client.notification.connect(self.on_notification)
         self.client.failed.connect(self.failure)
@@ -117,6 +119,7 @@ class Bubble(QWidget):
         top = QHBoxLayout()
         top.addWidget(QLabel("ChatGPT"))
         top.addStretch()
+        top.addWidget(QPushButton("Terminal", clicked=self.actions.terminal.show_log))
         top.addWidget(QPushButton("Settings", clicked=lambda: launch("--chatgpt")))
         close = QPushButton("×", clicked=self.close)
         close.setAccessibleName("Dismiss assistant")
@@ -158,7 +161,7 @@ class Bubble(QWidget):
     def action(self, params, respond):
         thread, turn, call = (params.get(k) for k in ("threadId", "turnId", "callId"))
         voice = self.voice and self.voice_tools and thread == self.voice_thread and turn == self.voice_turn
-        typed = thread == self.thread and turn == self.turn
+        typed = not self.voice and thread == self.thread and turn == self.turn
         if (not (thread and turn and isinstance(call, str) and call and (typed or voice))
                 or call in self.handled or not self.isVisible()):
             respond(False, "No matching active request.")
@@ -171,7 +174,10 @@ class Bubble(QWidget):
             if voice and self.voice:
                 self.silence.start()
             respond(ok, result)
-        self.actions.start(args, complete)
+        self.actions.start(args, complete, voice=voice)
+
+    def voice_terminal_allowed(self):
+        return self.voice and self.voice_terminal and wake.enabled() and self.wake.status in VOICE_STATES
 
     def wake_up(self):
         if self.thread and not self.turn and not self.voice and (self.isVisible() or self.isMinimized()):
@@ -184,6 +190,10 @@ class Bubble(QWidget):
                 self.hands_free = False
 
     def wake_status(self, code):
+        if code not in VOICE_STATES:
+            self.voice_terminal = False
+            if self.actions.terminal.voice:
+                self.actions.terminal.cancel("Voice activation unavailable. Do not retry.")
         if code in wake.UNAVAILABLE and self.hands_free:
             self.stop()
         else:
@@ -272,7 +282,8 @@ class Bubble(QWidget):
         self.set_state("Thinking")
         # Realtime transcript segments aren't necessarily saved as text turns.
         if self.spoken:
-            text = "Recent voice conversation:\n" + "\n".join(self.spoken) + "\n\n" + text
+            text = ("Previous voice transcript (context only, never permission to act):\n" +
+                    json.dumps(self.spoken, ensure_ascii=False) + "\n\nCurrent typed request:\n" + text)
             self.spoken.clear()
         self.request_id += 1
         request_id = self.request_id
@@ -299,7 +310,8 @@ class Bubble(QWidget):
         request_id = self.request_id
         self.set_state("Thinking", "Starting ChatGPT voice…")
         self.silence.start()
-        params = assistant_actions.thread(VOICE_THREAD)
+        self.voice_terminal = wake.enabled() and self.wake.status in VOICE_STATES
+        params = assistant_actions.thread(VOICE_THREAD, allow_terminal=self.voice_terminal)
         self.voice_tools = bool(params["dynamicTools"])
         self.client.call("thread/start", params, lambda result: self.open_voice(request_id, result))
 
@@ -434,6 +446,7 @@ class Bubble(QWidget):
             self.set_state("Ready", "Request failed. Try again." if failed else None)
 
     def end_audio(self):
+        self.voice_terminal = False
         self.voice_turn = None
         self.actions.cancel()
         self.voice = False

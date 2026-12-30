@@ -2,7 +2,7 @@
 # Maintainer: Mothership Glass contributors
 pkgname=mothership-glass
 pkgver=1.5.2
-pkgrel=2
+pkgrel=3
 pkgdesc='Plasma 6 glass desktop with dock and desktop stacks, Control Center, Files and optional integrations'
 arch=('x86_64')
 url='https://github.com/jess309/mothership-glass'
@@ -14,6 +14,9 @@ depends=('plasma-workspace>=6' 'kwin' 'aurorae' 'kvantum' 'kconfig' 'qt6-tools'
 makedepends=('pkgconf' 'gcc')
 optdepends=('pipewire: voice input for the optional ChatGPT assistant'
             'poppler: read PDFs with the optional assistant'
+            'procps-ng: Aster memory, uptime and process diagnostics'
+            'git: Aster repository status checks'
+            'bubblewrap: isolate Aster read-only Git checks'
             'at-spi2-core: inspect and interact with accessible application controls'
             'kwin-effects-glass-git: enable refraction instead of KDE Blur'
             'plasma-pa: required by Control Center for audio'
@@ -27,7 +30,7 @@ optdepends=('pipewire: voice input for the optional ChatGPT assistant'
             'plasma5support: desktop preview launcher'
             'systemsettings: Mothership settings page'
             'spectacle: optional screenshot shortcuts'
-            'systemd: automatic appearance, shortcuts, workspaces, Steam, trackpad and clipboard'
+            'systemd: automatic appearance, shortcuts, workspaces, Steam, trackpad, clipboard and Aster terminal'
             'tzdata: reference cities for automatic sunrise and sunset appearance'
             'kglobalacceld: Plasma global shortcuts'
             'breeze: Breeze Light colors for light mode'
