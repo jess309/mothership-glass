@@ -4,6 +4,7 @@ import base64
 import json
 import math
 import os
+import re
 import shutil
 
 from PyQt6.QtCore import QPointF, QProcess, Qt, QTimer
@@ -17,6 +18,42 @@ from assistant_settings import launch
 import assistant_actions
 from assistant_terminal import VOICE_STATES
 import wake
+
+
+# Interpret only whole, direct requests and unambiguous sign-offs locally.
+# The voice-only end_voice tool handles conversational intent in other wording.
+_SESSION = (r"(?:(?:the|this|our|my|your|current) )*(?:(?:voice |audio |chatgpt )?"
+            r"(?:session|conversation|chat|call)|voice|voice mode)")
+_REQUEST = re.compile(
+    r"(?:hey )?(?:(?:aster|astor) )?(?:(?:can|could|would|will) you |let s |i want you to )?"
+    r"(?:please )?(?:stop listening(?: to me)?|hang up|disconnect|(?:goodbye|good bye|bye) (?:aster|astor)|"
+    rf"(?:end|stop|close|finish|exit|leave|wrap up|terminate) {_SESSION})"
+    r"(?: now| please| thanks| thank you| aster| astor)*")
+_COMMITMENT = re.compile(
+    r"(?:(?:i ll|i will|i m going to|i am going to|let me) (?:go ahead and |now )?"
+    rf"(?:(?:end|stop|close|finish|wrap up|terminate) {_SESSION}|stop listening|disconnect|hang up)"
+    r"|(?:(?:i m|i am|we re|we are) )?(?:now )?"
+    rf"(?:(?:ending|stopping|closing|finishing|wrapping up|terminating) {_SESSION}|disconnecting|hanging up|stopping listening)"
+    rf"|(?:i ve |i have )(?:ended|closed|finished) {_SESSION}"
+    rf"|{_SESSION} (?:is |has |has been )?(?:now )?(?:ended|closed|over|complete))"
+    r"(?: now| here| for you| right now| immediately| on my end| for now)*"
+    r"(?: take care| goodbye| bye| talk soon)?")
+
+
+def ends_voice(role, text):
+    text = text.casefold().strip().replace("’", "'")
+    if any(c in text for c in '"“”«»') or text.startswith("'"):
+        return False
+    def words(value):
+        return " ".join(re.findall(r"\w+", value))
+    if role == "user":
+        return bool(_REQUEST.fullmatch(words(text)))
+    if role != "assistant" or "?" in text:
+        return False
+    # Allow a short farewell after the commitment, never a quoted or hypothetical example.
+    text = re.sub(r"^(?:ok|okay|sure|absolutely|understood|got it|all right|alright|of course)\b[\W_]+", "", text)
+    first = re.split(r"[.!…\n]", text, maxsplit=1)[0]
+    return bool(_COMMITMENT.fullmatch(words(first)))
 
 
 def voice_program():
@@ -168,6 +205,10 @@ class Bubble(QWidget):
             return
         self.handled.add(call)
         args = params.get("arguments")
+        if voice and args == {"action": "end_voice"}:
+            respond(True, "Ending voice now.")
+            self.finish_voice()
+            return
         if voice:
             self.silence.stop()
         def complete(ok, result):
@@ -311,7 +352,7 @@ class Bubble(QWidget):
         self.set_state("Thinking", "Starting ChatGPT voice…")
         self.silence.start()
         self.voice_terminal = wake.enabled() and self.wake.status in VOICE_STATES
-        params = assistant_actions.thread(VOICE_THREAD, allow_terminal=self.voice_terminal)
+        params = assistant_actions.thread(VOICE_THREAD, allow_terminal=self.voice_terminal, voice_session=True)
         self.voice_tools = bool(params["dynamicTools"])
         self.client.call("thread/start", params, lambda result: self.open_voice(request_id, result))
 
@@ -348,7 +389,7 @@ class Bubble(QWidget):
                 history.insert(0, {"role": "developer", "text": assistant_actions.SPOKEN})
             self.client.call("thread/realtime/start", {
                 "threadId": self.voice_thread, "version": "v3", "outputModality": "audio",
-                **({"realtimeStartInstructions": assistant_actions.INSTRUCTIONS} if self.voice_tools else {}),
+                "realtimeStartInstructions": assistant_actions.INSTRUCTIONS + " " + assistant_actions.END_VOICE,
                 "includeStartupContext": False, "initialItems": history,
                 "transport": {"type": "webrtc", "sdp": value}})
         elif kind in ("ready", "listening"):
@@ -421,7 +462,10 @@ class Bubble(QWidget):
                 self.transport("answer", params["sdp"])
             elif method == "thread/realtime/transcript/done":
                 role, text = params.get("role"), params.get("text", "")
-                if role in ("user", "assistant") and text.strip():
+                if role in ("user", "assistant") and isinstance(text, str) and text.strip():
+                    if ends_voice(role, text):
+                        self.finish_voice()
+                        return
                     self.append(role, text)
                     self.spoken.append(role + ": " + text)
                     if role == "user" and self.listening:
@@ -448,12 +492,12 @@ class Bubble(QWidget):
     def end_audio(self):
         self.voice_terminal = False
         self.voice_turn = None
-        self.actions.cancel()
         self.voice = False
         self.hands_free = False
         self.voice_thread = None
         self.silence.stop()
         self.pause_capture()
+        self.actions.cancel()
         if self.peer:
             peer, self.peer = self.peer, None
             peer.closeWriteChannel()
@@ -461,6 +505,11 @@ class Bubble(QWidget):
                 peer.kill()
                 peer.waitForFinished(300)
             peer.deleteLater()
+
+    def finish_voice(self):
+        if self.voice:
+            self.stop()
+            self.set_state("Ready", "Voice ended")
 
     def stop(self):
         if self.turn and self.turn != "starting":

@@ -97,7 +97,8 @@ with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
     bubble.mic_button.click()
     assert not bubble.listening
     assert bubble.status.text() == "Starting ChatGPT voice…"
-    assert server.calls[-1] == ("thread/start", client.VOICE_THREAD)
+    assert server.calls[-1][0] == "thread/start"
+    assert server.calls[-1][1]["dynamicTools"][0]["inputSchema"]["properties"]["action"]["enum"] == ["end_voice"]
     bubble.peer_event("offer", "test offer")
     method, args = server.calls[-1]
     assert method == "thread/realtime/start" and args["initialItems"][-1]["text"] == "Blue."
@@ -125,6 +126,38 @@ with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
     assert server.calls[-1] == ("thread/realtime/stop", {"threadId": "speech"})
     assert not bubble.listening and bubble.recorder is None
     peer.closeWriteChannel.assert_called_once()
+
+# Each path must finish the voice transport even when all computer permissions are off.
+for route in ("user", "assistant", "tool"):
+    peer, recorder = Mock(), Mock()
+    with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
+            assistant, "voice_program", return_value="helper"), patch.object(
+            bubble, "pipe", side_effect=[peer, recorder]):
+        bubble.toggle_voice()
+        bubble.peer_event("ready")
+        server.notification.emit("thread/realtime/transcript/done",
+                                 dict(threadId="old", role="user", text="Stop listening"))
+        assert bubble.voice and bubble.listening
+        if route == "tool":
+            reply = Mock()
+            bubble.voice_turn = "current"
+            call = dict(threadId="speech", turnId="current", callId="end", arguments={"action": "end_voice"})
+            bubble.action(dict(call, turnId="other"), reply)
+            assert bubble.voice and not reply.call_args.args[0]
+            bubble.action(call, reply)
+            assert reply.call_args.args[0]
+        else:
+            if route == "assistant":
+                bubble.peer_event("speaking")
+            phrase = "Please stop listening!" if route == "user" else "Okay, I’ll end the session now."
+            server.notify("thread/realtime/transcript/done", role=route, text=phrase)
+        assert server.calls[-1] == ("thread/realtime/stop", {"threadId": "speech"})
+        bubble.peer_event("listening")
+        assert not bubble.voice and not bubble.listening and not bubble.silence.isActive()
+        assert not bubble.recorder and not bubble.peer and not bubble.wake.busy
+        assert bubble.entry.isEnabled() and bubble.status.text() == "Voice ended · " + local
+        recorder.kill.assert_called_once()
+        peer.closeWriteChannel.assert_called_once()
 bubble.entry.setText("And at dawn?")
 bubble.send()
 assert "Sometimes pink." in server.calls[-1][1]["input"][0]["text"]
@@ -195,7 +228,7 @@ with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
     request = dict(threadId="speech", turnId="audio", callId="off", arguments=dict(action="terminal", target="list"))
     bubble.wake.update("off")
     bubble.toggle_voice()
-    assert not server.calls[-1][1]["dynamicTools"]
+    assert server.calls[-1][1]["dynamicTools"][0]["inputSchema"]["properties"]["action"]["enum"] == ["end_voice"]
     bubble.voice_turn = "audio"
     bubble.action(request, reply)
     assert not reply.call_args.args[0] and not terminal.active

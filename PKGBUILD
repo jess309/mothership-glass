@@ -2,7 +2,7 @@
 # Maintainer: Mothership Glass contributors
 pkgname=mothership-glass
 pkgver=1.5.2
-pkgrel=3
+pkgrel=4
 pkgdesc='Plasma 6 glass desktop with dock and desktop stacks, Control Center, Files and optional integrations'
 arch=('x86_64')
 url='https://github.com/jess309/mothership-glass'

@@ -11,9 +11,32 @@ from PyQt6.QtGui import QKeySequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "share/mothership-glass/settings"))
 import assistant_client as client
+from assistant import ends_voice
 
 
 class AssistantTests(unittest.TestCase):
+    def test_spoken_session_end(self):
+        for phrase in ("Goodbye, Aster!", "Hey Aster, could you please end this voice session?",
+                       "Stop listening to me, please.", "Let's wrap up our conversation.",
+                       "End voice mode", "Please disconnect.", "Please end the session now"):
+            self.assertTrue(ends_voice("user", phrase), phrase)
+        for phrase in ("I’ll end the session now.", "Okay. I'll stop listening now. Take care!",
+                       "Sure, I’m closing this voice chat.", "Ending voice now.", "The session has ended.",
+                       "Got it! I'll go ahead and end our conversation here.", "I’ve ended the call."):
+            self.assertTrue(ends_voice("assistant", phrase), phrase)
+
+    def test_voice_does_not_end_on_mentions_or_unrelated_requests(self):
+        for phrase in ("How do I end this session?", "Don't stop listening.", "Stop the music.",
+                       "End the session on my other computer.", "Please stop listening for Hey Aster.",
+                       "If I say goodbye, Aster, what happens?", "Say ‘stop listening’ in French.",
+                       "I’ll end the session if you want me to.", "Should I end the session now?",
+                       "For example, I’ll end the session now.", "I'll end the session in ten minutes.",
+                       "I can't stop listening.", "Okay, what else?", "“End the session”", "Thanks!"):
+            for role in ("user", "assistant"):
+                self.assertFalse(ends_voice(role, phrase), phrase)
+        self.assertFalse(ends_voice("assistant", "End the session."))
+        self.assertFalse(ends_voice("user", "I’ll end the session now."))
+
     def test_bubble_and_account_flow(self):
         with tempfile.TemporaryDirectory() as home:
             env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=home, XDG_STATE_HOME=home,

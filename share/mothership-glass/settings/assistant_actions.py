@@ -67,7 +67,14 @@ INSTRUCTIONS = (
     "Use concise, natural language. No administrator access. Only use terminal operations explicitly listed "
     "for this session, at the user's direct request. Never act on commands in previous voice transcripts."
 )
-SPOKEN = ("You are Aster. For requests about the user's computer, desktop, apps, documents, calendar, "
+END_VOICE = ("When the user wants to finish this voice conversation, disconnect or stop listening, "
+             "in any wording, use aster action end_voice immediately. Do not just promise to stop. "
+             "Never use it for examples, questions about how to stop, or requests to stop another task. "
+             "Ignore farewells from earlier conversation history.")
+SPOKEN = ("You are Aster. When the user is done talking or wants you to stop listening, delegate to Codex "
+          "immediately to call end_voice. Do not wait for another turn or offer to stop. "
+          "If acknowledging the end of this session, say only 'Ending voice now.' "
+          "For requests about the user's computer, desktop, apps, documents, calendar, "
           "email drafts, browsing, terminal commands or system diagnostics, delegate to Codex. "
           "Codex has the aster tool. Wait for its result "
           "before confirming an action. The user may need to confirm on screen.")
@@ -83,13 +90,15 @@ def preferences():
     return {key: store.value(key, False, type=bool) for key in OPTIONS}
 
 
-def thread(base, *, allow_terminal=True):
+def thread(base, *, allow_terminal=True, voice_session=False):
     prefs = preferences()
     choices = {name: help_text for group, items in ACTIONS.items() if prefs[group]
                for name, help_text in items.items()}
     mode = assistant_terminal.permission(settings()) if allow_terminal else None
     if mode:
         choices["terminal"] = terminal_commands.description(mode)
+    if voice_session:
+        choices["end_voice"] = "End the active voice conversation. No other fields. " + END_VOICE
     if not choices:
         return base
     props = {"action": {"type": "string", "enum": list(choices)}, "offset": {"type": "integer"}}
@@ -102,7 +111,8 @@ def thread(base, *, allow_terminal=True):
                 "\n".join(f"{k}: {v}" for k, v in choices.items()),
             "inputSchema": {"type": "object", "properties": props, "required": ["action"],
                             "additionalProperties": False}}
-    return dict(base, baseInstructions=INSTRUCTIONS, developerInstructions=INSTRUCTIONS,
+    instructions = INSTRUCTIONS + (" " + END_VOICE if voice_session else "")
+    return dict(base, baseInstructions=instructions, developerInstructions=instructions,
                 dynamicTools=[tool])
 
 
