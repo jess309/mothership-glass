@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import time
 import screenshots
+import session_unit
 import solar
 import desktop
 from themes import (CONFIG, DARK_DECORATIONS, DAY_DECORATIONS, DATA, DECORATION, PLASMA, STATE, SVG_PREFIX,
@@ -18,7 +19,7 @@ HERE = Path(__file__).resolve().parent
 UNDO = STATE / "undo.json"
 PENDING = STATE / "pending.json"
 EFFECTS = "org.kde.kwin.Effects"
-DEFAULTS = dict(screenshotShortcuts=False, light=False, automatic=False, windows=38, menus=32, panels=53, dockGlass=65, dockStyle="glass", popups=41, clear=True,
+DEFAULTS = dict(screenshotThumbnail=False, screenshotShortcuts=False, light=False, automatic=False, windows=38, menus=32, panels=53, dockGlass=65, dockStyle="glass", popups=41, clear=True,
                 topheight=32, topfloating=False, dockheight=66, dockfloating=True,
                 dockhiding="dodgewindows", showDate=True, showSeconds=1, dateDisplayFormat=1,
                 integrateTray=True, showMedia=True, showLabels=True, showTools=True, trayColumns=6,
@@ -44,7 +45,7 @@ APPS = {"windows","menus","light"}
 CC = {"integrateTray","showMedia","showLabels","showTools","trayColumns"}
 PANEL = {"topheight","topfloating","dockheight","dockfloating","dockhiding","showDate",
          "showSeconds","dateDisplayFormat","unhideOnAttention"} | CC | set(TASKS)
-GLASS = set(DEFAULTS) - PANEL - SHELL - APPS - desktop.DEFAULTS.keys() - desktop.SHORTCUTS.keys() - {"screenshotShortcuts","automatic"}
+GLASS = set(DEFAULTS) - PANEL - SHELL - APPS - desktop.DEFAULTS.keys() - desktop.SHORTCUTS.keys() - {"screenshotShortcuts","screenshotThumbnail","automatic"}
 SCALE = {"Saturation","Brightness","Contrast"}
 KEYS = {"colors": ("kdeglobals","General","ColorScheme"),
         "style": ("kdeglobals","KDE","widgetStyle"),
@@ -54,6 +55,7 @@ KEYS = {"colors": ("kdeglobals","General","ColorScheme"),
         "plasma": ("plasmarc","Theme","name"),
         "dockWhenOff": ("mothership-glassrc","Dock","WhenAutoHideOff"),
         "attentionTask": ("mothership-glassrc","Dock","RestoreAttentionForTask"),
+        "screenshotThumbnail": ("mothership-glassrc","Screenshots","Thumbnail"),
         "automatic": ("mothership-glassrc","Appearance","Automatic"),
         "lastPlasma": ("mothership-glassrc","Appearance","LastPlasmaProfile")}
 KEYS.update(desktop.KEYS)
@@ -287,6 +289,9 @@ def current(*, appearance_only=False):
         notes.append("Icon reflections require one Icons-Only Task Manager and the Dock Reflections widget.")
     shortcuts = None
     shortcut_note = ""
+    v["screenshotThumbnail"] = (raw.get("screenshotThumbnail") or "").lower() == "true"
+    if v["screenshotThumbnail"] or (shutil.which("spectacle") and shutil.which("systemctl")):
+        available.add("screenshotThumbnail")
     v["screenshotShortcuts"] = screenshots.BACKUP.exists()
     try:
         shortcuts = screenshots.inspect()
@@ -350,6 +355,9 @@ def apply_snapshot(snapshot):
         run("qdbus6","org.kde.KWin","/Effects",EFFECTS+".reconfigureEffect","glass")
     if snapshot["edits"]:
         apply_panel(snapshot["targets"], snapshot["edits"])
+    if "screenshotThumbnail" in raw:
+        session_unit.configure((raw["screenshotThumbnail"] or "").lower() == "true", CONFIG,
+                               "mothership-thumbnail.service", HERE / "thumbnail.py", "screenshot thumbnail")
     if "automatic" in raw:
         solar.configure((raw["automatic"] or "").lower() == "true", CONFIG)
 
@@ -397,6 +405,8 @@ def save(start, edits, *, scheduled=False):
         raise RuntimeError("Spectacle shortcuts or keyboard layout changed. Reload settings.")
     merged = live["values"] | edits
     raw = desktop.plan(edits)
+    if "screenshotThumbnail" in edits:
+        raw["screenshotThumbnail"] = str(edits["screenshotThumbnail"]).lower()
     if "automatic" in edits:
         raw["automatic"] = str(edits["automatic"]).lower()
     if "dockhiding" in edits and edits["dockhiding"] != live["values"]["dockhiding"]:

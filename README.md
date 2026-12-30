@@ -176,6 +176,8 @@ To reverse these choices, remove pins from the dock, choose another wallpaper or
 
 ### Screenshot shortcuts
 
+Enable **Show a floating thumbnail for saved screenshots** in the Screenshots page and apply. After Spectacle saves a capture, drag its thumbnail into an app or choose **Annotate**. The preview closes after six seconds away from the pointer. Closing it leaves the file intact. This opt-in user service works independently of the shortcut settings and ignores clipboard-only captures.
+
 Install **Spectacle**, then open **System Settings → Colors & Themes → Mothership Glass → Screenshots**. Check **Manage macOS-style screenshot shortcuts** and select **Apply**. The option starts off. Meta is usually the Windows or Command key.
 
 | Keys | Spectacle action |
@@ -294,7 +296,7 @@ The files in [share](share) follow the standard data directories for Plasma, Aur
 
 Before uninstalling, undo the features you enabled while their helpers are still installed.
 
-1. In Mothership settings, switch **Automatic** to Light or Dark. Disable managed shortcuts, [screenshot shortcuts](#screenshot-shortcuts), Overview reordering and the Stacks options you added. Click **Apply**. Keep native Trash enabled if you want to retain its widget.
+1. In Mothership settings, switch **Automatic** to Light or Dark. Disable the screenshot thumbnail, managed shortcuts, [screenshot shortcuts](#screenshot-shortcuts), Overview reordering and the Stacks options you added. Click **Apply**. Keep native Trash enabled if you want to retain its widget.
 2. Remove managed integrations, including the file picker plugin. Sign out of Apple apps first if you want to end their sessions. Stop clipboard sync on both computers using the [removal guide](docs/clipboard.md).
 3. Use the matching [`mothership-ux` disable commands](#optional-desktop-features) and remove the optional [trackpad rule](#magic-trackpad-setup) if you installed it. In Plasma Edit Mode, remove any remaining Mothership widgets, including Dock Reflections, Stacks, Control Center and Clear Menu Bar.
 4. Run `mothership-glass restore` if you applied the theme with the command-line tool. Otherwise select replacement styles in KDE and Kvantum before removing generated themes. On Arch, remove the package with `sudo pacman -R mothership-glass`.

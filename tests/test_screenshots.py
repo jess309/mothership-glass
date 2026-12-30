@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Exercise the settings transaction without connecting to the desktop bus."""
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -58,6 +60,14 @@ class Screenshots(unittest.TestCase):
 
     def toggle(self, value):
         b.save(self.profile(), {"screenshotShortcuts":value})
+
+    def test_thumbnail(self):
+        self.assertNotIn("screenshotThumbnail", b.GLASS)
+        with tempfile.TemporaryDirectory() as home:
+            subprocess.run([sys.executable, "-B", str(Path(__file__).with_name("check_thumbnail.py"))],
+                           env=dict(os.environ, HOME=home, QT_QPA_PLATFORM="offscreen",
+                                    QT_QUICK_BACKEND="software", XDG_CONFIG_HOME=home, XDG_CACHE_HOME=home),
+                           timeout=15, check=True)
 
     def test_restore_empty_multiple_multistroke_and_preexisting(self):
         self.assertNotIn("screenshotShortcuts", b.GLASS)
