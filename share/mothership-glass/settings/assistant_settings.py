@@ -6,11 +6,72 @@ from pathlib import Path
 
 from PyQt6.QtCore import QProcess, Qt, QUrl
 from PyQt6.QtGui import QDesktopServices, QKeySequence
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QKeySequenceEdit,
-                             QLabel, QPushButton, QWidget)
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
+                             QFormLayout, QHBoxLayout, QKeySequenceEdit, QLabel, QPushButton, QVBoxLayout, QWidget)
 
 from assistant_client import Client, shortcut, set_shortcut
 import wake
+import assistant_actions as actions
+
+
+class Permissions(QDialog):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setWindowTitle("Aster · Computer use")
+        self.setMinimumWidth(435)
+        layout = QVBoxLayout(self)
+        def note(text):
+            label = QLabel(text, wordWrap=True)
+            label.setTextFormat(Qt.TextFormat.PlainText)
+            layout.addWidget(label)
+            return label
+        note("Choose what Aster can do by voice and text. Approved results go to ChatGPT. "
+             "Anyone within microphone range can make a request.")
+        explanations = {
+            "desktop": "Apps, folders, sound, playback, Focus and windows.",
+            "work": "Search Documents, Desktop and Downloads, read documents or calendars, and save notes or unsent drafts.",
+            "computer": "Browse websites and inspect, click or fill accessible app controls.",
+            "routine": "Skip confirmation for volume, playback, standard folders, Focus and window controls. "
+                       "Private data, app launches, clicks and typing still require approval."
+        }
+        self.boxes = {}
+        for key, checked in actions.preferences().items():
+            box = QCheckBox(actions.GROUPS.get(key, "Run routine desktop actions hands-free"))
+            box.setChecked(checked)
+            layout.addWidget(box)
+            self.boxes[key] = box
+            note(explanations[key]).setContentsMargins(24, 0, 0, 6)
+        self.calendar = actions.settings().value("calendar", "", type=str)
+        self.file = note(Path(self.calendar).name or "No calendar file selected")
+        row = QHBoxLayout()
+        row.addWidget(QPushButton("Choose calendar…", clicked=self.choose))
+        row.addWidget(QPushButton("Clear", clicked=lambda: self.select("")))
+        layout.addLayout(row)
+        note("The calendar is a local .ics file. Reopen the assistant after enabling new capabilities.")
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def select(self, path):
+        self.calendar = path
+        self.file.setText(Path(path).name or "No calendar file selected")
+
+    def choose(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Choose calendar", "", "Calendar (*.ics)")
+        if path:
+            self.select(str(Path(path).resolve()))
+
+    def accept(self):
+        store = actions.settings()
+        for key, box in self.boxes.items():
+            store.setValue(key, box.isChecked())
+        store.setValue("calendar", self.calendar)
+        store.sync()
+        if store.status() != store.Status.NoError:
+            self.file.setText("Could not save permissions.")
+            return
+        super().accept()
 
 
 def launch(option):
@@ -79,6 +140,7 @@ class AssistantSettings(QWidget):
         self.wake = wake.Link(self)
         self.wake.changed.connect(self.refresh_wake)
         self.listen.clicked.connect(self.configure_wake)
+        actions(("Computer use…", lambda: Permissions(self).exec()))
         section("Global shortcut")
         self.key = QKeySequenceEdit()
         self.key.setMaximumSequenceLength(1)

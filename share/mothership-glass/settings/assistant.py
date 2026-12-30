@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
 
 from assistant_client import Client, THREAD, VOICE_THREAD
 from assistant_settings import launch
+import assistant_actions
 import wake
 
 
@@ -82,6 +83,11 @@ class Bubble(QWidget):
         self.setMinimumSize(410, 480)
         self.resize(454, 552)
         self.client = client or Client(self)
+        self.actions = assistant_actions.Actions(self)
+        self.client.action = self.action
+        self.handled = set()
+        self.voice_turn = None
+        self.voice_tools = False
         self.client.ready.connect(self.check_account)
         self.client.notification.connect(self.on_notification)
         self.client.failed.connect(self.failure)
@@ -148,6 +154,24 @@ class Bubble(QWidget):
         self.wake.changed.connect(self.wake_status)
         self.set_state("Ready", "Connecting…")
         self.client.start()
+
+    def action(self, params, respond):
+        thread, turn, call = (params.get(k) for k in ("threadId", "turnId", "callId"))
+        voice = self.voice and self.voice_tools and thread == self.voice_thread and turn == self.voice_turn
+        typed = thread == self.thread and turn == self.turn
+        if (not (thread and turn and isinstance(call, str) and call and (typed or voice))
+                or call in self.handled or not self.isVisible()):
+            respond(False, "No matching active request.")
+            return
+        self.handled.add(call)
+        args = params.get("arguments")
+        if voice:
+            self.silence.stop()
+        def complete(ok, result):
+            if voice and self.voice:
+                self.silence.start()
+            respond(ok, result)
+        self.actions.start(args, complete)
 
     def wake_up(self):
         if self.thread and not self.turn and not self.voice and (self.isVisible() or self.isMinimized()):
@@ -220,7 +244,7 @@ class Bubble(QWidget):
         if (result.get("account") or {}).get("type") != "chatgpt":
             self.set_state("Ready", "Sign in in Settings, then reconnect.")
             return
-        self.client.call("thread/start", THREAD, self.opened)
+        self.client.call("thread/start", assistant_actions.thread(THREAD), self.opened)
 
     def opened(self, result):
         if result.get("isolatedDynamicTools") is not True:
@@ -275,7 +299,9 @@ class Bubble(QWidget):
         request_id = self.request_id
         self.set_state("Thinking", "Starting ChatGPT voice…")
         self.silence.start()
-        self.client.call("thread/start", VOICE_THREAD, lambda result: self.open_voice(request_id, result))
+        params = assistant_actions.thread(VOICE_THREAD)
+        self.voice_tools = bool(params["dynamicTools"])
+        self.client.call("thread/start", params, lambda result: self.open_voice(request_id, result))
 
     def open_voice(self, request_id, result):
         if not self.voice or request_id != self.request_id:
@@ -306,8 +332,11 @@ class Bubble(QWidget):
                     break
                 history.insert(0, message)
                 remaining -= len(message["text"])
+            if self.voice_tools:
+                history.insert(0, {"role": "developer", "text": assistant_actions.SPOKEN})
             self.client.call("thread/realtime/start", {
                 "threadId": self.voice_thread, "version": "v3", "outputModality": "audio",
+                **({"realtimeStartInstructions": assistant_actions.INSTRUCTIONS} if self.voice_tools else {}),
                 "includeStartupContext": False, "initialItems": history,
                 "transport": {"type": "webrtc", "sdp": value}})
         elif kind in ("ready", "listening"):
@@ -371,7 +400,12 @@ class Bubble(QWidget):
     def on_notification(self, method, params):
         thread = params.get("threadId")
         if self.voice and self.voice_thread and thread == self.voice_thread:
-            if method == "thread/realtime/sdp":
+            if method == "turn/started":
+                self.voice_turn = params["turn"]["id"]
+            elif method == "turn/completed" and params["turn"]["id"] == self.voice_turn:
+                self.voice_turn = None
+                self.actions.cancel()
+            elif method == "thread/realtime/sdp":
                 self.transport("answer", params["sdp"])
             elif method == "thread/realtime/transcript/done":
                 role, text = params.get("role"), params.get("text", "")
@@ -395,10 +429,13 @@ class Bubble(QWidget):
                 self.append("assistant", item.get("text", ""))
         elif method == "turn/completed":
             self.turn = None
+            self.actions.cancel()
             failed = params.get("turn", {}).get("status") == "failed"
             self.set_state("Ready", "Request failed. Try again." if failed else None)
 
     def end_audio(self):
+        self.voice_turn = None
+        self.actions.cancel()
         self.voice = False
         self.hands_free = False
         self.voice_thread = None
@@ -432,6 +469,7 @@ class Bubble(QWidget):
 
     def closeEvent(self, event):
         self.stop()
+        self.actions.cancel(close=True)
         self.client.close()
         event.accept()
 

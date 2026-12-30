@@ -159,6 +159,30 @@ with patch.object(assistant.shutil, "which", return_value="fake"), patch.object(
     bubble.failure("Voice unavailable.")
     bubble.wake.update("starting")
     assert bubble.status.text() == "Voice unavailable.\nStarting local detection…"
+with patch.object(assistant.wake, "unlocked", return_value=True):
+    permissions = settings.Permissions(bubble)
+    for box in permissions.boxes.values():
+        box.setChecked(True)
+    permissions.accept()
+    request = dict(threadId="same", turnId="test", callId="one", arguments={"action": "read", "target": "Documents/example.txt"})
+    reply = Mock()
+    bubble.action(request, reply)
+    assert not reply.call_args.args[0] and not bubble.actions.request
+    bubble.turn = "test"
+    bubble.action(request, reply)
+    assert bubble.actions.dialog and not bubble.actions.process
+    bubble.actions.dialog.reject()
+    assert not reply.call_args.args[0] and not bubble.actions.request
+    bubble.action(request, reply)
+    assert not bubble.actions.dialog  # no replay
+    bubble.action(dict(request, callId="two"), reply)
+    assert bubble.actions.dialog
+    bubble.stop()
+    assert not bubble.actions.dialog and not bubble.actions.request
+    permissions = settings.Permissions(bubble)
+    for box in permissions.boxes.values():
+        box.setChecked(False)
+    permissions.accept()
 bubble.close()
 assert server.closed
 

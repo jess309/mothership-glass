@@ -225,6 +225,16 @@ Type a message or choose **Start voice** to send microphone audio to OpenAI. The
 
 The experimental voice transport uses WebRTC and requires an eligible ChatGPT account and compatible Codex version. Text and voice share recent conversation context inside the bubble. Voice runs in a separate read-only session with no project startup context. This is independent of your existing chats, desktop projects and Dot. See [dependencies](docs/dependencies.md#optional-features).
 
+### Computer use
+
+Choose **System Settings → ChatGPT → Computer use…**. The three controls are off on a new installation. Enable the groups you want, then reopen the assistant. Disabling a permission takes effect on subsequent action checks. Both typed requests and spoken requests use the same controls. Voice needs a Codex version that supports realtime delegation.
+
+* **Desktop controls** can find and launch installed apps, open standard folders, control sound and media, select a Focus mode, and activate, minimize, maximize or restore windows. Focus and windows need the updated Mothership Control Center on the panel. Try “Turn on Work Focus” or “Set speaker volume to 30 percent.”
+* **Files, calendar and drafts** can find recent files in Desktop, Documents and Downloads, read supported documents, show the events in a selected local calendar and create notes and unsent email drafts under **Documents/Aster**. Select a local .ics file in Computer use. A calendar export is a snapshot. File searches skip hidden paths and symbolic links. Document extraction has size and format limits.
+* **Web and app interaction** can open HTTPS pages, work through multiple steps in a visible private browser, and inspect, click or fill supported controls through Linux accessibility. The private browser uses a temporary profile. It does not reuse your regular browser sign-in. Custom controls and some apps do not expose accessibility actions. Handle sign-in and sensitive fields yourself.
+
+Each approved tool result goes to ChatGPT. A confirmation shows the requested operation and its arguments. **Run routine desktop actions hands-free** skips that step for volume, playback, standard folders, Focus and window controls. Anyone near the microphone can make requests. Review destinations and typed content carefully. Choosing **Cancel** declines the action. **Stop** cancels remaining work but cannot undo a completed step. Close the bubble to close its private browser. There is no general-purpose command tool or automatic email sender.
+
 ### Hands-free voice with “Hey, Aster”
 
 On x86-64 Linux, install the [optional local detector](docs/dependencies.md#optional-features) by running `python3 tools/install-wake.py` from the source checkout as your desktop user. Sign in and enable **Listen for “Hey, Aster”** in **System Settings → ChatGPT**. The switch starts detection now and at future desktop logins. Clear it to stop the listener without affecting your shortcut. Signing out through this pane also turns it off.

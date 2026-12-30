@@ -58,6 +58,17 @@ Item {
                 return saved
             })
         }
+        function test_focus_assistant() {
+            compare(controller.saveMode(-1, mode("Office")), "")
+            const started = JSON.parse(controller.computerAction("focus", "office", ""))
+            compare(started.current, "Office")
+            verify(controller.quiet)
+            compare(controller.computerAction("focus", "other", ""), "Unknown Focus mode.")
+            compare(JSON.parse(controller.computerAction("focus", "off", "")).current, "off")
+            verify(!controller.quiet)
+            compare(controller.computerAction("execute", "", ""), "Unsupported action.")
+            verify(Array.isArray(JSON.parse(controller.computerAction("windows", "", ""))))
+        }
         function test_modes() {
             const f = Notifications.Settings.ShowPopupsInDoNotDisturbMode
             check.load()

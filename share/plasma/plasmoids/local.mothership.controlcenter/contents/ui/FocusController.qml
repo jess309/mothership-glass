@@ -21,6 +21,57 @@ Item {
         onSettingsChanged: controller.until = Number(notificationsInhibitedUntil)
     }
     Tasks.TasksModel { id: windows; groupMode: Tasks.TasksModel.GroupDisabled }
+    // Let the panel that owns the active Focus session apply changes. Never
+    // evaluate assistant text or persist a command past this desktop login.
+    Settings {
+        id: requests
+        location: StandardPaths.writableLocation(StandardPaths.RuntimeLocation) + "/mothership-controls.ini"
+    }
+    function computerAction(action, target, text) {
+        if (action === "focus") {
+            if (target) {
+                const mode = modes.find(m => m.name.toLowerCase() === target.toLowerCase())
+                if (target.toLowerCase() === "off") choose(null)
+                else if (mode) choose(mode)
+                else return "Unknown Focus mode."
+            }
+            return JSON.stringify({current: active?.name || (quiet ? "Do Not Disturb" : "off"),
+                                   modes: modes.map(m => m.name)})
+        }
+        if (action !== "windows" && action !== "window") return "Unsupported action."
+        const rows = []
+        for (let i = 0; i < windows.count; ++i) {
+            const idx = windows.makeModelIndex(i)
+            const get = role => windows.data(idx, role)
+            const t = Tasks.AbstractTasksModel
+            if (!get(t.IsWindow)) continue
+            const id = String(get(t.WinIdList)?.[0] || "")
+            if (!id) continue
+            const mini = !!get(t.IsMinimized), maxi = !!get(t.IsMaximized)
+            rows.push({id, app: get(t.AppName), minimized: mini, maximized: maxi})
+            if (action !== "window" || id !== target) continue
+            if (text === "activate") windows.requestActivate(idx)
+            else if (text === "minimize") {
+                if (!mini) windows.requestToggleMinimized(idx)
+            } else if (text === "maximize" || text === "restore") {
+                if (mini) windows.requestActivate(idx)
+                if (maxi !== (text === "maximize")) windows.requestToggleMaximized(idx)
+            } else return "Unsupported window operation."
+            return "Window request delivered. Check windows to verify."
+        }
+        return action === "windows" ? JSON.stringify(rows) : "Window unavailable."
+    }
+    function checkRequest() {
+        requests.sync()
+        const job = decode(requests.value("request", ""), null)
+        if (!job || typeof job.id !== "string" || job.id === requests.value("token", "")) return
+        if (!Number.isFinite(job.expires) || job.expires < Date.now() || job.expires > Date.now() + 5000) return
+        if (typeof job.target !== "string" || typeof job.text !== "string") return
+        requests.setValue("result", computerAction(job.action, job.target, job.text))
+        requests.setValue("token", job.id)
+        requests.sync()
+    }
+    Timer { running: controller.automatic; repeat: true; interval: 800; onTriggered: controller.checkRequest() }
     readonly property var modes: decode(store.profiles, [])
     readonly property var active: decode(store.session, null)
     readonly property var applications: alerts.knownApplications.filter(id => !id.startsWith("@")).sort()

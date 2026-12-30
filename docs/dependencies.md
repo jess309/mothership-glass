@@ -18,6 +18,8 @@ The [package recipe](../PKGBUILD) lists the direct dependencies. Use `pacman -Qi
 
 ## Optional features
 
+The assistant's optional computer actions use the normal desktop account. Build both the voice and private browser helpers with `python3 tools/install-settings.py --voice`. Install the matching Control Center widget for Focus and windows. Volume uses PipeWire's `wpctl`, playback uses python-dbus and MPRIS, app launches use Gio, and accessibility uses python-gobject with AT-SPI 2 (`at-spi2-core`). PDF extraction uses `pdftotext` (`poppler`). The calendar reader uses `recurring-ical-events` and its dependencies. They can be installed in a user directory with `python3 -m pip install --target "${XDG_DATA_HOME:-$HOME/.local/share}/mothership-glass/calendar-libs" recurring-ical-events` from a virtual environment.
+
 Install the extras for the features you use. For a desktop with all the panel controls, add the following packages.
 
 ```sh

@@ -13,6 +13,8 @@ depends=('plasma-workspace>=6' 'kwin' 'aurorae' 'kvantum' 'kconfig' 'qt6-tools'
          'python' 'python-pyqt6' 'qt6-base' 'qt6-svg' 'qt6-webengine' 'qt6-multimedia' 'libarchive' 'gcc-libs' 'glibc')
 makedepends=('pkgconf' 'gcc')
 optdepends=('pipewire: voice input for the optional ChatGPT assistant'
+            'poppler: read PDFs with the optional assistant'
+            'at-spi2-core: inspect and interact with accessible application controls'
             'kwin-effects-glass-git: enable refraction instead of KDE Blur'
             'plasma-pa: required by Control Center for audio'
             'plasma-nm: required by Control Center for networking'
@@ -84,6 +86,7 @@ package() {
     install -Dm755 -t "$pkgdir/usr/bin" bin/mothership-glass bin/mothership-ux bin/mothership-settings bin/mothership-clipboard "$srcdir/mothership-quicklook" "$srcdir/mothership-files"
     install -Dm755 -t "$pkgdir/usr/bin" "$srcdir/mothership-webapp"
     install -Dm755 "$srcdir/mothership-voice" "$pkgdir/usr/lib/mothership-glass/mothership-voice"
+    install -Dm755 "$srcdir/mothership-browser" "$pkgdir/usr/lib/mothership-glass/mothership-browser"
     install -Dm755 "$srcdir/libmothershippreview.so" "$pkgdir/usr/lib/mothership-glass/portal/generic/libmothershippreview.so"
     install -Dm644 -t "$pkgdir/usr/lib/systemd/user" systemd/mothership-pinch.service systemd/mothership-clipboard.service
     local doc="$pkgdir/usr/share/doc/$pkgname"

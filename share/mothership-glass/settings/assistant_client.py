@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""A private, tool-free Codex App Server client. No token handling or transcript files."""
+"""Private Codex App Server client with one optional, permission-checked tool."""
 import json
 import os
 import shutil
@@ -77,6 +77,7 @@ class Client(QObject):
         self.next_id = 0
         self.pending = {}
         self.closing = False
+        self.action = None
 
     def start(self):
         if self.process.state() != QProcess.ProcessState.NotRunning:
@@ -116,6 +117,18 @@ class Client(QObject):
         self.pending[self.next_id] = method, callback
         self._send({"id": self.next_id, "method": method, "params": params})
 
+    def _tool(self, obj):
+        def respond(ok, text):
+            if not self.closing:
+                self._send({"id": obj["id"], "result": {"success": ok, "contentItems": [
+                    {"type": "inputText", "text": text}]}})
+        params = obj.get("params") or {}
+        if (self.action and obj["method"] == "item/tool/call" and params.get("tool") == "aster"
+                and not params.get("namespace")):
+            self.action(params, respond)
+        else:
+            self._send({"id": obj["id"], "error": {"code": -32601, "message": "No such tool"}})
+
     def _read(self):
         while self.process.canReadLine():
             try:
@@ -124,7 +137,7 @@ class Client(QObject):
                 continue
             if "method" in obj:
                 if "id" in obj:
-                    self._send({"id": obj["id"], "error": {"code": -32601, "message": "No tools available"}})
+                    self._tool(obj)
                 else:
                     self.notification.emit(obj["method"], obj.get("params") or {})
                 continue

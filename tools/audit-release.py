@@ -33,6 +33,10 @@ def audit(directory):
         if archive == packages[0]:
             required = ('usr/bin/mothership-clipboard', 'usr/lib/systemd/user/mothership-clipboard.service', 'usr/share/mothership-glass/clipboard/client.py', 'usr/share/doc/mothership-glass/clipboard.md')
             required += ('usr/lib/mothership-glass/mothership-voice',
+                         'usr/lib/mothership-glass/mothership-browser',
+                         'usr/share/mothership-glass/settings/assistant_actions.py',
+                         'usr/share/mothership-glass/settings/assistant_tools.py',
+                         'usr/share/mothership-glass/settings/assistant_access.py',
                          'usr/share/kglobalaccel/local.mothership.assistant.desktop',
                          'usr/share/applications/local.mothership.assistant.desktop',
                          'usr/share/plasma/systemsettings/externalmodules/kcm_mothership_chatgpt.desktop',
