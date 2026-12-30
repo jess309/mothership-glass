@@ -43,6 +43,8 @@ def audit(directory):
                          'usr/share/mothership-glass/settings/assistant.py',
                          'usr/share/mothership-glass/settings/wake.py',
                          'usr/share/mothership-glass/settings/wake_listener.py',
+                         'usr/share/mothership-glass/settings/wake_control.py',
+                         'usr/share/plasma/plasmoids/local.mothership.controlcenter/contents/ui/VoiceControl.qml',
                          'usr/share/mothership-glass/settings/assistant_client.py',
                          'usr/share/mothership-glass/settings/assistant_settings.py')
             required += ('usr/lib/mothership-glass/portal/generic/libmothershippreview.so',

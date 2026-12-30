@@ -16,7 +16,7 @@ Column {
     GlassPalette { id: glass }
     readonly property var labels: ({
         wifi: "Wi-Fi", bluetooth: "Bluetooth", network: "Network", focus: "Focus",
-        mic: "Microphone", display: "Display", sound: "Sound", media: "Now Playing", tray: "System Tray"
+        mic: "Microphone", wake: "Hey, Aster", display: "Display", sound: "Sound", media: "Now Playing", tray: "System Tray"
     })
     readonly property var keys: Object.keys(labels)
     readonly property var order: Array.from(new Set(store.order.split(",").filter(k => keys.includes(k)).concat(keys)))

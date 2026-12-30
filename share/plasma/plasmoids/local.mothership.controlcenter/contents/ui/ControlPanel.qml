@@ -173,7 +173,7 @@ Item {
                 order: editor.shown.filter(key => (key !== "media" || panel.showMedia)
                         && (key !== "tray" || !!panel.tray?.systemTrayModel))
                 controls: ({ wifi: wireless, bluetooth: blue, network: net, focus: focusTile, mic: mic,
-                             display: screens, sound: volume, media: music, tray: shelf })
+                             wake: wakeTile, display: screens, sound: volume, media: music, tray: shelf })
                 menus: ({ wifi: networksMenu, network: networksMenu, bluetooth: blueMenu,
                           focus: focusMenu, mic: micMenu })
                 expanded: panel.openMenu
@@ -249,6 +249,40 @@ Item {
                     onToggled: panel.microphone.muted = !panel.microphone.muted
                     expanded: panel.openMenu === "mic"
                     onSettings: panel.toggleMenu("mic")
+                }
+                SwitchRow {
+                    id: wakeTile
+                    objectName: "wakeTile"
+                    height: 54
+                    title: "Hey, Aster"
+                    actionLabel: "Voice activation"
+                    glyph: "wake"
+                    tint: "#7353d9"
+                    active: voice.item?.active ?? false
+                    readonly property string stateName: voice.item?.error || voice.item?.state || "setup"
+                    detail: voice.item?.changing === "off" ? "Stopping…"
+                            : voice.item?.changing === "on" ? "Starting…"
+                            : ({off: "Off", listening: "Listening", starting: "Starting…",
+                                checking: "Checking…", waiting: "Waiting…", locked: "Paused",
+                                paused: "Paused", handoff: "Opening…", error: "Retrying…",
+                                setup: "Set up", failed: "Check settings"})[stateName] || "Unavailable"
+                    available: !!voice.item && (active || !["setup", "failed"].includes(stateName))
+                    onToggled: {
+                        if (stateName !== "checking") voice.item.request(active ? "off" : "on")
+                    }
+                    onSettings: panel.settings("kcm_mothership_chatgpt")
+                    Loader {
+                        id: voice
+                        active: wakeTile.visible && panel.popupOpen
+                        source: "VoiceControl.qml"
+                        onLoaded: item.request("status")
+                    }
+                    Timer {
+                        interval: 3000
+                        running: voice.active && !!voice.item
+                        repeat: true
+                        onTriggered: voice.item.request("status")
+                    }
                 }
                 NetworkPicker {
                     id: networksMenu

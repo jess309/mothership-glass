@@ -8,7 +8,7 @@ Item {
     required property var menus
     required property string expanded
     readonly property int gap: 10
-    readonly property var small: ["wifi", "bluetooth", "network", "focus", "mic"]
+    readonly property var small: ["wifi", "bluetooth", "network", "focus", "mic", "wake"]
     readonly property var rows: {
         const result = []
         const keys = order.filter(k => !!controls[k])

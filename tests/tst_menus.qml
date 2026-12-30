@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import QtQuick
+import QtCore
 import QtTest
 import org.kde.plasma.networkmanagement as Network
 import "../share/plasma/plasmoids/local.mothership.controlcenter/contents/ui" as Center
@@ -63,6 +64,22 @@ Item {
     TestCase {
         name: "Menus"
         when: windowShown
+        function test_wake() {
+            if (!String(StandardPaths.writableLocation(StandardPaths.GenericConfigLocation)).endsWith("/focus-sandbox"))
+                skip("Use the isolated helper in test_stacks.py")
+            const tile = findChild(panel, "wakeTile")
+            verify(tile.visible)
+            tryCompare(tile, "detail", "Off")
+            mouseClick(tile, 28, tile.height / 2)
+            tryCompare(tile, "detail", "Listening")
+            verify(tile.active)
+            panel.popupOpen = false
+            panel.popupOpen = true
+            tryCompare(tile, "detail", "Listening")
+            mouseClick(tile, 28, tile.height / 2)
+            tryCompare(tile, "detail", "Off")
+            verify(!tile.active)
+        }
         function test_arrows() {
             const arrows = [["Wi-Fi", "wifi"], ["Bluetooth", "bluetooth"], ["Network", "network"],
                             ["Focus", "focus"], ["Microphone", "mic"], ["Display", "display-"],

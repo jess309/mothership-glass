@@ -11,6 +11,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "share/mothership-glass/settings"))
 import wake
+import wake_control
 
 
 class WakeTests(unittest.TestCase):
@@ -71,6 +72,22 @@ class WakeTests(unittest.TestCase):
             wake.configure(False)
         self.assertEqual(self.unit.read_text(), "Different service")
         self.run.assert_not_called()
+
+    def test_quick_switch_does_not_require_sign_in_to_stop(self):
+        with patch.object(wake_control, "signed_in", return_value=False) as account, \
+                patch.object(wake, "unlocked", return_value=True), patch.object(wake, "missing", return_value=None), \
+                patch.object(wake_control, "status", return_value="off"), patch.object(wake, "configure") as change:
+            self.assertFalse(wake_control.control("status")["on"])
+            self.assertEqual(wake_control.control("off")["state"], "off")
+            change.assert_called_once_with(False)
+            account.assert_not_called()
+            self.assertEqual(wake_control.control("on")["state"], "setup")
+            change.assert_called_once_with(False)
+            account.return_value = True
+            wake_control.control("on")
+            change.assert_called_with(True)
+            with self.assertRaises(ValueError):
+                wake_control.control("invalid")
 
     def test_lock_and_session_checks_fail_closed(self):
         with patch.object(wake, "QDBusConnection") as bus:

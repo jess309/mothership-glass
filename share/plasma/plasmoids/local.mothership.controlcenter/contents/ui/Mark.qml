@@ -19,6 +19,7 @@ Item {
         case "mute": return "M3 9h4l6-5v16l-6-5H3ZM17 10l4 4m0-4-4 4"
         case "mic": return "M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8"
         case "micOff": return "M9 5a3 3 0 0 1 6 0v5M9 9v2a3 3 0 0 0 4.5 2.6M5 10v1a7 7 0 0 0 12 5M12 18v4m-4 0h8M3 3l18 18"
+        case "wake": return "M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4"
         case "appearance": return "M21 12A9 9 0 1 0 3 12a9 9 0 0 0 18 0M12 3v18a9 9 0 0 0 0-18Z"
         case "settings": return "M2.5 6h8m4 0h7M2.5 12h3m4 0h12M2.5 18h12m4 0h3M10.5 4h4v4h-4ZM5.5 10h4v4h-4ZM14.5 16h4v4h-4Z"
         case "next": return "M5 5l10 7-10 7ZM18 5v14"

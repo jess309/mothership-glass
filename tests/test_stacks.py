@@ -55,6 +55,16 @@ class DesktopSettings(unittest.TestCase):
                            DBUS_SESSION_BUS_ADDRESS="unix:path=/dev/null",
                            DBUS_SYSTEM_BUS_ADDRESS="unix:path=/dev/null",
                            PULSE_SERVER="unix:/dev/null")
+            if name == "tst_menus.qml":
+                helper = Path(home) / "mothership-glass/settings/wake_control.py"
+                helper.parent.mkdir(parents=True)
+                helper.write_text("""import json, sys
+from pathlib import Path
+flag = Path(__file__).with_name("enabled")
+if sys.argv[1] == "on": flag.touch()
+if sys.argv[1] == "off": flag.unlink(missing_ok=True)
+print(json.dumps(dict(on=flag.exists(), state="listening" if flag.exists() else "off")))
+""")
             result = subprocess.run([runner, "-input", str(ROOT / "tests" / name)],
                                     env=env, text=True, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, timeout=20)

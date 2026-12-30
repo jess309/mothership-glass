@@ -237,6 +237,8 @@ Each approved tool result goes to ChatGPT. A confirmation shows the requested op
 
 ### Hands-free voice with “Hey, Aster”
 
+Use the **Hey, Aster** tile in Control Center to turn local listening off when guests are present. Wait for **Off**. The same setting applies at the next login. Click again to resume, or use the arrow to open ChatGPT settings. **Edit Controls** can move or hide the tile. This switch leaves system mute and the keyboard shortcut alone. End any manually started ChatGPT voice session with **Stop**.
+
 On x86-64 Linux, install the [optional local detector](docs/dependencies.md#optional-features) by running `python3 tools/install-wake.py` from the source checkout as your desktop user. Sign in and enable **Listen for “Hey, Aster”** in **System Settings → ChatGPT**. The switch starts detection now and at future desktop logins. Clear it to stop the listener without affecting your shortcut. Signing out through this pane also turns it off.
 
 Say **“Hey, Aster”** with a short pause after “Hey”. Wait for the bubble to say **Listening** before asking your question. Detection can miss a phrase or respond to similar speech, including audio from other people and speakers. Check the microphone indicator if you hear an unexpected response.
