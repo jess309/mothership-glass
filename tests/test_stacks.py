@@ -22,6 +22,15 @@ class DesktopSettings(unittest.TestCase):
     def test_dock_contrast(self):
         self.run_qml("tst_dockcontrast.qml")
 
+    def test_control_center_menus(self):
+        from PyQt6.QtCore import QLibraryInfo
+        kde = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.QmlImportsPath)) / "org/kde"
+        for module in ("plasma/private/volume", "plasma/networkmanagement",
+                       "plasma/private/brightnesscontrolplugin", "bluezqt"):
+            if not (kde / module / "qmldir").exists():
+                self.skipTest(f"Optional Control Center module unavailable: {module}")
+        self.run_qml("tst_menus.qml")
+
     def test_focus_modes(self):
         self.run_qml("tst_focus.qml")
 
@@ -41,9 +50,11 @@ class DesktopSettings(unittest.TestCase):
             env = dict(os.environ, HOME=home, XDG_CONFIG_HOME=home, XDG_CACHE_HOME=home,
                        XDG_DATA_HOME=home, QT_FORCE_STDERR_LOGGING="1",
                        QT_QPA_PLATFORM="offscreen", QT_QUICK_BACKEND="software")
-            if name == "tst_focus.qml":
+            if name in ("tst_focus.qml", "tst_menus.qml"):
                 env.update(XDG_CONFIG_HOME=str(Path(home) / "focus-sandbox"),
-                           DBUS_SESSION_BUS_ADDRESS="unix:path=/dev/null")
+                           DBUS_SESSION_BUS_ADDRESS="unix:path=/dev/null",
+                           DBUS_SYSTEM_BUS_ADDRESS="unix:path=/dev/null",
+                           PULSE_SERVER="unix:/dev/null")
             result = subprocess.run([runner, "-input", str(ROOT / "tests" / name)],
                                     env=env, text=True, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, timeout=20)

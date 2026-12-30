@@ -12,6 +12,10 @@ Surface {
     required property int trayColumns
     required property bool showLabels
     required property bool showTools
+    property bool expanded: false
+    property string filter: "All items"
+    onShowToolsChanged: filter = "All items"
+    signal toggleMenu()
     signal dismiss()
     signal settings(string page)
     readonly property var items: tray?.systemTrayModel ?? null
@@ -64,7 +68,8 @@ Surface {
         required property bool apps
         columns: Math.max(4, Math.min(8, shelf.trayColumns))
         width: stack.width
-        visible: (apps || shelf.showTools) && implicitHeight > 0
+        visible: (apps ? shelf.filter !== "System tools" : shelf.showTools && shelf.filter !== "Apps")
+                 && implicitHeight > 0
         Repeater {
             model: shelf.items
             delegate: TrayTile {
@@ -148,7 +153,8 @@ Surface {
             width: parent.width
             height: 28
             hoverEnabled: true
-            Accessible.name: "Open System Tray"
+            Accessible.name: "System Tray options"
+            objectName: "options-System Tray"
             background: Rectangle {
                 color: heading.hovered || heading.visualFocus ? glass.hover : "transparent"
                 radius: 9
@@ -167,12 +173,31 @@ Surface {
                     anchors.rightMargin: 6
                     anchors.verticalCenter: parent.verticalCenter
                     glyph: "chevron"
+                    rotation: shelf.expanded ? 90 : 0
                     width: 14
                     height: 14
                     ink: glass.secondary
                 }
             }
-            onClicked: shelf.openTray(shelf.tray)
+            onClicked: shelf.toggleMenu()
+        }
+        Column {
+            width: parent.width
+            visible: shelf.expanded
+            Repeater {
+                model: shelf.showTools ? ["All items", "Apps", "System tools"] : ["Apps"]
+                delegate: MenuChoice {
+                    required property string modelData
+                    selected: modelData === shelf.filter || !shelf.showTools
+                    text: modelData
+                    onClicked: shelf.filter = modelData
+                }
+            }
+            MenuChoice {
+                text: "Open Plasma tray…"
+                Accessible.role: Accessible.Button
+                onClicked: shelf.openTray(shelf.tray)
+            }
         }
         TrayGrid { id: apps; apps: true }
         Rectangle {

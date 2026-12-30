@@ -8,6 +8,7 @@ T.Button {
     property bool selected: false
     width: parent.width
     height: 36
+    opacity: enabled ? 1 : 0.65
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     Accessible.name: text

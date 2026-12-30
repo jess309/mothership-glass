@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Templates as T
 
 Surface {
     id: picker
     required property var devices
     required property var current
     required property int unavailable
+    property bool input: false
     signal settings()
     implicitHeight: choices.implicitHeight + 12
 
@@ -15,6 +15,12 @@ Surface {
         id: choices
         x: 6; y: 6
         width: parent.width - 12
+        MenuChoice {
+            visible: !picker.current
+            enabled: false
+            text: picker.input ? "No microphone selected" : "No output selected"
+            Accessible.role: Accessible.StaticText
+        }
         Repeater {
             model: picker.devices
             delegate: Column {
@@ -23,7 +29,7 @@ Surface {
                 readonly property var sink: model.PulseObject
                 readonly property var ports: sink?.ports ?? []
                 width: choices.width
-                visible: !!sink && sink.name !== "auto_null"
+                visible: !!sink && sink.name !== "auto_null" && (!picker.input || !sink.name.endsWith(".monitor"))
                 // Headphones and speakers may be ports of the same card.
                 // Network outputs commonly have no ports at all.
                 Repeater {

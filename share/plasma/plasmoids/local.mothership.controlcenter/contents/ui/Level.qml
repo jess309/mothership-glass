@@ -10,6 +10,7 @@ Surface {
     property string actionLabel: title
     property string hint
     property bool expanded: false
+    property bool hasOptions: true
     property bool available: true
     property real fraction: 0
     signal moved(real amount)
@@ -29,6 +30,8 @@ Surface {
     }
     T.Button {
         id: heading
+        enabled: level.hasOptions
+        objectName: "options-" + level.title
         anchors.left: speaker.right
         anchors.right: parent.right
         anchors.rightMargin: 7
@@ -70,6 +73,7 @@ Surface {
             }
             Mark {
                 id: arrow
+                visible: level.hasOptions
                 width: 13
                 height: width
                 anchors.right: parent.right

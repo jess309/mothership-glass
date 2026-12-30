@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
@@ -29,13 +30,22 @@ Item {
     Layout.maximumHeight: Math.max(implicitHeight, 340)
 
     readonly property var audioOut: Audio.Server.defaultSink ?? Audio.PreferredDevice.sink
-    readonly property var microphone: Audio.PreferredDevice.source
+    readonly property var microphone: Audio.Server.defaultSource ?? Audio.PreferredDevice.source
     readonly property var player: players.currentPlayer
     readonly property bool isPlaying: !!player && player.playbackStatus === Mpris.PlaybackStatus.Playing
     readonly property bool wifi: devices.wirelessDeviceAvailable && connections.wirelessEnabled && connections.wirelessHwEnabled
     readonly property bool bluetooth: Bluez.Manager.bluetoothOperational
     readonly property int pairedCount: Bluez.Manager.connectedDevices.length
     property bool confirmDisconnect: false
+    property string openMenu: ""
+    function toggleMenu(name) {
+        openMenu = openMenu === name ? "" : name
+    }
+    Shortcut {
+        sequence: "Escape"
+        enabled: panel.popupOpen && panel.openMenu !== ""
+        onActivated: panel.openMenu = ""
+    }
     required property FocusController focusModes
     readonly property string networks: netState.activeConnections.replace(/<[^>]*>/g, " ").replace(/\s+/g," ").trim()
 
@@ -43,13 +53,13 @@ Item {
     Network.EnabledConnections { id: connections }
     Network.NetworkStatus { id: netState }
     Network.Handler { id: network }
+    Network.AppletProxyModel { id: profiles; sourceModel: Network.NetworkModel {} }
     Display.ScreenBrightnessControl { id: brightness; isSilent: true }
     Mpris.Mpris2Model { id: players }
 
     Timer { id: cancelTimer; interval: 6500; onTriggered: panel.confirmDisconnect = false }
     onPopupOpenChanged: {
-        focusPicker.visible = false
-        outputs.visible = false
+        openMenu = ""
         cancelTimer.stop()
         confirmDisconnect = false
         if (popupOpen) {
@@ -137,9 +147,10 @@ Item {
                             available: devices.wirelessDeviceAvailable && connections.wirelessHwEnabled && connections.networkingEnabled
                             active: panel.wifi
                             detail: !devices.wirelessDeviceAvailable ? "Unavailable" : !available ? "Disabled" : active ? "On" : "Off"
-                            actionLabel: available ? (active ? "Turn off Wi-Fi" : "Turn on Wi-Fi") : "Network settings"
+                            actionLabel: available ? (active ? "Turn off Wi-Fi" : "Turn on Wi-Fi") : "Wi-Fi options"
                             onToggled: network.enableWireless(!active)
-                            onSettings: panel.settings("kcm_networkmanagement")
+                            expanded: panel.openMenu === "wifi"
+                            onSettings: panel.toggleMenu("wifi")
                         }
                         SwitchRow {
                             width: parent.width
@@ -153,7 +164,8 @@ Item {
                                     active ? (panel.pairedCount > 0 ? panel.pairedCount + " connected" : "On") : "Off"
                             actionLabel: panel.confirmDisconnect ? "Confirm Bluetooth disconnect" : "Bluetooth"
                             onToggled: panel.toggleBluetooth()
-                            onSettings: panel.settings("kcm_bluetooth")
+                            expanded: panel.openMenu === "bluetooth"
+                            onSettings: panel.toggleMenu("bluetooth")
                         }
                         SwitchRow {
                             width: parent.width
@@ -161,10 +173,11 @@ Item {
                             title: "Network"
                             glyph: "network"
                             tint: "#13ae82"
-                            active: panel.networks.length > 0
+                            active: connections.networkingEnabled && panel.networks.length > 0
                             detail: active ? panel.networks : "Connections"
-                            onToggled: panel.settings("kcm_networkmanagement")
-                            onSettings: panel.settings("kcm_networkmanagement")
+                            expanded: panel.openMenu === "network"
+                            onToggled: panel.toggleMenu("network")
+                            onSettings: panel.toggleMenu("network")
                         }
                     }
                 }
@@ -189,10 +202,11 @@ Item {
                             actionLabel: active ? "Turn off Focus" : "Silence notifications for one hour"
                             onToggled: {
                                 if (panel.focusModes.quiet) panel.focusModes.choose(null)
-                                else if (panel.focusModes.inhibited) focusPicker.visible = true
+                                else if (panel.focusModes.inhibited) panel.openMenu = "focus"
                                 else panel.focusModes.oneHour()
                             }
-                            onSettings: focusPicker.visible = !focusPicker.visible
+                            expanded: panel.openMenu === "focus"
+                            onSettings: panel.toggleMenu("focus")
                         }
                     }
                     Surface {
@@ -208,51 +222,96 @@ Item {
                             available: !!panel.microphone
                             detail: !available ? "No input" : active ? "Muted" : "Unmuted"
                             onToggled: panel.microphone.muted = !panel.microphone.muted
-                            onSettings: panel.settings("kcm_pulseaudio")
+                            expanded: panel.openMenu === "mic"
+                            onSettings: panel.toggleMenu("mic")
                         }
                     }
                 }
             }
 
-            FocusPicker {
-                id: focusPicker
+            NetworkPicker {
                 width: parent.width
-                visible: false
+                visible: panel.openMenu === "network" || panel.openMenu === "wifi"
+                wireless: panel.openMenu === "wifi"
+                powered: wireless ? panel.wifi : connections.networkingEnabled
+                handler: network
+                connections: profiles
+                onSettings: panel.settings("kcm_networkmanagement")
+            }
+            BluetoothPicker {
+                width: parent.width
+                visible: panel.openMenu === "bluetooth"
+                powered: panel.bluetooth
+                devices: Array.from(Bluez.Manager.devices).filter(d => d.paired && !d.blocked)
+                onSettings: panel.settings("kcm_bluetooth")
+            }
+            OutputPicker {
+                width: parent.width
+                visible: panel.openMenu === "mic"
+                input: true
+                devices: Audio.SourceModel {}
+                unavailable: Audio.Port.Unavailable
+                current: panel.microphone
+                onSettings: panel.settings("kcm_pulseaudio")
+            }
+            FocusPicker {
+                width: parent.width
+                visible: panel.openMenu === "focus"
                 controller: panel.focusModes
                 onSettings: panel.settings("kcm_notifications")
             }
 
+            component DisplayRow: Column {
+                id: monitor
+                required property string identifier
+                required property string label
+                required property real maximum
+                required property real current
+                width: content.width
+                spacing: 6
+                Level {
+                    id: light
+                    width: parent.width
+                    glyph: "sun"
+                    title: monitor.label
+                    available: monitor.identifier.length > 0 && monitor.maximum > 0
+                    actionLabel: "Display options"
+                    fraction: available ? monitor.current / monitor.maximum : 0
+                    hint: available ? Math.round(fraction * 100) + "%" : "Options"
+                    expanded: panel.openMenu === "display-" + monitor.identifier
+                    onMoved: amount => {
+                        if (available) brightness.setBrightness(monitor.identifier, Math.max(1, Math.round(amount * monitor.maximum)))
+                    }
+                    onIconClicked: settings()
+                    onSettings: panel.toggleMenu("display-" + monitor.identifier)
+                }
+                DisplayPicker {
+                    width: parent.width
+                    visible: light.expanded
+                    available: light.available
+                    fraction: light.fraction
+                    onMoved: amount => light.moved(amount)
+                    onSettings: page => panel.settings(page)
+                }
+            }
             Repeater {
                 id: monitors
                 model: brightness.displays
-                delegate: Level {
+                delegate: DisplayRow {
                     required property var model
                     required property int index
-                    readonly property string identifier: model.displayName ?? model.name ?? model.display ?? ""
-                    readonly property real maximum: Number(model.maxBrightness ?? model.brightnessMax ?? model.max ?? 0)
-                    readonly property real current: Number(model.brightness ?? 0)
-                    width: content.width
-                    glyph: "sun"
-                    title: monitors.count === 1 ? "Display" : (model.label || "Display " + (index + 1))
-                    available: identifier.length > 0 && maximum > 0
-                    actionLabel: "Night Light settings"
-                    fraction: maximum > 0 ? current / maximum : 0
-                    hint: available ? Math.round(fraction * 100) + "%" : "Display Settings"
-                    onMoved: amount => brightness.setBrightness(identifier, Math.max(1, Math.round(amount * maximum)))
-                    onIconClicked: panel.settings("kcm_nightlight")
-                    onSettings: panel.settings("kcm_kscreen")
+                    identifier: model.displayName ?? model.name ?? model.display ?? ""
+                    maximum: Number(model.maxBrightness ?? model.brightnessMax ?? model.max ?? 0)
+                    current: Number(model.brightness ?? 0)
+                    label: monitors.count === 1 ? "Display" : (model.label || "Display " + (index + 1))
                 }
             }
-            Level {
+            DisplayRow {
                 visible: monitors.count === 0
-                width: parent.width
-                available: false
-                title: "Display"
-                glyph: "sun"
-                hint: "Display Settings"
-                actionLabel: "Night Light settings"
-                onIconClicked: panel.settings("kcm_nightlight")
-                onSettings: panel.settings("kcm_kscreen")
+                identifier: ""
+                label: "Display"
+                maximum: 0
+                current: 0
             }
             Level {
                 id: sound
@@ -261,10 +320,10 @@ Item {
                 expanded: outputs.visible
                 readonly property bool muted: !!panel.audioOut && panel.audioOut.muted
                 glyph: muted || fraction <= 0 ? "mute" : "volume"
-                actionLabel: !panel.audioOut ? "Audio Settings" : muted ? "Unmute sound" : "Mute sound"
+                actionLabel: !panel.audioOut ? "Output options" : muted ? "Unmute sound" : "Mute sound"
                 available: !!panel.audioOut && panel.audioOut.volumeWritable
                 fraction: panel.audioOut && !muted ? panel.audioOut.volume / 65536 : 0
-                hint: !panel.audioOut ? "Audio Settings" : muted ? "Muted" :
+                hint: !panel.audioOut ? "Output options" : muted ? "Muted" :
                       (panel.audioOut.description || "Output") + "  ·  " + Math.round(fraction * 100) + "%"
                 onMoved: amount => {
                     if (!panel.audioOut) return
@@ -273,14 +332,14 @@ Item {
                 }
                 onIconClicked: {
                     if (panel.audioOut) panel.audioOut.muted = !muted
-                    else panel.settings("kcm_pulseaudio")
+                    else panel.toggleMenu("sound")
                 }
-                onSettings: outputs.visible = !outputs.visible
+                onSettings: panel.toggleMenu("sound")
             }
             OutputPicker {
                 id: outputs
                 width: parent.width
-                visible: false
+                visible: panel.openMenu === "sound"
                 devices: Audio.SinkModel {}
                 unavailable: Audio.Port.Unavailable
                 current: panel.audioOut
@@ -388,6 +447,8 @@ Item {
 
             TrayShelf {
                 width: parent.width
+                expanded: panel.openMenu === "tray"
+                onToggleMenu: panel.toggleMenu("tray")
                 tray: panel.tray
                 trayColumns: panel.trayColumns
                 showLabels: panel.showLabels

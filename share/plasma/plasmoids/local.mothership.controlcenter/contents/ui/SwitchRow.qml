@@ -13,6 +13,7 @@ Item {
     property bool active
     property bool available: true
     property bool separateSettings: true
+    property bool expanded: false
     signal toggled()
     signal settings()
     implicitHeight: 49
@@ -85,7 +86,9 @@ Item {
         glyph: "chevron"
         glyphSize: 13
         ink: glass.secondary
-        text: row.title + " settings"
+        text: row.title + " options"
+        objectName: "options-" + row.title
+        rotation: row.expanded ? 90 : 0
         onClicked: row.settings()
     }
 }
